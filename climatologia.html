@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Climatología Forestal, Balance Hídrico FAO-56 y Sequía OMM — INAB</title>
+
+    <!-- Leaflet CSS y JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Esri Leaflet -->
+    <script src="https://unpkg.com/esri-leaflet@3.0.10/dist/esri-leaflet.js"></script>
+    <script src="https://unpkg.com/esri-leaflet-renderers@3.0.0/dist/esri-leaflet-renderers.js"></script>
+
+
+    <!-- Leaflet Velocity (Animación de Partículas de Viento tipo Windy) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-velocity@2.1.2/dist/leaflet-velocity.css" />
+    <script src="https://unpkg.com/leaflet-velocity@2.1.2/dist/leaflet-velocity.js"></script>
+
+    <!-- FontAwesome para Íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --bg-dark: rgba(15, 23, 42, 0.94);
+            --border-glass: rgba(255, 255, 255, 0.15);
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-pink: #f472b6;
+            --text-light: #f8fafc;
+        }
+
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; background: #0f172a; }
+        #map { width: 100vw; height: 100vh; background: #1e293b; }
+
+        /* Capa GEE Climática Opacidad y Color Vivo */
+        .gee-tile-layer {
+            opacity: 0.88;
+        }
+
+        /* ── MENÚ HAMBURGUESA (CAPAS INAB) ── */
+        .hamburger-btn {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            z-index: 1001;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            border: 1px solid var(--border-glass);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            transition: transform 0.2s ease;
+        }
+        .hamburger-btn:hover { transform: scale(1.05); color: var(--accent-green); }
+
+        .inab-drawer {
+            position: absolute;
+            top: 125px;
+            left: 20px;
+            z-index: 1000;
+            background: var(--bg-dark);
+            color: #fff;
+            width: 270px;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .inab-drawer.open { display: flex; }
+        .inab-drawer h4 { margin: 0 0 6px 0; font-size: 12px; color: var(--accent-green); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; }
+
+        .drawer-checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 5px 8px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+        .drawer-checkbox-item:hover { background: rgba(255,255,255,0.08); }
+        .drawer-checkbox-item input { accent-color: var(--accent-green); cursor: pointer; }
+
+        /* ── BARRA DE LEYENDA FLOTANTE (SUPERIOR CENTRO) ── */
+        .legend-bar-container {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: var(--bg-dark);
+            padding: 8px 18px;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 320px;
+        }
+        .legend-title { font-size: 11px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.5px; }
+        .legend-gradient-bar {
+            width: 100%;
+            height: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .legend-ticks {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 8.5px;
+            letter-spacing: -0.2px;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* ── SELECTOR SUPERIOR DE MÓDULOS (MONITOREO DIARIO / CLIMATOLOGÍA) ── */
+        .dashboard-nav-pill {
+            position: absolute;
+            top: 15px;
+            right: 68px;
+            z-index: 1002;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--bg-dark);
+            padding: 5px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+            backdrop-filter: blur(12px);
+        }
+        .dash-nav-link {
+            text-decoration: none;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .dash-nav-link:hover { color: #fff; background: rgba(255,255,255,0.08); }
+        .dash-nav-link.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+
+        /* ── PÍLDORAS DE HORIZONTE (+24h / +48h / +72h) Y METADATOS EN LEYENDA ── */
+        .horizon-pills {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            margin-top: 3px;
+        }
+        .horizon-pills.visible { display: flex; }
+        .hz-pill {
+            background: rgba(255,255,255,0.06);
+            color: #cbd5e1;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 9.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .hz-pill:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .hz-pill.active {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border-color: var(--accent-blue);
+        }
+        .legend-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 9px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+        .legend-meta-badge {
+            background: rgba(74, 222, 128, 0.12);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            padding: 1px 6px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        /* Botón de ocultar/mostrar panel de capas climáticas */
+        .gee-toggle-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 1002;
+            background: var(--bg-dark);
+            color: var(--accent-blue);
+            border: 1px solid var(--border-glass);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            transition: all 0.2s ease;
+        }
+        .gee-toggle-btn:hover { transform: scale(1.05); color: var(--accent-green); }
+
+        /* ── BARRA LATERAL DERECHA DE VARIABLES GEE (VERTICAL) ── */
+        .right-gee-sidebar {
+            position: absolute;
+            top: 65px;
+            right: 15px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: var(--bg-dark);
+            padding: 10px 8px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            max-height: calc(85vh - 60px);
+            overflow-y: auto;
+            width: 185px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.2) transparent;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .right-gee-sidebar.collapsed {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-nav-pill {
+                top: auto;
+                bottom: 12px;
+                right: 55px;
+                padding: 4px;
+            }
+            .dash-nav-link { font-size: 10px; padding: 5px 8px; }
+        }
+        @media (max-width: 768px) {
+            .right-gee-sidebar {
+                width: 160px;
+                max-height: 55vh;
+                top: 65px;
+                right: 10px;
+            }
+            .legend-bar-container {
+                min-width: 240px;
+                padding: 6px 12px;
+                top: 10px;
+            }
+            .legend-title { font-size: 10px; }
+            .legend-ticks { font-size: 8px; }
+            .hamburger-btn { top: 15px; left: 15px; }
+            .inab-drawer { top: 65px; left: 15px; width: 240px; }
+        }
+
+        .gee-btn {
+            background: rgba(255,255,255,0.06);
+            color: #94a3b8;
+            border: 1px solid transparent;
+            padding: 7px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .gee-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+        .gee-btn.active {
+            background: var(--accent-blue);
+            color: #0f172a;
+            font-weight: 700;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+        .gee-btn.anim-btn {
+            background: rgba(244, 114, 182, 0.15);
+            color: var(--accent-pink);
+            border-color: rgba(244, 114, 182, 0.3);
+        }
+        .gee-btn.anim-btn.active {
+            background: var(--accent-pink);
+            color: #0f172a;
+        }
+        .gee-btn.contour-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .gee-btn.contour-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+
+        /* ── BANDERITA DE VALOR PUNTUAL (PUNTO EXACTO DE CLIC · -2PT FUENTE) ── */
+        .windy-flag-container {
+            position: relative;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+            z-index: 1001;
+        }
+        .windy-flag-box {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            padding: 2px 7px;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 60px;
+            white-space: nowrap;
+        }
+        .windy-flag-title { font-size: 8px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .windy-flag-value { font-size: 13px; font-weight: 800; color: #fff; margin-top: 1px; }
+        .windy-flag-stem {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .windy-flag-dot {
+            position: absolute;
+            bottom: -4px;
+            left: -4px;
+            width: 8px;
+            height: 8px;
+            background: #38bdf8;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 6px rgba(56, 189, 248, 0.9);
+        }
+
+        /* ── PANEL HORIZONTAL DE PRONÓSTICO PUNTUAL (ABAJO) ── */
+        #forecast-panel {
+            display: none;
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: var(--bg-dark);
+            color: #fff;
+            border-radius: 16px;
+            padding: 12px 18px;
+            width: 80vw;
+            max-width: 920px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+        }
+        .forecast-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .forecast-title { font-size: 13px; font-weight: 700; color: var(--accent-blue); display: flex; align-items: center; gap: 8px; }
+        .forecast-coords { font-size: 11px; color: #94a3b8; }
+        .forecast-tabs { display: flex; gap: 6px; }
+        .tab-btn { background: none; border: none; color: #94a3b8; font-size: 11px; font-weight: 600; cursor: pointer; padding: 3px 10px; border-radius: 6px; }
+        .tab-btn.active { color: #fff; background: rgba(255,255,255,0.15); }
+        .close-btn { cursor: pointer; font-size: 16px; color: #94a3b8; margin-left: 10px; }
+
+        .forecast-grid-horizontal {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            scrollbar-width: thin;
+        }
+        .forecast-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 8px 10px;
+            min-width: 95px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .forecast-card .time { font-size: 10px; color: #94a3b8; font-weight: 600; text-transform: capitalize; }
+        .forecast-card .temp { font-size: 13px; font-weight: 700; color: #f97316; }
+        .forecast-card .rain { font-size: 11px; color: #38bdf8; font-weight: 600; }
+        .forecast-card .desc { font-size: 10px; color: #cbd5e1; }
+        
+        /* ── ESTILOS DE POPUPS VECTORIALES SCROLLABLES Y ELEGANTES ── */
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-dark);
+            color: #fff;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            backdrop-filter: blur(12px);
+        }
+        .leaflet-popup-tip {
+            background: var(--bg-dark);
+        }
+        .inab-info-popup .leaflet-popup-tip {
+            display: none;
+        }
+        .leaflet-popup-content {
+            margin: 10px 12px;
+            max-height: 190px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.3) transparent;
+        }
+        .popup-info-box {
+            font-size: 11px;
+            line-height: 1.6;
+            color: #f8fafc;
+        }
+        .popup-title {
+            font-weight: 700;
+            font-size: 12px;
+            color: var(--accent-blue);
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            padding-bottom: 4px;
+        }
+    
+        /* ── CONTROL DE OPACIDAD EN LEYENDA FLOTANTE ── */
+        .layer-opacity-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 4px;
+            width: 100%;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 4px;
+        }
+        .layer-opacity-box input[type="range"] {
+            width: 110px;
+            height: 4px;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+        .layer-opacity-box span { font-weight: 600; }
+
+        /* ── BOTÓN SEGUIMIENTO DE HURACANES Y CICLONES ── */
+        .hurricane-btn {
+            position: absolute;
+            top: 70px;
+            left: 124px;
+            z-index: 1001;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            border: 1px solid var(--border-glass);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            transition: all 0.2s ease;
+        }
+        .hurricane-btn:hover { transform: scale(1.05); color: #f87171; }
+        .hurricane-btn.active {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ef4444;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
+        }
+
+        /* ── BOTÓN MONITOREO DE MAREAS Y NIVEL DEL MAR (UNESCO-IOC) ── */
+        .tide-btn {
+            position: absolute;
+            top: 70px;
+            left: 176px;
+            z-index: 1001;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            border: 1px solid var(--border-glass);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            transition: all 0.2s ease;
+        }
+        .tide-btn:hover { transform: scale(1.05); color: #38bdf8; }
+        .tide-btn.active {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+        }
+
+        .tide-marker-pin {
+            width: 32px;
+            height: 32px;
+            background: #0284c7;
+            color: #fff;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(2, 132, 199, 0.8);
+            cursor: pointer;
+            font-size: 13px;
+            transition: transform 0.2s;
+        }
+        .tide-marker-pin:hover {
+            transform: scale(1.15);
+            background: #0369a1;
+        }
+
+        /* ── PANEL DE CICLONES TROPICALES ── */
+        .hurricane-drawer {
+            position: absolute;
+            top: 125px;
+            left: 20px;
+            z-index: 1000;
+            background: var(--bg-dark);
+            color: #fff;
+            width: 340px;
+            max-width: 92vw;
+            max-height: calc(100vh - 150px);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glass);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.2) transparent;
+        }
+        .hurricane-drawer.open { display: flex; }
+        .hur-status { font-size: 11px; color: #94a3b8; }
+        .hur-list { display: flex; flex-direction: column; gap: 6px; }
+        .hur-empty { font-size: 12px; color: #94a3b8; padding: 10px; text-align: center; background: rgba(255,255,255,0.04); border-radius: 10px; }
+        .hur-item {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px; padding: 8px 10px;
+            cursor: pointer; transition: background 0.2s, border-color 0.2s;
+        }
+        .hur-item:hover { background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.45); }
+        .hur-item.hur-near { border-color: rgba(239,68,68,0.8); box-shadow: 0 0 10px rgba(239,68,68,0.35); }
+        .hur-badge {
+            min-width: 34px; height: 34px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 12px; color: #0f172a;
+            border: 2px solid #fff; flex-shrink: 0;
+        }
+        .hur-info { flex: 1; min-width: 0; }
+        .hur-name { font-size: 13px; font-weight: 700; color: #f8fafc; }
+        .hur-meta { font-size: 10.5px; color: #cbd5e1; line-height: 1.45; }
+        .hur-alert { font-size: 10px; color: #fca5a5; font-weight: 700; }
+        .hur-item > i { color: #f87171; font-size: 14px; }
+        .hur-section { margin: 6px 0 0 0; font-size: 11px; color: #f87171; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; }
+        .hur-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+        .hur-legend span { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #cbd5e1; }
+        .hur-legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid #fff; }
+        .hur-source { font-size: 9.5px; color: #64748b; }
+
+        /* Nota de disponibilidad histórica */
+        .st-avail-note {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 11px;
+            color: #e2e8f0;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .st-avail-note i {
+            color: var(--accent-blue);
+            font-size: 12px;
+        }
+        .st-avail-note b {
+            color: #38bdf8;
+            font-weight: 600;
+        }
+
+        /* ── BOTÓN ESTACIONES ANACAFE ── */
+        .stations-btn {
+            position: absolute;
+            top: 70px;
+            left: 72px;
+            z-index: 1001;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            border: 1px solid var(--border-glass);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            transition: all 0.2s ease;
+        }
+        .stations-btn:hover { transform: scale(1.05); color: var(--accent-blue); }
+        .stations-btn.active {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+        }
+
+        /* ── CAJÓN DE ESTACIONES ANACAFE (PREVENCIÓN DE TRASLAPE) ── */
+        .stations-drawer {
+            position: absolute;
+            top: 125px;
+            left: 20px;
+            z-index: 1000;
+            background: var(--bg-dark);
+            color: #fff;
+            width: 380px;
+            max-width: 92vw;
+            max-height: calc(100vh - 150px);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glass);
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.2) transparent;
+        }
+        .stations-drawer.open { display: flex; }
+
+        .st-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        .st-drawer-header h4 {
+            margin: 0;
+            font-size: 13px;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .st-close-btn {
+            cursor: pointer;
+            font-size: 15px;
+            color: #94a3b8;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .st-close-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+        .st-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(255,255,255,0.04);
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .st-badge-live {
+            font-size: 11px;
+            color: var(--accent-green);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .st-badge-live i { font-size: 8px; animation: stPulse 2s infinite; }
+        @keyframes stPulse { 0%{opacity:1;} 50%{opacity:0.3;} 100%{opacity:1;} }
+
+        .st-refresh-btn {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .st-refresh-btn:hover { background: var(--accent-blue); color: #0f172a; }
+
+        .st-section-title {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        .st-vars-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+        .st-var-btn {
+            background: rgba(255,255,255,0.06);
+            color: #cbd5e1;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            padding: 7px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+        .st-var-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .st-var-btn.active {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border-color: var(--accent-blue);
+            font-weight: 700;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+
+        .st-card-widget {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .st-widget-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .st-ranked-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 190px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .st-rank-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            gap: 6px;
+            cursor: pointer;
+            padding: 3px 6px;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+        .st-rank-row:hover { background: rgba(255,255,255,0.08); }
+        .st-rank-name {
+            width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #cbd5e1;
+        }
+        .st-rank-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .st-rank-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: var(--accent-blue);
+        }
+        .st-rank-val {
+            font-weight: 700;
+            color: #fff;
+            min-width: 48px;
+            text-align: right;
+        }
+
+        .st-alerts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 120px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .st-alert-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(239, 68, 68, 0.12);
+            border-left: 3px solid #ef4444;
+            color: #fca5a5;
+            cursor: pointer;
+        }
+        .st-alert-item.warn {
+            background: rgba(245, 158, 11, 0.12);
+            border-left-color: #f59e0b;
+            color: #fcd34d;
+        }
+
+        .st-station-detail {
+            border-top: 1px solid rgba(255,255,255,0.15);
+            padding-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .st-empty-prompt {
+            font-size: 11px;
+            color: #94a3b8;
+            text-align: center;
+            padding: 12px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 8px;
+            border: 1px dashed rgba(255,255,255,0.1);
+        }
+
+        .st-detail-head h3 {
+            margin: 0;
+            font-size: 14px;
+            color: #fff;
+            font-weight: 700;
+        }
+        .st-detail-head p {
+            margin: 2px 0 0 0;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        .st-metric-card {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .st-metric-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .st-metric-title { font-size: 11px; font-weight: 600; color: #cbd5e1; }
+        .st-metric-curr { font-size: 13px; font-weight: 800; color: var(--accent-blue); }
+        .st-metric-chart svg { width: 100%; height: 55px; overflow: visible; }
+        .st-metric-foot {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            color: #94a3b8;
+        }
+        .st-metric-foot b { color: #f1f5f9; }
+
+        .st-download-box {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .st-download-box h5 { margin: 0; font-size: 11px; color: #cbd5e1; }
+        .st-date-row {
+            display: flex;
+            gap: 6px;
+        }
+        .st-date-field {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            font-size: 9px;
+            color: #94a3b8;
+            gap: 2px;
+        }
+        .st-date-field input {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff;
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 10px;
+            outline: none;
+        }
+        .st-btn-download {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border: none;
+            padding: 7px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.15s, background 0.15s;
+        }
+        .st-btn-download:hover { transform: scale(1.02); background: #34d399; }
+
+        /* ── PIN DE ESTACIÓN EN EL MAPA (SIMBOLOGÍA PRO CON ESCALA DINÁMICA POR ZOOM) ── */
+        .st-map-pin {
+            border: 2px solid #ffffff;
+            border-radius: 18px;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 3px 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, width 0.2s ease, height 0.2s ease;
+        }
+        .st-map-pin:hover {
+            transform: scale(1.18);
+            box-shadow: 0 0 12px rgba(255,255,255,0.8);
+            z-index: 9999 !important;
+        }
+        .st-map-pin.selected {
+            outline: 3px solid var(--accent-blue);
+            outline-offset: 2px;
+            transform: scale(1.22);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.9);
+        }
+
+        /* ── ESCALA DINÁMICA POR NIVEL DE ZOOM ── */
+        /* Zoom Nacional (<= 7): Puntos compactos (no obstruyen el mapa) */
+        #map.zoom-low .st-map-pin {
+            width: 8px !important;
+            height: 8px !important;
+            min-width: 8px !important;
+            padding: 0 !important;
+            border-radius: 50% !important;
+            font-size: 0 !important;
+            border: 1.5px solid #ffffff !important;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.6) !important;
+            margin-left: 18px;
+            margin-top: 8px;
+        }
+
+        /* Zoom Regional (8): Puntos medianos */
+        #map.zoom-mid .st-map-pin {
+            width: 12px !important;
+            height: 12px !important;
+            min-width: 12px !important;
+            padding: 0 !important;
+            border-radius: 50% !important;
+            font-size: 0 !important;
+            border: 2px solid #ffffff !important;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6) !important;
+            margin-left: 16px;
+            margin-top: 6px;
+        }
+
+        /* Al pasar el cursor en cualquier zoom, el punto se expande temporalmente mostrando el valor */
+        #map.zoom-low .st-map-pin:hover,
+        #map.zoom-mid .st-map-pin:hover {
+            width: auto !important;
+            height: auto !important;
+            min-width: unset !important;
+            padding: 3px 8px !important;
+            border-radius: 18px !important;
+            font-size: 11px !important;
+            margin-left: 0;
+            margin-top: 0;
+            z-index: 99999 !important;
+        }
+
+
+</style>
+</head>
+<body>
+
+    <!-- MENÚ HAMBURGUESA (CAPAS INAB) -->
+    <div class="hamburger-btn" id="btnToggleDrawer" onclick="toggleDrawer()" title="Capas Institucionales INAB">
+        <i class="fa-solid fa-bars"></i>
+    </div>
+
+    <!-- BOTÓN ESTACIONES METEOROLÓGICAS ANACAFE -->
+    <div class="stations-btn" id="btnToggleStations" onclick="toggleStationsDrawer()" title="Red Meteorológica ANACAFE">
+        <i class="fa-solid fa-tower-broadcast"></i>
+    </div>
+
+    <!-- BOTÓN SEGUIMIENTO DE HURACANES Y CICLONES -->
+    <div class="hurricane-btn" id="btnToggleHurricanes" onclick="toggleHurricanes()" title="Seguimiento de Huracanes y Ciclones (NHC / NOAA / Esri)">
+        <i class="fa-solid fa-hurricane"></i>
+    </div>
+
+    <!-- PANEL DE CICLONES TROPICALES ACTIVOS -->
+    <div class="hurricane-drawer" id="hurricaneDrawer">
+        <div class="st-drawer-header">
+            <h4 style="color:#f87171;"><i class="fa-solid fa-hurricane"></i> Ciclones Tropicales Activos</h4>
+            <span class="st-close-btn" onclick="toggleHurricaneDrawer(false)" title="Cerrar"><i class="fa-solid fa-xmark"></i></span>
+        </div>
+        <div class="st-status-bar">
+            <label class="drawer-checkbox-item" style="padding:0;">
+                <input type="checkbox" id="chkHurMaster" onchange="setHurricanesVisible(this.checked)">
+                <span>Mostrar en el mapa</span>
+            </label>
+            <button class="st-refresh-btn" onclick="loadActiveStorms()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+        </div>
+        <div id="hurStatus" class="hur-status">—</div>
+        <div id="hurList" class="hur-list"></div>
+
+        <h5 class="hur-section">Capas del servicio</h5>
+        <div id="hurLayerList"></div>
+
+        <h5 class="hur-section">Categoría (Saffir-Simpson)</h5>
+        <div class="hur-legend">
+            <span><i style="background:#f472b6"></i>Depresión</span>
+            <span><i style="background:#38bdf8"></i>Torm. tropical</span>
+            <span><i style="background:#4ade80"></i>H1</span>
+            <span><i style="background:#facc15"></i>H2</span>
+            <span><i style="background:#fb923c"></i>H3</span>
+            <span><i style="background:#ef4444"></i>H4</span>
+            <span><i style="background:#0f0f0f"></i>H5</span>
+        </div>
+        <div class="hur-source">Fuente: NHC/NOAA · JTWC · Esri Living Atlas (Active Hurricanes). Clic en un ciclón para ubicarlo.</div>
+    </div>
+
+    <!-- BOTÓN MONITOREO DE MAREAS Y NIVEL DEL MAR -->
+    <div class="tide-btn" id="btnToggleTides" onclick="toggleTides()" title="Monitoreo del Nivel del Mar y Mareas (UNESCO IOC / INSIVUMEH)">
+        <i class="fa-solid fa-water"></i>
+    </div>
+
+    <div class="inab-drawer" id="inabDrawer">
+        <h4><i class="fa-solid fa-tree"></i> Capas Institucionales INAB</h4>
+        
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkIncentivos" checked onchange="toggleInabLayer('incentivos', this.checked)">
+            <span>Incentivos Forestales</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkMunicipios" onchange="toggleInabLayer('municipios', this.checked)">
+            <span>Municipios / Subregiones</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkEcosistemas" onchange="toggleInabLayer('ecosistemas', this.checked)">
+            <span>Tipos de Ecosistemas</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkRepoblacion" onchange="toggleInabLayer('repoblacion', this.checked)">
+            <span>Obligaciones de Repoblación</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkBuffer" checked onchange="toggleInabLayer('buffer', this.checked)">
+            <span>Límite Guatemala</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkBoundaries" checked onchange="toggleBoundaries(this.checked)">
+            <span>Límites Nacionales</span>
+        </label>
+
+        <h4 style="margin-top:10px;"><i class="fa-solid fa-earth-americas"></i> Mapas Base</h4>
+        <label class="drawer-checkbox-item">
+            <input type="radio" name="baseRadio" checked onchange="changeBaseMap('sat')">
+            <span>Satelital</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="radio" name="baseRadio" onchange="changeBaseMap('topo')">
+            <span>Topográfico</span>
+        </label>
+    </div>
+
+    <!-- CAJÓN DE ESTACIONES METEOROLÓGICAS ANACAFE -->
+    <div class="stations-drawer" id="stationsDrawer">
+        <div class="st-drawer-header">
+            <h4><i class="fa-solid fa-tower-broadcast"></i> Estaciones ANACAFE</h4>
+            <span class="st-close-btn" onclick="toggleStationsDrawer(false)">✕</span>
+        </div>
+
+        <div class="st-status-bar">
+            <span id="stActiveCount" class="st-badge-live"><i class="fa-solid fa-circle"></i> Consultando red...</span>
+            <div style="display:flex; gap:6px;">
+                <button id="btnToggleStationsPins" class="st-refresh-btn" onclick="toggleStationsVisibility()" title="Mostrar u ocultar pines en el mapa" style="border-color: rgba(56, 189, 248, 0.4);">
+                    <i id="toggleStationsIcon" class="fa-solid fa-eye-slash"></i> <span id="toggleStationsText">Ocultar</span>
+                </button>
+                <button class="st-refresh-btn" onclick="refreshAnacafe()"><i class="fa-solid fa-arrows-rotate"></i> Actualizar</button>
+            </div>
+        </div>
+
+        <div class="st-section-title">Variable en Mapa y Gráficos</div>
+        <div class="st-vars-grid" id="stVarsGrid">
+            <button class="st-var-btn active" data-v="temp" onclick="setStationVar('temp')"><i class="fa-solid fa-temperature-half"></i> Temp (°C)</button>
+            <button class="st-var-btn" data-v="lluvia" onclick="setStationVar('lluvia')"><i class="fa-solid fa-cloud-rain"></i> Lluvia (mm)</button>
+            <button class="st-var-btn" data-v="hr" onclick="setStationVar('hr')"><i class="fa-solid fa-droplet"></i> Humedad (%)</button>
+            <button class="st-var-btn" data-v="suelo" onclick="setStationVar('suelo')"><i class="fa-solid fa-mound"></i> Suelo (%)</button>
+            <button class="st-var-btn" data-v="viento" onclick="setStationVar('viento')"><i class="fa-solid fa-wind"></i> Viento (km/h)</button>
+            <button class="st-var-btn" data-v="rad" onclick="setStationVar('rad')"><i class="fa-solid fa-sun"></i> Radiación</button>
+            <button class="st-var-btn" data-v="rocio" onclick="setStationVar('rocio')"><i class="fa-solid fa-cloud-sun"></i> Rocío (°C)</button>
+        </div>
+
+        <!-- Gráfica Top 10 -->
+        <div class="st-card-widget">
+            <div class="st-widget-header" id="stTop10Title"><i class="fa-solid fa-ranking-star" style="color:var(--accent-blue)"></i> Top 10 Temperaturas Más Altas</div>
+            <div class="st-ranked-bars" id="stTop10Container">
+                <div style="font-size:10px; color:#94a3b8; text-align:center; padding:8px;">Cargando estaciones...</div>
+            </div>
+        </div>
+
+        <!-- Alertas Humedad -->
+        <div class="st-card-widget">
+            <div class="st-widget-header"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;"></i> Alertas por Humedad Crítica</div>
+            <div class="st-alerts-list" id="stHumidityAlerts">
+                <div style="font-size:10px; color:#94a3b8; padding:4px;">Analizando humedad...</div>
+            </div>
+        </div>
+
+        <!-- Alertas Lluvia -->
+        <div class="st-card-widget">
+            <div class="st-widget-header"><i class="fa-solid fa-cloud-showers-heavy" style="color:#38bdf8;"></i> Alertas de Lluvia Intensa (≥ 50 mm / 48 h)</div>
+            <div class="st-alerts-list" id="stRainAlerts">
+                <div style="font-size:10px; color:#94a3b8; padding:4px;">Analizando acumulados...</div>
+            </div>
+        </div>
+
+        <!-- Detalle de Estación Seleccionada -->
+        <div class="st-station-detail" id="stStationDetail">
+            <div class="st-empty-prompt">
+                <i class="fa-solid fa-hand-pointer"></i> Haz clic sobre una estación en el mapa para ver sus métricas y gráficas 48 h.
+            </div>
+        </div>
+    </div>
+
+    <!-- SELECTOR DE DASHBOARDS (SERVICIOS INDEPENDIENTES PARA ARCGIS ENTERPRISE) -->
+    <nav class="dashboard-nav-pill" aria-label="Selector de tableros climáticos">
+        <a href="index.html" class="dash-nav-link" title="Monitoreo Operativo Diario y Pronóstico 0-72h">
+            <i class="fa-solid fa-bolt"></i> Monitoreo Diario
+        </a>
+        <a href="climatologia.html" class="dash-nav-link active" title="Climatología Forestal OMM, Balance Hídrico FAO-56, SPEI y Normales">
+            <i class="fa-solid fa-chart-column"></i> Climatología Forestal
+        </a>
+    </nav>
+
+    <!-- BARRA DE LEYENDA FLOTANTE (SUPERIOR CENTRO) -->
+    <div class="legend-bar-container" id="legendContainer">
+        <div class="legend-title" id="legendTitle">Balance Hídrico Climático BHC = P − ET₀ FAO-56 (mm/mes)</div>
+        <div class="legend-gradient-bar" id="legendGradient"></div>
+        <div class="legend-ticks" id="legendTicks"></div>
+        <div class="legend-meta-row" id="legendMetaRow">
+            <span id="legendCutoffLabel"><i class="fa-solid fa-book-atlas"></i> Estándar OMM-1203 (Normal 1991–2020 · Ref. 1961–1990)</span>
+            <span class="legend-meta-badge" id="legendResBadge">Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m</span>
+        </div>
+        <div class="layer-opacity-box">
+            <span><i class="fa-solid fa-circle-half-stroke"></i> Opacidad:</span>
+            <input type="range" id="layerOpacitySlider" min="10" max="100" value="88" oninput="setLayerOpacity(this.value)">
+            <span id="opacityValLabel">88%</span>
+        </div>
+    </div>
+
+    <!-- BOTÓN OCULTAR/MOSTRAR PANEL CLIMATOLÓGICO -->
+    <div class="gee-toggle-btn" onclick="toggleGeeSidebar()" title="Mostrar/Ocultar Capas de Climatología Forestal">
+        <i class="fa-solid fa-layer-group"></i>
+    </div>
+
+    <!-- BARRA LATERAL DERECHA DE CLIMATOLOGÍA FORESTAL Y SEQUÍA OMM -->
+    <div class="right-gee-sidebar" id="geeSidebar" style="width:205px;">
+        <div style="font-size:9.5px; color:#38bdf8; font-weight:800; text-transform:uppercase; padding:2px 6px; letter-spacing:0.4px;">Balance FAO-56</div>
+        <button class="gee-btn active" data-gee="bhc" onclick="activateGeeLayer('bhc')"><i class="fa-solid fa-scale-balanced"></i> Balance BHC (P−ET₀)</button>
+        <button class="gee-btn" data-gee="et0" onclick="activateGeeLayer('et0')"><i class="fa-solid fa-sun-plant-wilt"></i> ET₀ FAO-56 (mm)</button>
+
+        <div style="font-size:9.5px; color:#f472b6; font-weight:800; text-transform:uppercase; padding:4px 6px 2px 6px; letter-spacing:0.4px; border-top:1px solid rgba(255,255,255,0.08);">Sequía OMM / c3s-atlas</div>
+        <button class="gee-btn" data-gee="spei3" onclick="activateGeeLayer('spei3')"><i class="fa-solid fa-gauge-high"></i> SPEI-3 (Corto Plazo)</button>
+        <button class="gee-btn" data-gee="spei6" onclick="activateGeeLayer('spei6')"><i class="fa-solid fa-tree"></i> SPEI-6 (Forestal)</button>
+        <button class="gee-btn" data-gee="spei12" onclick="activateGeeLayer('spei12')"><i class="fa-solid fa-water-ladder"></i> SPEI-12 (Anual)</button>
+        <button class="gee-btn" data-gee="spi3" onclick="activateGeeLayer('spi3')"><i class="fa-solid fa-cloud-rain"></i> SPI-3 (Gamma 3m)</button>
+        <button class="gee-btn" data-gee="spi12" onclick="activateGeeLayer('spi12')"><i class="fa-solid fa-calendar-check"></i> SPI-12 (Gamma 12m)</button>
+        <button class="gee-btn" data-gee="cdd" onclick="activateGeeLayer('cdd')"><i class="fa-solid fa-fire-flame-curved"></i> Racha Seca CDD (&lt;1mm)</button>
+
+        <div style="font-size:9.5px; color:#4ade80; font-weight:800; text-transform:uppercase; padding:4px 6px 2px 6px; letter-spacing:0.4px; border-top:1px solid rgba(255,255,255,0.08);">Normales 1991–2020</div>
+        <button class="gee-btn" data-gee="normalPrecip" onclick="activateGeeLayer('normalPrecip')"><i class="fa-solid fa-chart-area"></i> Normal Lluvia (mm)</button>
+        <button class="gee-btn" data-gee="anomaliaPrecip" onclick="activateGeeLayer('anomaliaPrecip')"><i class="fa-solid fa-percent"></i> Anomalía Lluvia (%)</button>
+
+        <div style="font-size:9.5px; color:#94a3b8; font-weight:800; text-transform:uppercase; padding:4px 6px 2px 6px; letter-spacing:0.4px; border-top:1px solid rgba(255,255,255,0.08);">Ref. Comparativa</div>
+        <button class="gee-btn" data-gee="gaussen" onclick="activateGeeLayer('gaussen')"><i class="fa-solid fa-temperature-Empty"></i> Gaussen (P−2T)</button>
+        <button class="gee-btn" data-gee="martonne" onclick="activateGeeLayer('martonne')"><i class="fa-solid fa-compass-drafting"></i> Aridez Martonne</button>
+
+        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" style="margin-top:4px;" title="Descargar capa activa PNG / GeoTIFF nativo 5km y 30m en ownCloud">
+            <i class="fa-solid fa-download"></i> Descargar Ráster
+        </button>
+    </div>
+
+    <!-- PANEL INFERIOR DE FICHA HIDROCLIMÁTICA PUNTUAL OMM / FAO-56 -->
+    <div id="forecast-panel">
+        <div class="forecast-header">
+            <div class="forecast-title">
+                <i class="fa-solid fa-chart-pie"></i> Ficha Hidroclimática Puntual (OMM-1203 · FAO-56)
+                <span class="forecast-coords" id="forecast-coords"></span>
+            </div>
+            <div class="forecast-tabs">
+                <span style="font-size:10px; color:#4ade80; font-weight:700;">Cálculo nativo ~5 km · Despliegue 30 m</span>
+                <span class="close-btn" onclick="closeForecast()">✕</span>
+            </div>
+        </div>
+
+        <div class="forecast-grid-horizontal" id="forecast-grid">
+            <div style="color:#aaa; padding:10px; font-size:12px;">Haz clic sobre cualquier parcela o punto del mapa para consultar su perfil completo BHC, ET₀, SPEI y Normales OMM...</div>
+        </div>
+    </div>
+
+    <!-- MAPA PRINCIPAL -->
+    <div id="map"></div>
+    <!-- BARRA DE BÚSQUEDA INTEGRADA (MUNICIPIOS / EXPEDIENTES INAB) -->
+    <div class="search-top-bar" style="position:absolute; top:12px; left:60px; z-index:1000; display:flex; align-items:center; background:rgba(15,23,42,0.92); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:3px 8px; box-shadow:0 4px 16px rgba(0,0,0,0.5); backdrop-filter:blur(10px);">
+        <i class="fa-solid fa-magnifying-glass" style="color:#94a3b8; font-size:12px; margin-right:6px;"></i>
+        <input type="text" id="mapSearchInput" placeholder="Buscar municipio, departamento o lugar..." onkeydown="if(event.key==='Enter') executeMapSearch()" style="background:transparent; border:none; color:#fff; font-size:12px; width:220px; outline:none;">
+        <button onclick="executeMapSearch()" style="background:#0284c7; border:none; color:#fff; font-size:11px; font-weight:600; padding:3px 8px; border-radius:5px; cursor:pointer;">Buscar</button>
+    </div>
+
+
+    <script>
+        const BASE_INAB = 'https://sig.inab.gob.gt/server/rest/services/Hosted';
+
+        // 1. CATÁLOGO CIENTÍFICO DE CLIMATOLOGÍA FORESTAL (OMM-1203 / OMM-1090 / FAO-56 / c3s-atlas)
+        const BBOX_GT = [-92.30, 13.70, -88.15, 17.85];
+        const DAILY_BOUNDS = [[13.70, -92.30], [17.85, -88.15]];
+        const FORECAST_CAPABLE_KEYS = new Set();
+        let rasterCacheBust = String(Math.floor(Date.now() / 600000));
+        let climManifest = null;
+        const u16MatrixCache = {};
+
+        const LEGENDS = {
+            bhc: { title: 'Balance Hídrico Climático BHC = P − ET₀ FAO-56 (mm/mes)', min: -140, max: 260, u16_min: -300.0, u16_max: 900.0, palette: ["#7f0000", "#d73027", "#f46d43", "#fee08b", "#e0f3f8", "#74add1", "#2b8cbe", "#084081"], gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #e0f3f8, #74add1, #2b8cbe, #084081)', ticks: ["-140 (Déficit)", "0 (Equilibrio)", "+120", "+260 mm"], labelName: 'Balance BHC' },
+            et0: { title: 'Evapotranspiración de Referencia ET₀ FAO-56 Penman-Monteith (mm/mes)', min: 65, max: 185, u16_min: 20.0, u16_max: 300.0, palette: ["#fff7ec", "#fee8c8", "#fdd49e", "#fdbb84", "#fc8d59", "#ef6548", "#d7301f", "#7f0000"], gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #7f0000)', ticks: ["65", "95", "125", "155", "185+ mm"], labelName: 'ET₀ FAO-56' },
+            spei3: { title: 'Sequía Hidroclimática Corto Plazo SPEI-3 (Log-Logístico 1991–2020)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"], gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPEI-3' },
+            spei6: { title: 'Sequía Forestal Estacional SPEI-6 (Log-Logístico 1991–2020)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"], gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPEI-6' },
+            spei12: { title: 'Sequía Estructural Anual SPEI-12 (Log-Logístico 1991–2020)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"], gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPEI-12' },
+            spi3: { title: 'Índice Estandarizado de Precipitación SPI-3 (OMM-1090 Gamma)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #bf812d, #dfc27d, #f6e8c3, #f5f5f5, #c7eae5, #80cdc1, #35978f, #01665e)', ticks: ["-2.5 (Seco)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPI-3' },
+            spi12: { title: 'Índice Estandarizado de Precipitación SPI-12 (Anual OMM-1090)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #bf812d, #dfc27d, #f6e8c3, #f5f5f5, #c7eae5, #80cdc1, #35978f, #01665e)', ticks: ["-2.5 (Seco)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPI-12' },
+            cdd: { title: 'Días Secos Consecutivos CDD (< 1.0 mm en últimos 90d, c3s-atlas)', min: 0, max: 45, u16_min: 0.0, u16_max: 95.0, palette: ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#67001f"], gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #67001f)', ticks: ["0 d", "10 d", "20 d (Canícula)", "35 d", "45+ días"], labelName: 'Racha Seca CDD' },
+            normalPrecip: { title: 'Normal Climatológica Estándar OMM 1991–2020 del Mes (mm)', min: 20, max: 420, u16_min: 0.0, u16_max: 1200.0, palette: ["#f7fbff", "#c6dbef", "#6baed6", "#2171b5", "#08519c", "#08306b"], gradient: 'linear-gradient(to right, #f7fbff, #c6dbef, #6baed6, #2171b5, #08519c, #08306b)', ticks: ["20", "100", "200", "310", "420+ mm"], labelName: 'Normal 1991-2020' },
+            anomaliaPrecip: { title: 'Anomalía Porcentual de Precipitación vs. Normal 1991–2020 (%)', min: 25, max: 175, u16_min: 0.0, u16_max: 400.0, palette: ["#8c510a", "#d8b365", "#f6e8c3", "#f5f5f5", "#c7eae5", "#5ab4ac", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #f5f5f5, #c7eae5, #5ab4ac, #01665e)', ticks: ["25% (Déficit)", "75%", "100% (Normal)", "135%", "175%+"], labelName: 'Anomalía Lluvia' },
+            gaussen: { title: 'Balance Ombrotérmico de Gaussen P − 2T (Referencia Comparativa)', min: -40, max: 260, u16_min: -150.0, u16_max: 900.0, palette: ["#7f0000", "#d73027", "#f46d43", "#fee08b", "#a7f3d0", "#38bdf8", "#0284c7", "#1e3a8a"], gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #a7f3d0, #38bdf8, #0284c7, #1e3a8a)', ticks: ["-40 (Seco P<2T)", "0 (Umbral)", "+120", "+260"], labelName: 'Gaussen (Comp.)' },
+            martonne: { title: 'Índice de Aridez Mensual de De Martonne (Referencia Comparativa)', min: 10, max: 130, u16_min: 0.0, u16_max: 350.0, palette: ["#d7191c", "#fdae61", "#ffffbf", "#a6d96a", "#38bdf8", "#1d4ed8", "#1e3a8a"], gradient: 'linear-gradient(to right, #d7191c, #fdae61, #ffffbf, #a6d96a, #38bdf8, #1d4ed8, #1e3a8a)', ticks: ["<15 (Árido)", "30 (Semiárido)", "60 (Húmedo)", "120+ (Perhúmedo)"], labelName: 'De Martonne' }
+        };
+
+        // 2. INICIALIZAR MAPA Y UBICAR CONTROLES ZOOM A LA DERECHA ABAJO (SIN SOLAPAR)
+        const map = L.map('map', {
+            center: [15.5, -90.25],
+            zoom: 7,
+            maxZoom: 18,
+            minZoom: 2,
+            worldCopyJump: true,
+            zoomControl: false,
+            zoomAnimation: true,
+            fadeAnimation: true,
+            wheelDebounceTime: 200,
+            wheelPxPerZoomLevel: 120
+        });
+
+        // Reubicar controles de Zoom en la esquina inferior derecha
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // Ajustar escala dinámica de la simbología según el nivel de zoom
+        function updateMapZoomClass() {
+            const z = map.getZoom();
+            const mapEl = document.getElementById('map');
+            if (mapEl) {
+                mapEl.classList.toggle('zoom-low', z <= 7);
+                mapEl.classList.toggle('zoom-mid', z === 8);
+                mapEl.classList.toggle('zoom-high', z >= 9);
+            }
+        }
+        map.on('zoomend', updateMapZoomClass);
+        updateMapZoomClass();
+
+        // 3. CAPA DE RELIEVE 3D HILLSHADE (ESRI WORLD HILLSHADE - GRATUITO Y RÁPIDO)
+        const hillshadeLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            opacity: 0.65
+        }).addTo(map);
+
+        function toggleHillshade(isChecked) {
+            if (isChecked) map.addLayer(hillshadeLayer);
+            else map.removeLayer(hillshadeLayer);
+        }
+
+        // 3b. CAPA GLOBAL DE LÍMITES POLÍTICOS, PAÍSES Y ETIQUETAS (ESRI WORLD BOUNDARIES & PLACES)
+        const boundariesLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            pane: 'overlayPane',
+            zIndex: 450,
+            opacity: 0.95
+        }).addTo(map);
+
+        function toggleBoundaries(isChecked) {
+            if (isChecked) map.addLayer(boundariesLayer);
+            else map.removeLayer(boundariesLayer);
+        }
+
+        // 4. MAPAS BASE
+        const baseLayers = {
+            sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map),
+            topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
+        };
+
+        // 5. CAPAS INAB ARCGIS
+        const popupOptionsRight = { 
+            offset: L.point(195, -20),
+            className: 'inab-info-popup',
+            autoPan: true,
+            autoPanPaddingTopLeft: L.point(50, 80),
+            autoPanPaddingBottomRight: L.point(180, 160),
+            closeButton: true,
+            autoClose: false,
+            closeOnClick: false
+        };
+
+                const inabLayers = {
+            buffer: L.geoJSON({
+                type: 'Feature',
+                geometry: { type: 'Polygon', coordinates: [[[-89.14315723465053,17.221003182101665],[-89.14745575397134,17.81581381944344],[-89.1492789244416,17.82095446716259],[-89.15385389970322,17.824167688721225],[-89.91666075873769,17.826621197143535],[-90.98773346844169,17.824388968054986],[-90.99405881506047,17.822015230128258],[-90.99711862458294,17.815353662714287],[-90.99667132072298,17.260351504831963],[-91.43970261558536,17.259915771162056],[-91.44511969766639,17.25782187408811],[-91.4481582253407,17.253238619959916],[-91.44742704227608,17.231886445438608],[-91.43943110601295,17.212438753889266],[-91.4270295889318,17.20119653684193],[-91.41154106071833,17.19549954587581],[-91.38269532271191,17.195792409626044],[-91.3629228651758,17.183035923756197],[-91.35866094754029,17.175101105558614],[-91.36174458337051,17.164206756767605],[-91.36120236818222,17.15881925237339],[-91.35789225591452,17.152690584113195],[-91.35307658804034,17.149445376589465],[-91.34022099740135,17.148831245006242],[-91.33379524258982,17.151694853149955],[-91.32845904673245,17.158617431057277],[-91.32379186290608,17.173729346105908],[-91.31306293888208,17.170445546612253],[-91.28200865029592,17.169318314684833],[-91.27354123121796,17.1626062963276],[-91.28343521915473,17.14093658442744],[-91.28082195328395,17.11604561458452],[-91.27659050228146,17.10328923928717],[-91.26010660021285,17.092430042031555],[-91.237412980829,17.091607738284292],[-91.23532681390154,17.089995856836964],[-91.22768658002029,17.07477064873865],[-91.22292793127347,17.04810213935495],[-91.19886028622646,17.028506334169087],[-91.18323476374428,17.007556063844437],[-91.15572881420667,16.993485806883598],[-91.14057751880239,16.995621341353324],[-91.13078288368709,16.994702879098917],[-91.13296027784001,16.980691352589716],[-91.13113408823708,16.971573754058795],[-91.12352716781766,16.965186809951323],[-91.11230698392067,16.96148527033715],[-91.10043697523076,16.94255993105234],[-91.08540184939511,16.933281164695206],[-91.07826151230286,16.92252721997918],[-91.08416791837931,16.913965052041334],[-91.08393070712737,16.906853022782215],[-91.07208916934556,16.893252256358544],[-91.06352426710647,16.88881743298546],[-91.01045080843649,16.875441099861376],[-91.00193828896818,16.86924922295309],[-90.99853664796483,16.857559666125777],[-90.99199179211544,16.852867256338804],[-90.98087926663048,16.853940405953736],[-90.97069872433568,16.849509410971308],[-90.95405841720716,16.854714001330844],[-90.94281515725615,16.852364939684048],[-90.94240696828501,16.83629670875461],[-90.93549806613493,16.827528594774453],[-90.93341407555599,16.81714046593724],[-90.9243207888318,16.809999609109234],[-90.88326789199886,16.814417135708418],[-90.86970278282841,16.805239602702223],[-90.86545062204573,16.792315550447608],[-90.85677508567493,16.78663872060787],[-90.8352972536135,16.78557302169865],[-90.81268986927289,16.788966725638502],[-90.81440569060379,16.77976376669423],[-90.80898610372076,16.768248300843922],[-90.77988397031982,16.756479381110157],[-90.7680658214214,16.754355085404363],[-90.7672323622596,16.748191660335333],[-90.76333091931608,16.743117660367098],[-90.72726847217258,16.72133127613732],[-90.72033292046366,16.719460880568725],[-90.71866043927471,16.71695804216457],[-90.72098748001301,16.706976713704194],[-90.71878541135395,16.700048446214897],[-90.69199660427508,16.683502277825404],[-90.68523339561523,16.654703897164598],[-90.66780959591081,16.63795709717604],[-90.67163786964318,16.629072313739982],[-90.66944708586716,16.61757684564455],[-90.66427414499765,16.608024791956815],[-90.66354162392298,16.599414991332285],[-90.67288155234051,16.596278649911948],[-90.6772284422903,16.58494391259198],[-90.67214286369662,16.574243324743485],[-90.6646106493696,16.569790527641384],[-90.6529825120432,16.56843169405713],[-90.65690701926773,16.55862721401704],[-90.65780285964276,16.545472135796608],[-90.65201125283816,16.533727991929542],[-90.65502212119367,16.51953228189225],[-90.65301533117284,16.512817768847043],[-90.64277443054954,16.505347392424696],[-90.63305364333853,16.50515299503069],[-90.61911557906855,16.51204865587595],[-90.61564199793376,16.505862204161758],[-90.61605520038879,16.500826898778403],[-90.62217826287306,16.49736692391901],[-90.63353221238647,16.498842180987328],[-90.6412933435337,16.49328071875103],[-90.64444063046739,16.483338174263636],[-90.63991442246295,16.47369530872252],[-90.63171155880865,16.468980926207177],[-90.62256428503935,16.467993669858625],[-90.61267931180977,16.471414436079073],[-90.60659938878284,16.4788389668912],[-90.60337406110958,16.478729282806775],[-90.59958342992648,16.466826935705082],[-90.5938420073066,16.462202093062558],[-90.58605982681456,16.460595356789085],[-90.55730277006127,16.470054256694812],[-90.55207671996187,16.460030560956668],[-90.52757224418517,16.448712291270496],[-90.5205337056698,16.45077261726895],[-90.51670410143448,16.455134531237384],[-90.51593865827998,16.460563545948066],[-90.5122335580357,16.461170597036134],[-90.50840472200515,16.459966432105308],[-90.50636275421421,16.452080827014754],[-90.50181821869069,16.44682596622845],[-90.49395298744776,16.444629705868888],[-90.48867355299083,16.44556581659689],[-90.49527671110387,16.434981133945612],[-90.49701883096574,16.427574953278246],[-90.49567129668851,16.422496513051478],[-90.48977319046428,16.41594466200393],[-90.47323280396897,16.416157521348882],[-90.45988062058619,16.412052699659103],[-90.44290065578389,16.41572696486132],[-90.42470348940934,16.415968076285786],[-90.42026988603592,16.403089260725775],[-90.4122399022615,16.396443639788554],[-90.41109618618505,16.39029621301668],[-90.4049045582832,16.380575858644033],[-90.41613872012582,16.370860263982102],[-90.42150283725438,16.361421273832836],[-90.42026170699569,16.345200671427364],[-90.4134932656741,16.33802110339551],[-90.41886729583409,16.33396152387494],[-90.4223024933909,16.32756387055086],[-90.41882636981762,16.315067824364586],[-90.43803899257954,16.31402103804119],[-90.44619089282824,16.307904834076812],[-90.44905611830512,16.299907580302154],[-90.44698362108792,16.293542072617683],[-90.45106348521762,16.284969003162164],[-90.45006923859026,16.278018383887375],[-90.44621563184273,16.27136377366303],[-90.45718781485995,16.265197928677665],[-90.4649968866751,16.24915682143324],[-90.46328171872446,16.239591579565616],[-90.45617451672965,16.233213114257936],[-90.46277668629605,16.226261749070204],[-90.4661629497389,16.213369996140916],[-90.46687839464101,16.2058690292915],[-90.46268521008842,16.183148079390214],[-90.45520607787431,16.175810763445337],[-90.44312530745073,16.17300123126937],[-90.43534487386596,16.16846508259271],[-90.44096595311845,16.16492918995985],[-90.4528206251611,16.162541377990568],[-90.45807631965796,16.157706692581836],[-90.46059623231837,16.151878670114918],[-90.46022882061135,16.14346947817918],[-90.45491377180409,16.137465888892304],[-90.43989436786231,16.133870232130565],[-90.44044379356484,16.13115386236631],[-90.45070179934525,16.13395758574367],[-90.45689163543335,16.13303451498512],[-90.46452864819976,16.123821524865637],[-90.46763834198529,16.112077960162495],[-90.4659760522082,16.092387822790336],[-90.46312320911933,16.087488333755786],[-90.45624479122621,16.083810078346712],[-90.45631709971563,16.08188796889726],[-91.7312226166785,16.08187260614314],[-91.73737516126948,16.079629966448508],[-92.08819587642756,15.484860286806713],[-92.12358083789496,15.431318952982869],[-92.17002823283705,15.346184043727536],[-92.21958968810259,15.26209002699246],[-92.21864034758929,15.254637629258436],[-92.19664923486478,15.225588597318268],[-92.07345428366158,15.072501493342374],[-92.08153359279461,15.063949518258646],[-92.08067505522476,15.053551769217211],[-92.08652949967683,15.048005813837397],[-92.0885655946515,15.03279528266915],[-92.09214887225922,15.027731815259076],[-92.1049870273531,15.019248935779448],[-92.11516930054572,15.02261596684691],[-92.12509500822425,15.023132370318551],[-92.1357216579119,15.019742194983024],[-92.14144206654916,15.014793906932594],[-92.14843921567737,15.0008879452836],[-92.15398113516011,14.99729167657477],[-92.15934226956476,14.989567002319513],[-92.15953861330888,14.981550221349968],[-92.15490228837733,14.97556983408728],[-92.15548012514681,14.960522812132613],[-92.15807103831234,14.952789017418889],[-92.15752923730618,14.943911231889276],[-92.15426914740753,14.937942393216108],[-92.15615425721427,14.926088577979545],[-92.15205873829865,14.917564878657176],[-92.15308681322695,14.906643867849292],[-92.14604379570723,14.892757085753486],[-92.14985217768393,14.888579109552383],[-92.15563925519804,14.874765329709039],[-92.17590479870343,14.867732437033052],[-92.18828456539963,14.852824701843439],[-92.19198273693276,14.828965382054193],[-92.18629209172974,14.814242951875661],[-92.1869837317857,14.801741362095562],[-92.17883321556396,14.786727469180098],[-92.17859515360938,14.777151859900822],[-92.1754071706419,14.772359233156124],[-92.16962818319003,14.769033132906051],[-92.16971577792737,14.766865962332437],[-92.17626675521288,14.76313385901689],[-92.17974901655676,14.757935554303234],[-92.17855371076078,14.742654003228559],[-92.17411998269642,14.73624801616629],[-92.16328115606902,14.729277046987397],[-92.15623397484931,14.712855599700184],[-92.1559554284129,14.696325466132949],[-92.15264958167707,14.688628316264088],[-92.1562550056895,14.676210049174012],[-92.15493260671062,14.663216273390857],[-92.16428646211271,14.660165254805824],[-92.16741805018938,14.650690937133685],[-92.17252725345183,14.644531487438734],[-92.18017810939953,14.641443692815413],[-92.18370541371753,14.637391766392803],[-92.18447575980534,14.629358124292228],[-92.18947751570717,14.620296268356142],[-92.18901296567998,14.613871950897858],[-92.18542773719604,14.60883225559697],[-92.18650416942123,14.60331462818969],[-92.19147199992858,14.586917952675652],[-92.19584521616564,14.58292921339184],[-92.19829595723265,14.575463209395174],[-92.22132286667028,14.56175931463682],[-92.22540365910412,14.550763269429176],[-92.23873819993034,14.553101335886524],[-92.24561440272775,14.550806132962707],[-92.24941795195754,14.543517198021659],[-92.24730211143485,14.536723840347364],[-92.20340298562773,14.500804509375754],[-92.149070485757,14.465038823553853],[-92.0470729284566,14.387045195829089],[-91.92356412035292,14.285822889996085],[-91.84844911275233,14.233519852128799],[-91.82394638318365,14.213671042873937],[-91.80487629258153,14.193347087226762],[-91.79158002735032,14.182365339681589],[-91.75090653734559,14.163504291014146],[-91.71248757932592,14.141739916241045],[-91.60064227800906,14.06911550739719],[-91.54209279162973,14.034851334757963],[-91.52914895466992,14.031792483800267],[-91.46095678073739,14.005293389643898],[-91.32414382876075,13.946545372681316],[-91.25424150362751,13.929182539127453],[-91.17425580355984,13.91546637265848],[-91.05341271997155,13.905115823299209],[-90.98679350733887,13.904940220720265],[-90.90643484959124,13.90068402530304],[-90.85554060783846,13.906184899342485],[-90.8039997137364,13.908544171340006],[-90.78405246656858,13.903967184010291],[-90.77780616798691,13.905860594444587],[-90.7729758356535,13.911702940352654],[-90.68627726693627,13.916359720349822],[-90.64601611481176,13.913659817103643],[-90.59701426106766,13.90617239364907],[-90.53452015303948,13.893710183878856],[-90.44809011542638,13.86631734687927],[-90.35301088342099,13.828344376761585],[-90.13220379690878,13.73211982216366],[-90.10324339524591,13.729817350435303],[-90.0955933201032,13.733562758879408],[-90.09307951856582,13.740299986168672],[-90.08575349361078,13.746490994114927],[-90.08345452119319,13.753930154084774],[-90.0893521910486,13.768862011272386],[-90.09896978262728,13.785119573707409],[-90.10627515634799,13.789517063832067],[-90.09811785998811,13.808892685930894],[-90.10318934822249,13.827610705903872],[-90.09337892145581,13.835676249193858],[-90.08669807668807,13.849623510932886],[-90.0781482727962,13.856999525282198],[-90.07400156203055,13.867471355287861],[-90.06178356915991,13.871795959345883],[-90.0573026447423,13.878838916784838],[-90.03851904861561,13.883035228028412],[-90.02978564845726,13.88976144114058],[-90.02676600578718,13.896366885753787],[-90.02698380104549,13.907384993248934],[-90.02041720405137,13.914773950193478],[-90.01815347030761,13.92872775294539],[-90.00478873985857,13.934827258078698],[-89.99430834505337,13.945155350670603],[-89.97213524057605,13.951055699828146],[-89.95488412996988,13.962081620113304],[-89.95086965323388,13.96949207621393],[-89.9307389567059,13.979811668793662],[-89.9230834350922,13.988011099093255],[-89.91988344038968,13.995901727270189],[-89.89976475119302,14.007843633148282],[-89.89548436524618,14.018922614580173],[-89.89579373517708,14.026037237813203],[-89.8913666828105,14.030793567672944],[-89.87656878963298,14.032019368053582],[-89.86465562698066,14.030133206403322],[-89.85235934659426,14.03680765313196],[-89.84915605277006,14.046033018589753],[-89.83453499617063,14.045861974786856],[-89.81977087859498,14.05043307798813],[-89.79790540688319,14.03797348098458],[-89.79095220340373,14.029294865601576],[-89.77770746614846,14.022693923447425],[-89.7661552337129,14.02376001209891],[-89.7532274201564,14.021639912184694],[-89.74616605918277,14.025113067146284],[-89.73711602936989,14.022015276787531],[-89.73059438502554,14.024316438389896],[-89.72706929600686,14.029254690950609],[-89.72643982278989,14.03621858496847],[-89.73406571907393,14.046475904771846],[-89.73600689160618,14.061025179324766],[-89.72502870757776,14.087515436323777],[-89.71689190423957,14.115005223438065],[-89.70646395504826,14.131205168437521],[-89.6654970226749,14.166395180790213],[-89.65869278191757,14.177964965995113],[-89.62598268837688,14.194434807227715],[-89.57654425341332,14.193280302671516],[-89.5534538710902,14.201148742713988],[-89.54572989142467,14.210743278272833],[-89.53779437372961,14.20725117000301],[-89.52303571378033,14.209795721589906],[-89.51321894502134,14.218427003965719],[-89.50986330313664,14.236155298654074],[-89.51464080425156,14.245815433790167],[-89.53876102197114,14.273827739762426],[-89.53521836123983,14.289172710304511],[-89.53763683158914,14.29886991499879],[-89.5567087737999,14.320232153179363],[-89.56679476505879,14.323936141959122],[-89.58083378599233,14.324353163292564],[-89.58166210995964,14.326294023408668],[-89.58048671639911,14.337174553898471],[-89.57214479889758,14.341431118009961],[-89.5610612652138,14.341279924976636],[-89.55537236427254,14.348764107631721],[-89.55869255509201,14.361747056034675],[-89.5683002345439,14.371871735990537],[-89.57067352490076,14.388092314040932],[-89.56714470379477,14.406597690250269],[-89.55048761844564,14.406037527256975],[-89.54321569076349,14.392397425144383],[-89.54545065609246,14.386380541076532],[-89.54396235478198,14.379107147835873],[-89.53675989437173,14.371366714886793],[-89.52986803131651,14.369256449940558],[-89.51423204710564,14.37630752314336],[-89.50988973307129,14.381986116802006],[-89.50850566127001,14.388091499986043],[-89.50241343370325,14.394716679191497],[-89.49420076846253,14.397568884976288],[-89.48553772959619,14.40919931562385],[-89.46978875577328,14.416113631932902],[-89.45016092927632,14.40976131231923],[-89.44186741930832,14.402217908574386],[-89.43238274113048,14.401809118315713],[-89.40929306257071,14.415956588066685],[-89.39905311999283,14.42551907575699],[-89.3952332738562,14.43508278273726],[-89.39387479056468,14.424554019767886],[-89.38876530416164,14.41877910775755],[-89.38237445840247,14.41779798575251],[-89.37673455141838,14.42081574270534],[-89.3588122190833,14.412737878037136],[-89.35137358409511,14.413049648638681],[-89.34731376913066,14.416232735295932],[-89.34114325165632,14.427279187365468],[-89.33935883558756,14.440793655716353],[-89.34261276098162,14.448554206692801],[-89.34319992710165,14.463042621863103],[-89.3064055300165,14.479337943956555],[-89.29540306619775,14.4873923790321],[-89.29292789063686,14.492315765743482],[-89.29358948687292,14.500089221992198],[-89.2802306806829,14.51019897917096],[-89.26839653879797,14.534478596299895],[-89.2548614356401,14.542234185115797],[-89.24331965136322,14.557632925112102],[-89.23984236653902,14.56820796981072],[-89.23277910604531,14.575022000078194],[-89.20854822659909,14.572960660166848],[-89.20142951511217,14.568085212024364],[-89.1880495041656,14.566394872936803],[-89.17994261578612,14.562019021955697],[-89.16764570406531,14.560854665383056],[-89.15549662684145,14.564330866564047],[-89.14388917466222,14.577922355752559],[-89.1383567938428,14.60715747641685],[-89.1406877536255,14.61827584172473],[-89.13743824083086,14.626038557858282],[-89.14665404520908,14.665524843939803],[-89.1416993322679,14.668885990796712],[-89.13465305173865,14.681398442191242],[-89.12412819503007,14.704008419622811],[-89.12289182905752,14.713388044729708],[-89.12911098181702,14.720927930207447],[-89.15698050100639,14.735238607434926],[-89.16064813288142,14.777623635604888],[-89.19123535219833,14.807171592721016],[-89.21500668369366,14.83554295855963],[-89.21891999478834,14.873381216592273],[-89.21832887310184,14.878674508641385],[-89.20849449637811,14.882496979036853],[-89.20161109069372,14.890557670876193],[-89.18789778039121,14.891428002620806],[-89.17797879496152,14.897799670664257],[-89.17295178365119,14.905489440047724],[-89.17005033189875,14.917782265743291],[-89.16319434098575,14.926149118742178],[-89.1633265488198,14.935122969575719],[-89.15837441466658,14.940116330339505],[-89.15515868489163,14.947413471135219],[-89.15289725687482,14.96729773876344],[-89.14749031112075,14.974055236954852],[-89.14676388721452,14.981096341059185],[-89.15093609218488,14.988119940006547],[-89.1693982102474,14.998247851953286],[-89.17265365375141,15.003982800033082],[-89.1693523816461,15.014201507206105],[-89.16274190465977,15.022620939012487],[-89.16368109497618,15.031458669217173],[-89.15523187936742,15.036924128197771],[-89.14799569111356,15.047342189428758],[-89.14394732814024,15.062404565641142],[-88.9706475110057,15.127571978175434],[-88.84234042600771,15.233207896363076],[-88.67075982820948,15.335564271224559],[-88.59887781099421,15.406031169776687],[-88.58925524442675,15.411800476642641],[-88.57975398292936,15.410705423893338],[-88.56399478404246,15.420868595245409],[-88.55361834725404,15.432162301569763],[-88.5518313856637,15.436974552150668],[-88.53967628120854,15.443828294617823],[-88.49655864492267,15.48589569211045],[-88.46610602844405,15.505160967349633],[-88.33978663434002,15.609082038123141],[-88.31653096502126,15.644144333857408],[-88.3134625613292,15.65468873287166],[-88.3150495602917,15.6615458376415],[-88.31128818153346,15.663956878425063],[-88.30328130677742,15.661543481956747],[-88.29304307196543,15.664771730059922],[-88.2804052644449,15.665137740849524],[-88.27450401973513,15.668607442904515],[-88.2710691278939,15.674177135255668],[-88.26094819729448,15.672113128050285],[-88.24433465671689,15.679515421330338],[-88.23999873278991,15.683726575278461],[-88.23512071991756,15.69470670434631],[-88.23410424267212,15.71266707591018],[-88.21819374076537,15.714224606998984],[-88.21238694388498,15.721077760349342],[-88.21329915338978,15.726819894008912],[-88.2192862975827,15.734243465085559],[-88.229652974221,15.7345504953464],[-88.24986347641632,15.739848600573334],[-88.26472032826568,15.749247986833176],[-88.28704128727017,15.774085804630419],[-88.3082958500666,15.790963744722564],[-88.36162192526633,15.822173746993704],[-88.42175240704492,15.852455801007427],[-88.45010931638232,15.869520704756853],[-88.49798769271487,15.903903239870314],[-88.5496754092149,15.951823780584123],[-88.57984616931218,15.967149342089659],[-88.60248144519576,15.973398393034577],[-88.62109543161147,15.973384204754943],[-88.62797403331501,15.970300319283053],[-88.63165879045387,15.96594776857199],[-88.6325950202775,15.960070317815386],[-88.62869499616572,15.945516587704667],[-88.62103768498848,15.930565606175017],[-88.61345380173599,15.924994046719673],[-88.6031170046835,15.923676424629734],[-88.59450104493948,15.914160789044443],[-88.58272700035667,15.911138434379009],[-88.57156213041354,15.90376815828258],[-88.56895392283394,15.896900584654434],[-88.55880130473764,15.887227037354997],[-88.55809754515107,15.87693213012439],[-88.55428721553838,15.871520776662896],[-88.54303298180287,15.8663759563477],[-88.53557399135356,15.866354976372635],[-88.52071310059794,15.861504611546328],[-88.51968708267901,15.85416651780997],[-88.51564728719602,15.848385883273517],[-88.50025024339246,15.845322885702094],[-88.50781325525212,15.844434344974756],[-88.52677410421423,15.848101048631422],[-88.53555723721607,15.854058253318629],[-88.54256102598775,15.85603580013258],[-88.55118312283936,15.85365417036463],[-88.55448428782262,15.860022784333808],[-88.56012072481734,15.862812762200619],[-88.56760941765808,15.861842934104583],[-88.5722079863958,15.85870081730967],[-88.57459669982173,15.852261868033954],[-88.57487992384912,15.828170683360634],[-88.5724359630278,15.818664158810384],[-88.56502921490537,15.809027495142528],[-88.57797819312195,15.783856364367185],[-88.59231932255602,15.7649431895756],[-88.5934488466507,15.757809196377108],[-88.59059918985318,15.751224918390095],[-88.60574801882856,15.74752299103847],[-88.61406724781675,15.738057420990241],[-88.61540080400698,15.732831893111554],[-88.61386176596145,15.718910462806075],[-88.61014300589349,15.711877152742987],[-88.61270708424684,15.70658973510829],[-88.62131864514595,15.702907476689026],[-88.62785692857841,15.705356716587847],[-88.63702547821084,15.70418383907159],[-88.63800096082491,15.707023792621325],[-88.62991050638719,15.711876956745547],[-88.626863944376,15.71996339487799],[-88.62053081997003,15.72262007708031],[-88.61713594797271,15.72753295674552],[-88.6156305684444,15.746920112201096],[-88.62184544110889,15.759165115327182],[-88.64428130665077,15.766768968286344],[-88.71156427937706,15.810430431806838],[-88.72331373945637,15.82311112867926],[-88.7319999975322,15.82477951329546],[-88.73847395923903,15.821409456108032],[-88.73919137799017,15.830739081932984],[-88.74384771585905,15.83663311576826],[-88.7898259691717,15.86644930110485],[-88.81200514569302,15.872173564751366],[-88.82563235820777,15.880603138019783],[-88.83414820187788,15.879928610614664],[-88.84030022143966,15.87335567570837],[-88.85372560041539,15.874140594971228],[-88.86335472635399,15.869258043115071],[-88.8729146022075,15.871251915839267],[-88.8789814680984,15.869806734116047],[-88.89895482320122,15.898415668070065],[-88.90989823619782,15.90694992559424],[-88.91590031879528,15.906823185340972],[-88.92243936005434,15.901383150202312],[-88.93423680978601,15.898088687724883],[-88.95483810284594,15.896072669023004],[-88.96501462721572,15.902069111675496],[-88.97819427438331,15.90309023824042],[-88.99019185280328,15.91134643121635],[-88.99925182069985,15.910858782342947],[-89.00829745939993,15.905524478448093],[-89.01045300567637,15.913224756827743],[-89.01639501744374,15.917898910654324],[-89.02882474863704,15.919207115745238],[-89.03844547115561,15.92288354016178],[-89.04596688442952,15.92148080357719],[-89.05445990418856,15.925212353726133],[-89.06324595537826,15.922521129749875],[-89.06794707698542,15.916284064727522],[-89.07455696153599,15.917864115240272],[-89.08042650781226,15.915454713173697],[-89.1023251561808,15.920876413854305],[-89.12347115565558,15.911696049587421],[-89.1295651799645,15.915337646617942],[-89.13645166970677,15.915334864387049],[-89.14891131362052,15.906019538677658],[-89.15482012886353,15.906957937765492],[-89.16551115514191,15.918558632784759],[-89.17701513979563,15.921981221063891],[-89.1912922242716,15.916321192154216],[-89.19586287445118,15.91084062318555],[-89.21587682170242,15.904154976387376],[-89.20714412384058,16.062596984314848],[-89.14427836654885,17.010943221267805],[-89.14212243708036,17.09627727058123],[-89.14315723465053,17.221003182101665]]] },
+                properties: { name: 'Guatemala Buffer 1 km (INAB)' }
+            }, {
+                style: {
+                    color: '#0f172a',
+                    weight: 1.5,
+                    fill: false,
+                    opacity: 0.95
+                }
+            }).addTo(map),
+            municipios: L.esri.featureLayer({
+                url: `${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0`, 
+                minZoom: 7,
+                isModern: false,
+                fields: ['objectid', 'municipio', 'depto', 'codsubreg', 'codreg'],
+                requestParams: { resultType: 'none', f: 'json' },
+                style: function() {
+                    return {
+                        color: '#475569',
+                        weight: 1.2,
+                        fillColor: '#94a3b8',
+                        fillOpacity: 0.05,
+                        dashArray: '4, 4'
+                    };
+                }
+            }).bindPopup(l => {
+                const p = l.feature.properties;
+                const depto = p.depto || p.DEPTO || p.departamento || '-';
+                const muni = p.municipio || p.MUNICIPIO || p.mun || '-';
+                const subreg = p.codsubreg || p.CODSUBREG || p.subregion || p.codreg || '-';
+                const formattedSubreg = subreg !== '-' ? subreg.toUpperCase().replace('_', '-') : '-';
+                return `
+                    <div class="popup-info-box">
+                        <div class="popup-title">🗺️ ${muni}</div>
+                        <b>📍 Departamento:</b> ${depto}<br>
+                        <b>🏛️ Municipio:</b> ${muni}<br>
+                        <b>🌿 Subregión INAB:</b> ${formattedSubreg}
+                    </div>
+                `;
+            }, popupOptionsRight),
+            incentivos: L.esri.featureLayer({
+                url: `${BASE_INAB}/Incentivos_Forestales_INAB_Vista/FeatureServer/0`, 
+                minZoom: 7,
+                isModern: false,
+                fields: ['objectid', 'programa', 'expediente', 'modalidad', 'tipoproyec', 'estado_proyecto', 'especies_concat'],
+                requestParams: { resultType: 'none', f: 'json' },
+                style: function() {
+                    return { 
+                        color: '#9333ea',        // Borde Morado / Púrpura Intenso (Alto Contraste)
+                        weight: 2, 
+                        fillColor: '#c084fc',    // Relleno Violeta Claro
+                        fillOpacity: 0.45 
+                    };
+                }
+            }).bindPopup(l => {
+                const p = l.feature.properties;
+                return `
+                    <div class="popup-info-box">
+                        <div class="popup-title">🌲 Incentivo Forestal</div>
+                        <b>Programa:</b> ${p.programa || '-'}<br>
+                        <b>Expediente:</b> ${p.expediente || '-'}<br>
+                        <b>Modalidad:</b> ${p.modalidad || '-'}<br>
+                        <b>Tipo Proyecto:</b> ${p.tipoproyec || '-'}<br>
+                        <b>Estado Proyecto:</b> ${p.estado_proyecto || '-'}<br>
+                        <b>Especies:</b> ${p.especies_concat || '-'}
+                    </div>
+                `;
+            }, popupOptionsRight).addTo(map),
+            ecosistemas: L.esri.featureLayer({
+                url: `${BASE_INAB}/TipoEcosistemasGuatemala_Geo/FeatureServer/1`, 
+                minZoom: 7,
+                isModern: false,
+                fields: ['objectid', 'tipoecosistema'],
+                requestParams: { resultType: 'none', f: 'json' },
+                style: function() {
+                    return { 
+                        color: '#0284c7',        // Borde Azul Cian
+                        weight: 1.5, 
+                        fillColor: '#38bdf8',    // Relleno Cian Celeste
+                        fillOpacity: 0.3 
+                    };
+                }
+            }).bindPopup(l => {
+                const p = l.feature.properties;
+                return `
+                    <div class="popup-info-box">
+                        <div class="popup-title">🌳 Ecosistema</div>
+                        <b>Tipo Ecosistema:</b> ${p.tipoecosistema || '-'}
+                    </div>
+                `;
+            }, popupOptionsRight),
+            repoblacion: L.esri.featureLayer({
+                url: `${BASE_INAB}/Obligaciones_de_Repoblaci%C3%B3n_Forestal/FeatureServer/1`, 
+                minZoom: 7,
+                isModern: false,
+                fields: ['objectid', 'codigo_expediente', 'estado', 'tipo_obligacion', 'area_obligacion'],
+                requestParams: { resultType: 'none', f: 'json' },
+                style: function() {
+                    return { 
+                        color: '#c026d3',        // Borde Magenta / Fucsia Intenso (Alto Contraste)
+                        weight: 2, 
+                        fillColor: '#e879f9',    // Relleno Magenta Claro
+                        fillOpacity: 0.45 
+                    };
+                }
+            }).bindPopup(l => {
+                const p = l.feature.properties;
+                const areaStr = p.area_obligacion ? parseFloat(p.area_obligacion).toFixed(2) + ' ha' : '-';
+                return `
+                    <div class="popup-info-box">
+                        <div class="popup-title">📜 Repoblación Forestal</div>
+                        <b>Expediente:</b> ${p.codigo_expediente || '-'}<br>
+                        <b>Estado:</b> ${p.estado || '-'}<br>
+                        <b>Tipo Obligación:</b> ${p.tipo_obligacion || '-'}<br>
+                        <b>Área Obligación:</b> ${areaStr}
+                    </div>
+                `;
+            }, popupOptionsRight)
+        };
+
+        // 6. ANIMACIÓN VECTORIAL REAL DE VIENTO 10m (ECMWF IFS -> GRIS CLARO MONOCROMÁTICO)
+        let velocityLayer = null;
+        let windAnimActive = false;
+
+        async function initWindAnimation() {
+            let windData = null;
+            try {
+                const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
+                if (rLocal.ok) windData = await rLocal.json();
+            } catch (e) {}
+
+            if (!windData) {
+                try {
+                    const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
+                    if (r.ok) windData = await r.json();
+                } catch (err) {
+                    console.warn('Viento alternativo no disponible:', err);
+                }
+            }
+
+            if (!windData) return;
+            if (velocityLayer && map.hasLayer(velocityLayer)) {
+                map.removeLayer(velocityLayer);
+            }
+
+            velocityLayer = L.velocityLayer({
+                displayValues: false,
+                data: windData,
+                maxVelocity: 18,
+                velocityScale: 0.005,
+                particleAge: 160,
+                particleMultiplier: 1 / 400,
+                lineWidth: 1.6,
+                colorScale: [
+                    "rgba(220, 226, 235, 0.75)",
+                    "rgba(220, 226, 235, 0.85)"
+                ],
+                opacity: 0.82
+            });
+            if (windAnimActive) velocityLayer.addTo(map);
+        }
+
+        function toggleWindAnimation() {
+            windAnimActive = !windAnimActive;
+            const btn = document.getElementById('btnAnimWind');
+            if (btn) btn.classList.toggle('active', windAnimActive);
+
+            if (windAnimActive) {
+                if (!velocityLayer) initWindAnimation();
+                else map.addLayer(velocityLayer);
+            } else {
+                if (velocityLayer) map.removeLayer(velocityLayer);
+            }
+        }
+
+        initWindAnimation();
+
+        // ESTADO GLOBAL HOISTEADO
+        let currentLayerOpacity = 0.88;
+        let currentGeeLayer = null;
+        let activeGeeKey = 'bhc';
+        let activeHorizon = 'obs'; // 'obs' | '24h' | '48h' | '72h'
+        let activeForecastMode = 'ifs72h'; // 'ifs72h' | 'om7d'
+
+        let currentClickLat = null;
+        let currentClickLon = null;
+        let lastPointElev = null;
+        let flagMarker = null;
+        let lastClickTimestamp = 0;
+        let forecastAbortCtrl = null;
+
+        let isoyetasActive = false;
+        let isoyetasTileLayer = null;
+        const isoyetasLabelGroup = L.layerGroup();
+
+                // ── TRANSFORMACIÓN CARTOGRÁFICA OFICIAL IGN: WGS84 A GTM (GUATEMALA TRANSVERSE MERCATOR) ──
+        function wgs84ToGtm(lat, lon) {
+            const a = 6378137.0;
+            const f = 1.0 / 298.257223563;
+            const b = a * (1.0 - f);
+            const e2 = (a*a - b*b) / (a*a);
+            const e_prime2 = (a*a - b*b) / (b*b);
+            const k0 = 0.9998;
+            const x0 = 500000.0;
+            const y0 = 0.0;
+            const lon0 = -90.5 * Math.PI / 180.0;
+
+            const phi = lat * Math.PI / 180.0;
+            const lam = lon * Math.PI / 180.0;
+
+            const sin_phi = Math.sin(phi);
+            const cos_phi = Math.cos(phi);
+            const tan_phi = Math.tan(phi);
+
+            const N = a / Math.sqrt(1.0 - e2 * sin_phi * sin_phi);
+            const T = tan_phi * tan_phi;
+            const C = e_prime2 * cos_phi * cos_phi;
+            const A = (lam - lon0) * cos_phi;
+
+            const M = a * (
+                (1.0 - e2/4.0 - 3.0*e2*e2/64.0 - 5.0*Math.pow(e2,3)/256.0) * phi
+                - (3.0*e2/8.0 + 3.0*e2*e2/32.0 + 45.0*Math.pow(e2,3)/1024.0) * Math.sin(2.0*phi)
+                + (15.0*e2*e2/256.0 + 45.0*Math.pow(e2,3)/1024.0) * Math.sin(4.0*phi)
+                - (35.0*Math.pow(e2,3)/3072.0) * Math.sin(6.0*phi)
+            );
+
+            const x = x0 + k0 * N * (
+                A + (1.0 - T + C) * Math.pow(A, 3) / 6.0
+                + (5.0 - 18.0*T + T*T + 72.0*C - 58.0*e_prime2) * Math.pow(A, 5) / 120.0
+            );
+
+            const y = y0 + k0 * (
+                M + N * tan_phi * (
+                    A*A / 2.0
+                    + (5.0 - T + 9.0*C + 4.0*C*C) * Math.pow(A, 4) / 24.0
+                    + (61.0 - 58.0*T + T*T + 600.0*C - 330.0*e_prime2) * Math.pow(A, 6) / 720.0
+                )
+            );
+
+            return { x: Math.round(x), y: Math.round(y) };
+        }
+
+        // ── MOTOR DE BÚSQUEDA INTEGRADO (MUNICIPIOS / EXPEDIENTES INAB) ──
+        let searchResultMarker = null;
+        async function executeMapSearch() {
+            const input = document.getElementById('mapSearchInput');
+            const q = (input ? input.value : '').trim();
+            if (!q) return;
+
+            // 1. Búsqueda prioritaria en Municipios y Subregiones del INAB
+            try {
+                const enc = encodeURIComponent(`UPPER(MUNICIPIO) LIKE '%${q.toUpperCase()}%' OR UPPER(DEPARTAMENTO) LIKE '%${q.toUpperCase()}%' OR UPPER(SUBREGION) LIKE '%${q.toUpperCase()}%'`);
+                const url = `${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query?where=${enc}&outFields=MUNICIPIO,DEPARTAMENTO,SUBREGION&f=json&returnGeometry=true`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.features && data.features.length > 0) {
+                    const f = data.features[0];
+                    const rings = f.geometry && f.geometry.rings;
+                    if (rings && rings.length > 0) {
+                        const latLngs = rings[0].map(pt => [pt[1], pt[0]]);
+                        const poly = L.polygon(latLngs, { color: '#0284c7', weight: 2.5, fillColor: '#38bdf8', fillOpacity: 0.15 });
+                        map.fitBounds(poly.getBounds());
+                        const p = f.attributes || {};
+                        if (searchResultMarker) map.removeLayer(searchResultMarker);
+                        searchResultMarker = poly.addTo(map).bindPopup(`
+                            <div style="font-size:12px; color:#0f172a; padding:4px;">
+                                <strong style="color:#0284c7;">${p.MUNICIPIO || q}</strong><br>
+                                <span>Departamento: ${p.DEPARTAMENTO || '-'}</span><br>
+                                <span>Subregión INAB: ${p.SUBREGION || '-'}</span>
+                            </div>
+                        `).openPopup();
+                        return;
+                    }
+                }
+            } catch (e_inab) {
+                console.log('Consulta municipios INAB:', e_inab);
+            }
+
+            // 2. Respaldo cartográfico general de lugares en Guatemala (Nominatim)
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=gt&q=${encodeURIComponent(q)}`);
+                const results = await res.json();
+                if (results && results.length > 0) {
+                    const r = results[0];
+                    const lat = parseFloat(r.lat);
+                    const lon = parseFloat(r.lon);
+                    map.setView([lat, lon], 12);
+                    if (searchResultMarker) map.removeLayer(searchResultMarker);
+                    searchResultMarker = L.circleMarker([lat, lon], {
+                        radius: 8,
+                        color: '#0284c7',
+                        fillColor: '#38bdf8',
+                        fillOpacity: 0.9
+                    }).addTo(map).bindPopup(`<strong>${r.display_name}</strong>`).openPopup();
+                } else {
+                    alert('No se encontraron coincidencias para: ' + q);
+                }
+            } catch (e_geo) {
+                alert('Error al buscar ubicación: ' + e_geo.message);
+            }
+        }
+
+        // ── DESCARGA DIRECTA DE RÁSTER CLIMATOLÓGICO (NATIVO 5km + DESPLIEGUE 30m) ──
+        function downloadActiveRaster() {
+            const leg = LEGENDS[activeGeeKey] || { title: activeGeeKey };
+            const pngUrl = `layers/climatologia/${activeGeeKey}.png?v=${encodeURIComponent(rasterCacheBust)}`;
+            const choice = confirm(
+                `¿Deseas descargar la capa climatológica [${leg.title}]?\n\n` +
+                `Aceptar = Descargar Ráster PNG (Despliegue 30 m)\n` +
+                `Cancelar = Ver ubicación de los GeoTIFFs (~5 km nativo y 30 m) en ownCloud`
+            );
+            if (choice) {
+                const a = document.createElement('a');
+                a.href = pngUrl;
+                a.download = `INAB_Climatologia_${activeGeeKey}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } else {
+                alert(
+                    `Los GeoTIFFs institucionales (EPSG:4326) se almacenan en ownCloud bajo:\n\n` +
+                    `• Cálculo estadístico nativo (~5 km):\n` +
+                    `  Spaces > SIG > CLIMA > GITHUB > 02_CLIMATOLOGIA/01_NATIVO_5KM/\n\n` +
+                    `• Despliegue cartográfico suavizado (30 m):\n` +
+                    `  Spaces > SIG > CLIMA > GITHUB > 02_CLIMATOLOGIA/02_DESPLIEGUE_30M/`
+                );
+            }
+        }
+
+        function latToMercY(latDeg) {
+            const clamped = Math.max(-85.0511, Math.min(85.0511, latDeg));
+            const rad = clamped * Math.PI / 180.0;
+            return Math.log(Math.tan(Math.PI / 4.0 + rad / 2.0));
+        }
+
+        function loadU16Matrix(key) {
+            const cacheId = `${key}@${rasterCacheBust}`;
+            if (u16MatrixCache[cacheId]) return u16MatrixCache[cacheId];
+
+            u16MatrixCache[cacheId] = new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth;
+                        canvas.height = img.naturalHeight;
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.drawImage(img, 0, 0);
+                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        resolve({ data: imgData.data, width: canvas.width, height: canvas.height });
+                    } catch (err) {
+                        resolve(null);
+                    }
+                };
+                img.onerror = () => resolve(null);
+                img.src = `layers/climatologia/${key}_u16.png?v=${encodeURIComponent(rasterCacheBust)}`;
+            });
+            return u16MatrixCache[cacheId];
+        }
+
+        async function sampleU16Numeric(lat, lon, key) {
+            const [lonMin, latMin, lonMax, latMax] = BBOX_GT;
+            if (lon < lonMin || lon > lonMax || lat < latMin || lat > latMax) return null;
+
+            const mat = await loadU16Matrix(key);
+            if (!mat || !mat.data) return null;
+
+            const yMax = latToMercY(latMax);
+            const yMin = latToMercY(latMin);
+            const ym = latToMercY(lat);
+
+            const rIdx = Math.max(0, Math.min(mat.height - 1, Math.round(((yMax - ym) / (yMax - yMin)) * (mat.height - 1))));
+            const cIdx = Math.max(0, Math.min(mat.width - 1, Math.round(((lon - lonMin) / (lonMax - lonMin)) * (mat.width - 1))));
+            const offset = (rIdx * mat.width + cIdx) * 4;
+
+            const q = (mat.data[offset] << 8) | mat.data[offset + 1];
+            if (q >= 65535) return null;
+
+            const spec = LEGENDS[key];
+            if (!spec) return null;
+            return spec.u16_min + (q / 65534.0) * (spec.u16_max - spec.u16_min);
+        }
+
+        function classifyDroughtZ(z) {
+            if (z <= -2.0) return 'Sequía Extrema';
+            if (z <= -1.5) return 'Sequía Severa';
+            if (z <= -1.0) return 'Sequía Moderada';
+            if (z < 1.0) return 'Normal';
+            if (z < 1.5) return 'Moderadamente Húmedo';
+            return 'Muy Húmedo';
+        }
+
+        function formatLayerFlagValue(key, v) {
+            if (v === null || isNaN(v)) return null;
+            if (key === 'bhc') return `${v >= 0 ? '+' : ''}${Math.round(v)} mm (${v < 0 ? 'Déficit' : 'Superávit'})`;
+            if (key === 'et0') return `${v.toFixed(1)} mm/mes`;
+            if (key.startsWith('spei') || key.startsWith('spi')) {
+                return `${v >= 0 ? '+' : ''}${v.toFixed(2)} (${classifyDroughtZ(v)})`;
+            }
+            if (key === 'cdd') return `${Math.round(v)} días secos`;
+            if (key === 'normalPrecip') return `${Math.round(v)} mm`;
+            if (key === 'anomaliaPrecip') return `${Math.round(v)}% de la Normal`;
+            if (key === 'gaussen') return `${v >= 0 ? '+' : ''}${Math.round(v)} (${v < 0 ? 'Mes Seco' : 'Húmedo'})`;
+            if (key === 'martonne') {
+                const lbl = v < 15 ? 'Árido' : (v < 30 ? 'Semiárido' : (v < 60 ? 'Subhúmedo/Húmedo' : 'Perhúmedo'));
+                return `${Math.round(v)} (${lbl})`;
+            }
+            return v.toFixed(2);
+        }
+
+        async function initClimManifest() {
+            try {
+                const r = await fetch(`layers/climatologia/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!r.ok) throw new Error('Manifest climatológico no disponible aún');
+                climManifest = await r.json();
+                if (climManifest.updated_at_utc) {
+                    rasterCacheBust = climManifest.updated_at_utc;
+                }
+                if (climManifest.layers) {
+                    Object.entries(climManifest.layers).forEach(([k, sp]) => {
+                        if (LEGENDS[k]) {
+                            LEGENDS[k].u16_min = sp.u16_min;
+                            LEGENDS[k].u16_max = sp.u16_max;
+                        }
+                    });
+                }
+                const cutoffEl = document.getElementById('legendCutoffLabel');
+                if (cutoffEl) {
+                    const per = climManifest.target_period || '—';
+                    const shift = climManifest.normals_comparison ? climManifest.normals_comparison.national_precip_shift_9120_vs_6190_pct : null;
+                    const shiftTxt = shift !== null ? ` · Cambio 91-20 vs 61-90: <b>${shift >= 0 ? '+' : ''}${shift}%</b>` : '';
+                    cutoffEl.innerHTML = `<i class="fa-solid fa-calendar-check"></i> Corte mensual: <b>${per}</b> · Normal OMM: <b>1991–2020</b>${shiftTxt}`;
+                }
+                const resBadge = document.getElementById('legendResBadge');
+                if (resBadge && climManifest.provenance) {
+                    resBadge.textContent = climManifest.provenance;
+                }
+                activateGeeLayer(activeGeeKey);
+            } catch (e) {
+                const cutoffEl = document.getElementById('legendCutoffLabel');
+                if (cutoffEl) {
+                    cutoffEl.innerHTML = `<i class="fa-solid fa-clock"></i> Inicializando cubo climatológico OMM (~5 km → 30 m)...`;
+                }
+            }
+        }
+
+        function activateGeeLayer(key) {
+            activeGeeKey = key;
+            document.querySelectorAll('.right-gee-sidebar .gee-btn:not(.contour-btn)').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-gee') === key);
+            });
+            updateLegend(key);
+
+            const imgUrl = `layers/climatologia/${key}.png?v=${encodeURIComponent(rasterCacheBust)}`;
+            if (currentGeeLayer) {
+                map.removeLayer(currentGeeLayer);
+                currentGeeLayer = null;
+            }
+            currentGeeLayer = L.imageOverlay(imgUrl, DAILY_BOUNDS, {
+                opacity: currentLayerOpacity,
+                interactive: false,
+                crossOrigin: 'anonymous',
+                zIndex: 320,
+                className: 'gee-tile-layer'
+            }).addTo(map);
+
+            loadU16Matrix(key).then(() => {
+                if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
+                    updateFlagFromVisualLayer(currentClickLat, currentClickLon);
+                }
+            });
+        }
+
+        function updateLegend(key) {
+            const leg = LEGENDS[key] || { title: key, gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
+            document.getElementById('legendTitle').textContent = leg.title;
+            document.getElementById('legendGradient').style.background = leg.gradient;
+            document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
+        }
+
+        function toggleDrawer(forceState) {
+            const drawer = document.getElementById('inabDrawer');
+            const shouldOpen = forceState !== undefined ? forceState : !drawer.classList.contains('open');
+            if (shouldOpen) {
+                toggleStationsDrawer(false);
+                toggleHurricaneDrawer(false);
+            }
+            drawer.classList.toggle('open', shouldOpen);
+        }
+
+        function toggleStationsDrawer(forceState) {
+            const drawer = document.getElementById('stationsDrawer');
+            const btn = document.getElementById('btnToggleStations');
+            const shouldOpen = forceState !== undefined ? forceState : !drawer.classList.contains('open');
+            if (shouldOpen) {
+                toggleDrawer(false);
+                toggleHurricaneDrawer(false);
+                document.getElementById('forecast-panel').style.display = 'none';
+            }
+            drawer.classList.toggle('open', shouldOpen);
+            if (btn) btn.classList.toggle('active', shouldOpen);
+        }
+
+        function toggleGeeSidebar() {
+            document.getElementById('geeSidebar').classList.toggle('collapsed');
+        }
+
+        function toggleInabLayer(layerKey, isChecked) {
+            if (isChecked) map.addLayer(inabLayers[layerKey]);
+            else map.removeLayer(inabLayers[layerKey]);
+        }
+
+        function changeBaseMap(key) {
+            Object.values(baseLayers).forEach(l => map.removeLayer(l));
+            baseLayers[key].addTo(map);
+        }
+
+        function renderFlagMarker(lat, lon, titleText, valueText) {
+            const flagHtml = `
+                <div class="windy-flag-container">
+                    <div class="windy-flag-box">
+                        <div class="windy-flag-title">${titleText}</div>
+                        <div class="windy-flag-value">${valueText}</div>
+                    </div>
+                    <div class="windy-flag-stem"></div>
+                    <div class="windy-flag-dot"></div>
+                </div>
+            `;
+            const flagIcon = L.divIcon({ html: flagHtml, className: '', iconSize: [0, 0], iconAnchor: [0, 0] });
+            if (flagMarker) map.removeLayer(flagMarker);
+            flagMarker = L.marker([lat, lon], { icon: flagIcon }).addTo(map);
+        }
+
+        async function updateFlagFromVisualLayer(lat, lon) {
+            const label = (LEGENDS[activeGeeKey] && LEGENDS[activeGeeKey].labelName) || 'Valor';
+            const numVal = await sampleU16Numeric(lat, lon, activeGeeKey);
+            if (numVal !== null) {
+                renderFlagMarker(lat, lon, label, formatLayerFlagValue(activeGeeKey, numVal));
+                return true;
+            }
+            renderFlagMarker(lat, lon, label, 'Fuera de cobertura INAB');
+            return false;
+        }
+
+        function closeForecast() {
+            document.getElementById('forecast-panel').style.display = 'none';
+            if (flagMarker) {
+                map.removeLayer(flagMarker);
+                flagMarker = null;
+            }
+        }
+
+        async function renderClimatologyPointProfile(lat, lon) {
+            const grid = document.getElementById('forecast-grid');
+            grid.innerHTML = '<div style="color:#aaa; padding:10px; font-size:12px;"><i class="fa-solid fa-spinner fa-spin"></i> Extrayendo perfil hidroclimático puntual OMM / FAO-56...</div>';
+
+            const keys = ['bhc', 'et0', 'spei3', 'spei6', 'spei12', 'spi12', 'cdd', 'normalPrecip', 'anomaliaPrecip'];
+            const vals = await Promise.all(keys.map(k => sampleU16Numeric(lat, lon, k)));
+            const m = {};
+            keys.forEach((k, i) => { m[k] = vals[i]; });
+
+            if (m.bhc === null && m.spei6 === null) {
+                grid.innerHTML = '<div style="color:#94a3b8; padding:10px; font-size:12px;">Punto fuera del polígono oficial de Guatemala (Buffer 1 km INAB) o matrices en actualización.</div>';
+                return;
+            }
+
+            const card = (title, mainVal, subText, colorHex) => `
+                <div class="forecast-card" style="min-width:132px;">
+                    <div class="time">${title}</div>
+                    <div class="temp" style="color:${colorHex};">${mainVal}</div>
+                    <div class="desc">${subText}</div>
+                </div>
+            `;
+
+            const zColor = z => (z <= -1.5 ? '#ef4444' : (z <= -1.0 ? '#f97316' : (z >= 1.0 ? '#38bdf8' : '#4ade80')));
+            let html = '';
+            if (m.bhc !== null) html += card('Balance BHC (P−ET₀)', `${m.bhc >= 0 ? '+' : ''}${Math.round(m.bhc)} mm`, m.bhc < 0 ? 'Déficit hídrico mensual' : 'Superávit hídrico', m.bhc < 0 ? '#f97316' : '#38bdf8');
+            if (m.et0 !== null) html += card('ET₀ FAO-56', `${m.et0.toFixed(1)} mm`, 'Demanda atmosférica', '#fb923c');
+            if (m.spei3 !== null) html += card('SPEI-3 (3 meses)', `${m.spei3 >= 0 ? '+' : ''}${m.spei3.toFixed(2)}`, classifyDroughtZ(m.spei3), zColor(m.spei3));
+            if (m.spei6 !== null) html += card('SPEI-6 (Forestal)', `${m.spei6 >= 0 ? '+' : ''}${m.spei6.toFixed(2)}`, classifyDroughtZ(m.spei6), zColor(m.spei6));
+            if (m.spei12 !== null) html += card('SPEI-12 (Anual)', `${m.spei12 >= 0 ? '+' : ''}${m.spei12.toFixed(2)}`, classifyDroughtZ(m.spei12), zColor(m.spei12));
+            if (m.spi12 !== null) html += card('SPI-12 (Gamma)', `${m.spi12 >= 0 ? '+' : ''}${m.spi12.toFixed(2)}`, classifyDroughtZ(m.spi12), zColor(m.spi12));
+            if (m.cdd !== null) html += card('Racha Seca CDD', `${Math.round(m.cdd)} días`, 'Máx. < 1.0 mm (90d)', m.cdd >= 20 ? '#ef4444' : '#eab308');
+            if (m.normalPrecip !== null && m.anomaliaPrecip !== null) {
+                html += card('Normal 1991–2020', `${Math.round(m.normalPrecip)} mm`, `Anomalía actual: ${Math.round(m.anomaliaPrecip)}%`, '#60a5fa');
+            }
+            grid.innerHTML = html;
+        }
+
+        function handlePointSelection(lat, lon) {
+            const nowMs = Date.now();
+            if (nowMs - lastClickTimestamp < 180) return;
+            lastClickTimestamp = nowMs;
+
+            currentClickLat = lat;
+            currentClickLon = lon;
+
+            document.getElementById('forecast-panel').style.display = 'block';
+            const gtm = wgs84ToGtm(currentClickLat, currentClickLon);
+            document.getElementById('forecast-coords').innerHTML = `<span style="color:#38bdf8; font-weight:700;">GTM:</span> X: ${gtm.x.toLocaleString()} m &nbsp;|&nbsp; Y: ${gtm.y.toLocaleString()} m <span style="color:#94a3b8; font-size:10px; margin-left:6px;">(Lat: ${currentClickLat.toFixed(4)}°, Lon: ${currentClickLon.toFixed(4)}°)</span>`;
+
+            updateFlagFromVisualLayer(currentClickLat, currentClickLon);
+            renderClimatologyPointProfile(currentClickLat, currentClickLon);
+        }
+
+        map.on('click', function(e) {
+            handlePointSelection(e.latlng.lat, e.latlng.lng);
+        });
+
+        Object.values(inabLayers).forEach(layer => {
+            layer.on('click', function(e) {
+                if (e.latlng) {
+                    handlePointSelection(e.latlng.lat, e.latlng.lng);
+                }
+            });
+        });
+
+        function setLayerOpacity(val) {
+            currentLayerOpacity = val / 100;
+            document.getElementById('opacityValLabel').textContent = val + '%';
+            if (currentGeeLayer) {
+                currentGeeLayer.setOpacity(currentLayerOpacity);
+            }
+        }
+
+        // ── 12. RED METEOROLÓGICA ANACAFE (INTEGRACIÓN COMPLETA EN VIVO) ──
+        let stList = [];
+        let stActiveVar = 'temp';
+        let stSelectedId = null;
+        let stationsVisible = true;
+        const ANACAFE_API = 'https://meteorologia.anacafe.org/servicios/api.php?op=obs';
+
+        function toggleStationsVisibility() {
+            stationsVisible = !stationsVisible;
+            const btnText = document.getElementById('toggleStationsText');
+            const btnIcon = document.getElementById('toggleStationsIcon');
+            const btn = document.getElementById('btnToggleStationsPins');
+
+            if (stationsVisible) {
+                if (!map.hasLayer(stationsLayerGroup)) map.addLayer(stationsLayerGroup);
+                if (btnText) btnText.textContent = 'Ocultar';
+                if (btnIcon) btnIcon.className = 'fa-solid fa-eye-slash';
+                if (btn) btn.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+            } else {
+                if (map.hasLayer(stationsLayerGroup)) map.removeLayer(stationsLayerGroup);
+                if (btnText) btnText.textContent = 'Mostrar';
+                if (btnIcon) btnIcon.className = 'fa-solid fa-eye';
+                if (btn) btn.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+            }
+        }
+        const stationsLayerGroup = L.layerGroup().addTo(map);
+
+        const ST_VARS_DEF = {
+            temp: { name: 'Temperatura', unit: '°C', dec: 1, topTitle: 'Top 10 Temperaturas Más Altas' },
+            lluvia: { name: 'Precipitación (48 h)', unit: 'mm', dec: 1, topTitle: 'Top 10 Mayor Precipitación Acumulada' },
+            hr: { name: 'Humedad Relativa', unit: '%', dec: 0, topTitle: 'Top 10 Mayor Humedad Relativa' },
+            suelo: { name: 'Humedad de Suelo', unit: '%', dec: 1, topTitle: 'Top 10 Humedad de Suelo' },
+            viento: { name: 'Viento', unit: 'km/h', dec: 1, topTitle: 'Top 10 Mayor Velocidad de Viento' },
+            rad: { name: 'Radiación Solar', unit: 'W/m²', dec: 0, topTitle: 'Top 10 Mayor Radiación Solar' },
+            rocio: { name: 'Punto de Rocío', unit: '°C', dec: 1, topTitle: 'Top 10 Punto de Rocío Más Alto' }
+        };
+
+        function getStationColor(vKey, val) {
+            if (val === null || isNaN(val)) return '#64748b';
+            if (vKey === 'temp') {
+                if (val < 14) return '#3b82f6';
+                if (val < 18) return '#06b6d4';
+                if (val < 22) return '#22c55e';
+                if (val < 26) return '#eab308';
+                if (val < 30) return '#f97316';
+                return '#ef4444';
+            }
+            if (vKey === 'lluvia') {
+                if (val <= 0.1) return '#64748b';
+                if (val < 5) return '#38bdf8';
+                if (val < 20) return '#2563eb';
+                if (val < 50) return '#7c3aed';
+                return '#dc2626';
+            }
+            if (vKey === 'hr') {
+                if (val < 60) return '#64748b';
+                if (val < 75) return '#38bdf8';
+                if (val < 90) return '#2563eb';
+                return '#1e3a8a';
+            }
+            if (vKey === 'suelo') {
+                if (val < 15) return '#8c510a';
+                if (val < 25) return '#d8b365';
+                return '#01665e';
+            }
+            if (vKey === 'viento') {
+                if (val < 5) return '#38bdf8';
+                if (val < 15) return '#22c55e';
+                if (val < 25) return '#f97316';
+                return '#ef4444';
+            }
+            if (vKey === 'rad') {
+                if (val < 100) return '#64748b';
+                if (val < 400) return '#eab308';
+                return '#f97316';
+            }
+            if (vKey === 'rocio') {
+                if (val < 10) return '#ef4444';
+                if (val < 18) return '#eab308';
+                return '#22c55e';
+            }
+            return '#38bdf8';
+        }
+
+        function setStationVar(vKey) {
+            stActiveVar = vKey;
+            document.querySelectorAll('#stVarsGrid .st-var-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-v') === vKey);
+            });
+            renderStationPins();
+            renderTop10();
+        }
+
+        async function initAnacafe() {
+            try {
+                document.getElementById('stActiveCount').innerHTML = '<i class="fa-solid fa-circle"></i> Descargando catálogo ANACAFE...';
+                const r = await fetch(ANACAFE_API, { cache: 'no-store' });
+                if (!r.ok) throw new Error('Error al conectar con API ANACAFE');
+                const json = await r.json();
+                const rawStations = json.mensual || [];
+                
+                stList = rawStations.map(s => ({
+                    id: String(s.IdEstacion),
+                    nombre: s.Nombre || 'Estación ' + s.IdEstacion,
+                    lat: parseFloat(s.Latitud),
+                    lon: parseFloat(s.Longitud),
+                    muni: s.Municipio || '',
+                    mediciones: null,
+                    series: null
+                })).filter(s => !isNaN(s.lat) && !isNaN(s.lon));
+
+                loadAllStationsObservations();
+            } catch (err) {
+                console.error(err);
+                document.getElementById('stActiveCount').innerHTML = '<span style="color:#ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> Error al cargar ANACAFE</span>';
+            }
+        }
+
+        async function loadAllStationsObservations() {
+            const now = new Date();
+            const d2 = now.toISOString().split('T')[0];
+            const d1Obj = new Date(Date.now() - 48 * 3600 * 1000);
+            const d1 = d1Obj.toISOString().split('T')[0];
+
+            let loadedCount = 0;
+            let activeCount = 0;
+
+            const poolSize = 8;
+            let idx = 0;
+
+            async function worker() {
+                while (idx < stList.length) {
+                    const i = idx++;
+                    const s = stList[i];
+                    try {
+                        const url = `${ANACAFE_API}&id=${s.id}&fecha1=${d1}&fecha2=${d2}`;
+                        const res = await fetch(url, { cache: 'no-store' });
+                        if (res.ok) {
+                            const data = await res.json();
+                            const obs = data.obs || {};
+                            if (obs.hora && obs.hora.length > 0) {
+                                const n = obs.hora.length;
+                                const lastValid = (arr) => {
+                                    if (!arr) return null;
+                                    for (let k = arr.length - 1; k >= 0; k--) {
+                                        const v = parseFloat(String(arr[k]).replace(',', '.'));
+                                        if (!isNaN(v)) return v;
+                                    }
+                                    return null;
+                                };
+
+                                const sumArr = (arr) => {
+                                    if (!arr) return 0;
+                                    return arr.reduce((acc, x) => {
+                                        const v = parseFloat(String(x).replace(',', '.'));
+                                        return acc + (!isNaN(v) ? v : 0);
+                                    }, 0);
+                                };
+
+                                const lastT = lastValid(obs.temperatura);
+                                const lastH = lastValid(obs.humedad);
+                                const rainTotal = sumArr(obs.lluvia);
+                                const lastW = lastValid(obs.vientoV);
+                                const lastR = lastValid(obs.radiacion);
+                                const lastDew = lastValid(obs.rocio);
+                                const lastSoil = lastValid(obs.suelo);
+
+                                s.mediciones = {
+                                    temp: lastT,
+                                    hr: lastH,
+                                    lluvia: rainTotal,
+                                    viento: lastW,
+                                    rad: lastR,
+                                    rocio: lastDew,
+                                    suelo: lastSoil,
+                                    lastDate: obs.dia ? obs.dia[n - 1] : '',
+                                    lastHour: obs.hora ? obs.hora[n - 1] : ''
+                                };
+
+                                s.series = {
+                                    time: (obs.hora || []).map((h, k) => (obs.dia ? obs.dia[k] : '') + ' ' + h),
+                                    temp: (obs.temperatura || []).map(v => parseFloat(String(v).replace(',', '.'))),
+                                    hr: (obs.humedad || []).map(v => parseFloat(String(v).replace(',', '.'))),
+                                    lluvia: (obs.lluvia || []).map(v => parseFloat(String(v).replace(',', '.'))),
+                                    viento: (obs.vientoV || []).map(v => parseFloat(String(v).replace(',', '.'))),
+                                    rad: (obs.radiacion || []).map(v => parseFloat(String(v).replace(',', '.'))),
+                                    rocio: (obs.rocio || []).map(v => parseFloat(String(v).replace(',', '.'))),
+                                    suelo: (obs.suelo || []).map(v => parseFloat(String(v).replace(',', '.')))
+                                };
+
+                                if (lastT !== null || lastH !== null || rainTotal > 0) {
+                                    activeCount++;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        // Omitir error individual
+                    }
+                    loadedCount++;
+                    if (loadedCount % 15 === 0 || loadedCount === stList.length) {
+                        document.getElementById('stActiveCount').innerHTML = `<i class="fa-solid fa-circle"></i> ${activeCount} estaciones en línea (${loadedCount}/${stList.length})`;
+                        renderStationPins();
+                        renderTop10();
+                        renderAlerts();
+                    }
+                }
+            }
+
+            const workers = Array.from({ length: poolSize }, () => worker());
+            await Promise.all(workers);
+
+            document.getElementById('stActiveCount').innerHTML = `<i class="fa-solid fa-circle"></i> ${activeCount} estaciones activas (reportando en vivo)`;
+            renderStationPins();
+            renderTop10();
+            renderAlerts();
+        }
+
+        function refreshAnacafe() {
+            loadAllStationsObservations();
+        }
+
+        function renderStationPins() {
+            stationsLayerGroup.clearLayers();
+            const vDef = ST_VARS_DEF[stActiveVar];
+
+            stList.forEach(s => {
+                if (!s.mediciones) return;
+                const val = s.mediciones[stActiveVar];
+                if (val === null || isNaN(val)) return;
+
+                const color = getStationColor(stActiveVar, val);
+                const displayVal = val.toFixed(vDef.dec);
+                const isSelected = s.id === stSelectedId;
+
+                const pinHtml = `<div class="st-map-pin ${isSelected ? 'selected' : ''}" style="background:${color}">${displayVal}</div>`;
+                const pinIcon = L.divIcon({
+                    className: '',
+                    html: pinHtml,
+                    iconSize: [44, 24],
+                    iconAnchor: [22, 12]
+                });
+
+                const marker = L.marker([s.lat, s.lon], { icon: pinIcon, title: s.nombre });
+                marker.on('click', () => {
+                    selectStation(s.id);
+                });
+                marker.addTo(stationsLayerGroup);
+            });
+        }
+
+        function renderTop10() {
+            const vDef = ST_VARS_DEF[stActiveVar];
+            document.getElementById('stTop10Title').innerHTML = `<i class="fa-solid fa-ranking-star" style="color:var(--accent-blue)"></i> ${vDef.topTitle}`;
+
+            const validStations = stList.filter(s => s.mediciones && s.mediciones[stActiveVar] !== null && !isNaN(s.mediciones[stActiveVar]));
+            validStations.sort((a, b) => b.mediciones[stActiveVar] - a.mediciones[stActiveVar]);
+            const top10 = validStations.slice(0, 10);
+
+            const container = document.getElementById('stTop10Container');
+            if (top10.length === 0) {
+                container.innerHTML = '<div style="font-size:10px; color:#94a3b8; text-align:center; padding:8px;">Sin datos suficientes</div>';
+                return;
+            }
+
+            const maxVal = Math.max(...top10.map(s => s.mediciones[stActiveVar]), 0.001);
+
+            let html = '';
+            top10.forEach((s, idx) => {
+                const val = s.mediciones[stActiveVar];
+                const pct = Math.max(10, Math.min(100, (val / maxVal) * 100));
+                const color = getStationColor(stActiveVar, val);
+                html += `
+                    <div class="st-rank-row" onclick="selectStation('${s.id}')">
+                        <span style="font-weight:700; width:16px; color:#94a3b8;">${idx + 1}.</span>
+                        <span class="st-rank-name" title="${s.nombre}">${s.nombre}</span>
+                        <div class="st-rank-bar-bg">
+                            <div class="st-rank-bar-fill" style="width:${pct}%; background:${color};"></div>
+                        </div>
+                        <span class="st-rank-val">${val.toFixed(vDef.dec)} ${vDef.unit}</span>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderAlerts() {
+            // Alertas Humedad
+            const humAlerts = stList.filter(s => s.mediciones && s.mediciones.hr !== null && (s.mediciones.hr >= 95 || s.mediciones.hr <= 35));
+            const humContainer = document.getElementById('stHumidityAlerts');
+            if (humAlerts.length === 0) {
+                humContainer.innerHTML = '<div style="font-size:10px; color:#4ade80; padding:4px;"><i class="fa-solid fa-circle-check"></i> Humedad en rangos normales en toda la red</div>';
+            } else {
+                let hHtml = '';
+                humAlerts.slice(0, 8).forEach(s => {
+                    const isHigh = s.mediciones.hr >= 95;
+                    const tag = isHigh ? 'Saturación extrema' : 'Sequedad extrema';
+                    const cls = isHigh ? 'warn' : '';
+                    hHtml += `
+                        <div class="st-alert-item ${cls}" onclick="selectStation('${s.id}')">
+                            <span><b>${s.nombre}</b> (${tag})</span>
+                            <b>${s.mediciones.hr.toFixed(0)}%</b>
+                        </div>
+                    `;
+                });
+                humContainer.innerHTML = hHtml;
+            }
+
+            // Alertas Lluvia (>= 50 mm)
+            const rainAlerts = stList.filter(s => s.mediciones && s.mediciones.lluvia >= 50);
+            rainAlerts.sort((a, b) => b.mediciones.lluvia - a.mediciones.lluvia);
+            const rainContainer = document.getElementById('stRainAlerts');
+            if (rainAlerts.length === 0) {
+                rainContainer.innerHTML = '<div style="font-size:10px; color:#94a3b8; padding:4px;"><i class="fa-solid fa-check"></i> Sin alertas activas de lluvia torrencial (< 50 mm en 48 h)</div>';
+            } else {
+                let rHtml = '';
+                rainAlerts.slice(0, 8).forEach(s => {
+                    rHtml += `
+                        <div class="st-alert-item" onclick="selectStation('${s.id}')">
+                            <span><b>${s.nombre}</b> (Lluvia acumulada)</span>
+                            <b>${s.mediciones.lluvia.toFixed(1)} mm</b>
+                        </div>
+                    `;
+                });
+                rainContainer.innerHTML = rHtml;
+            }
+        }
+
+        function createSparklineSvg(seriesArr, color, isBar) {
+            if (!seriesArr || seriesArr.length < 2) return '<div style="color:#64748b; font-size:10px; text-align:center;">Sin datos suficientes</div>';
+            const valid = seriesArr.filter(v => v !== null && !isNaN(v));
+            if (valid.length < 2) return '<div style="color:#64748b; font-size:10px; text-align:center;">Sin datos suficientes</div>';
+
+            const W = 320, H = 55, pad = 6;
+            let min = Math.min(...valid);
+            let max = Math.max(...valid);
+            if (isBar) { min = 0; max = Math.max(max, 1); }
+            else if (max - min < 0.1) { max += 1; min -= 1; }
+
+            const n = seriesArr.length;
+            const pts = [];
+            seriesArr.forEach((val, i) => {
+                if (val !== null && !isNaN(val)) {
+                    const x = pad + (i / (n - 1)) * (W - 2 * pad);
+                    const y = H - pad - ((val - min) / (max - min)) * (H - 2 * pad);
+                    pts.push([x, y]);
+                }
+            });
+
+            if (pts.length < 2) return '';
+
+            const pointsStr = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+            const first = pts[0];
+            const last = pts[pts.length - 1];
+            const areaStr = `${first[0]},${H} ${pointsStr} ${last[0]},${H}`;
+
+            let svgContent = '';
+            if (isBar) {
+                const bw = Math.max(2, (W - 2 * pad) / n - 1);
+                svgContent = pts.map(p => `<rect x="${(p[0] - bw / 2).toFixed(1)}" y="${p[1].toFixed(1)}" width="${bw}" height="${(H - p[1]).toFixed(1)}" fill="${color}" opacity="0.85"/>`).join('');
+            } else {
+                svgContent = `
+                    <polygon points="${areaStr}" fill="${color}" opacity="0.15"/>
+                    <polyline points="${pointsStr}" fill="none" stroke="${color}" stroke-width="2"/>
+                    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="#f472b6"/>
+                `;
+            }
+
+            return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svgContent}</svg>`;
+        }
+
+        function selectStation(id) {
+            stSelectedId = id;
+            const s = stList.find(x => x.id === id);
+            if (!s) return;
+
+            // Abrir cajón de estaciones si está cerrado
+            toggleStationsDrawer(true);
+
+            // Resaltar pin en el mapa
+            renderStationPins();
+
+            // Centrar mapa suavemente
+            map.flyTo([s.lat, s.lon], 11, { duration: 1.2 });
+
+            const m = s.mediciones || {};
+            const ser = s.series || {};
+
+            const calcStats = (arr) => {
+                if (!arr || !arr.length) return { min: 0, avg: 0, max: 0 };
+                const v = arr.filter(x => x !== null && !isNaN(x));
+                if (!v.length) return { min: 0, avg: 0, max: 0 };
+                const min = Math.min(...v);
+                const max = Math.max(...v);
+                const avg = v.reduce((a, b) => a + b, 0) / v.length;
+                return { min, avg, max };
+            };
+
+            const tStats = calcStats(ser.temp);
+            const hStats = calcStats(ser.hr);
+            const wStats = calcStats(ser.viento);
+            const rStats = calcStats(ser.rad);
+            const dStats = calcStats(ser.rocio);
+            const sStats = calcStats(ser.suelo);
+
+            const rainValid = (ser.lluvia || []).filter(x => x !== null && !isNaN(x));
+            const rainSum = rainValid.reduce((a, b) => a + b, 0);
+            const rainMax = rainValid.length ? Math.max(...rainValid) : 0;
+            const rainEvents = rainValid.filter(x => x > 0).length;
+
+            const now = new Date();
+            const d2 = now.toISOString().split('T')[0];
+            const d1Obj = new Date(Date.now() - 48 * 3600 * 1000);
+            const d1 = d1Obj.toISOString().split('T')[0];
+            const gtmS = wgs84ToGtm(s.lat, s.lon);
+
+            const detailHtml = `
+                <div class="st-detail-head">
+                    <h3>${s.nombre}</h3>
+                    <p>ID: ${s.id} · <span style="color:#38bdf8; font-weight:600;">GTM:</span> X: ${gtmS.x.toLocaleString()} m, Y: ${gtmS.y.toLocaleString()} m ${s.muni ? '· ' + s.muni : ''}</p>
+                </div>
+
+                <!-- 1. Temperatura -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-temperature-half"></i> Temperatura</span>
+                        <span class="st-metric-curr">${m.temp !== null && m.temp !== undefined ? m.temp.toFixed(1) + ' °C' : '—'}</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.temp, '#38bdf8', false)}</div>
+                    <div class="st-metric-foot">
+                        <span>Mín <b>${tStats.min.toFixed(1)} °C</b></span>
+                        <span>Prom <b>${tStats.avg.toFixed(1)} °C</b></span>
+                        <span>Máx <b>${tStats.max.toFixed(1)} °C</b></span>
+                    </div>
+                </div>
+
+                <!-- 2. Humedad Relativa -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-droplet"></i> Humedad Relativa</span>
+                        <span class="st-metric-curr">${m.hr !== null && m.hr !== undefined ? m.hr.toFixed(0) + ' %' : '—'}</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.hr, '#06b6d4', false)}</div>
+                    <div class="st-metric-foot">
+                        <span>Mín <b>${hStats.min.toFixed(0)} %</b></span>
+                        <span>Prom <b>${hStats.avg.toFixed(0)} %</b></span>
+                        <span>Máx <b>${hStats.max.toFixed(0)} %</b></span>
+                    </div>
+                </div>
+
+                <!-- 3. Precipitación (por registro) -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-cloud-rain"></i> Precipitación (48 h)</span>
+                        <span class="st-metric-curr" style="color:#38bdf8">Total ${rainSum.toFixed(1)} mm</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.lluvia, '#38bdf8', true)}</div>
+                    <div class="st-metric-foot">
+                        <span>Total <b>${rainSum.toFixed(1)} mm</b></span>
+                        <span>Máx <b>${rainMax.toFixed(1)} mm</b></span>
+                        <span>Con lluvia <b>${rainEvents}</b></span>
+                    </div>
+                </div>
+
+                <!-- 4. Viento -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-wind"></i> Velocidad del Viento</span>
+                        <span class="st-metric-curr">${m.viento !== null && m.viento !== undefined ? m.viento.toFixed(1) + ' km/h' : '—'}</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.viento, '#22c55e', false)}</div>
+                    <div class="st-metric-foot">
+                        <span>Mín <b>${wStats.min.toFixed(1)}</b></span>
+                        <span>Prom <b>${wStats.avg.toFixed(1)}</b></span>
+                        <span>Máx <b>${wStats.max.toFixed(1)}</b></span>
+                    </div>
+                </div>
+
+                <!-- 5. Radiación Solar -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-sun"></i> Radiación Solar</span>
+                        <span class="st-metric-curr">${m.rad !== null && m.rad !== undefined ? m.rad.toFixed(0) + ' W/m²' : '—'}</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.rad, '#f59e0b', false)}</div>
+                    <div class="st-metric-foot">
+                        <span>Mín <b>${rStats.min.toFixed(0)}</b></span>
+                        <span>Prom <b>${rStats.avg.toFixed(0)}</b></span>
+                        <span>Máx <b>${rStats.max.toFixed(0)}</b></span>
+                    </div>
+                </div>
+
+                <!-- 6. Punto de Rocío -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-cloud-sun"></i> Punto de Rocío</span>
+                        <span class="st-metric-curr">${m.rocio !== null && m.rocio !== undefined ? m.rocio.toFixed(1) + ' °C' : '—'}</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.rocio, '#06b6d4', false)}</div>
+                    <div class="st-metric-foot">
+                        <span>Mín <b>${dStats.min.toFixed(1)} °C</b></span>
+                        <span>Prom <b>${dStats.avg.toFixed(1)} °C</b></span>
+                        <span>Máx <b>${dStats.max.toFixed(1)} °C</b></span>
+                    </div>
+                </div>
+
+                <!-- 7. Humedad de Suelo -->
+                <div class="st-metric-card">
+                    <div class="st-metric-top">
+                        <span class="st-metric-title"><i class="fa-solid fa-mound"></i> Humedad de Suelo</span>
+                        <span class="st-metric-curr">${m.suelo !== null && m.suelo !== undefined ? m.suelo.toFixed(1) + ' %' : '0.0 %'}</span>
+                    </div>
+                    <div class="st-metric-chart">${createSparklineSvg(ser.suelo, '#10b981', false)}</div>
+                    <div class="st-metric-foot">
+                        <span>Mín <b>${sStats.min.toFixed(1)}</b></span>
+                        <span>Prom <b>${sStats.avg.toFixed(1)}</b></span>
+                        <span>Máx <b>${sStats.max.toFixed(1)}</b></span>
+                    </div>
+                </div>
+
+                <!-- Descarga CSV con Nota de Disponibilidad -->
+                <div class="st-download-box">
+                    <h5><i class="fa-solid fa-file-csv"></i> Descargar datos de la estación</h5>
+                    <div class="st-avail-note" id="stAvailBox">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Registros disponibles desde: <b id="stAvailDate">Consultando disponibilidad...</b>
+                    </div>
+                    <div class="st-date-row">
+                        <div class="st-date-field">
+                            <label>Desde:</label>
+                            <input type="date" id="stCsvD1" value="${d1}" min="2015-01-01" max="${d2}">
+                        </div>
+                        <div class="st-date-field">
+                            <label>Hasta:</label>
+                            <input type="date" id="stCsvD2" value="${d2}" min="2015-01-01" max="${d2}">
+                        </div>
+                    </div>
+                    <button class="st-btn-download" onclick="downloadSelectedStationCsv('${s.id}')">
+                        <i class="fa-solid fa-download"></i> Descargar CSV
+                    </button>
+                    <div id="stCsvStatus" style="font-size:10px; color:#38bdf8; text-align:center; margin-top:4px;"></div>
+                </div>
+            `;
+
+            document.getElementById('stStationDetail').innerHTML = detailHtml;
+            // Scroll suave hacia abajo del detalle
+            document.getElementById('stStationDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Consultar disponibilidad histórica real de la estación en ANACAFE
+            (async function() {
+                try {
+                    const r = await fetch(`${ANACAFE_API}&id=${s.id}`);
+                    if (r.ok) {
+                        const d = await r.json();
+                        const mensual = d.mensual || [];
+                        const dateSpan = document.getElementById('stAvailDate');
+                        const inputD1 = document.getElementById('stCsvD1');
+                        if (mensual.length > 0) {
+                            const oldest = mensual[mensual.length - 1];
+                            const mStr = oldest.Mes < 10 ? '0' + oldest.Mes : oldest.Mes;
+                            const yStr = oldest.Annio;
+                            if (dateSpan) dateSpan.textContent = `01/${mStr}/${yStr} (Histórico continuo)`;
+                            if (inputD1) inputD1.min = `${yStr}-${mStr}-01`;
+                        } else {
+                            if (dateSpan) dateSpan.textContent = 'Observaciones recientes continuas (48 h)';
+                        }
+                    }
+                } catch (e) {
+                    const dateSpan = document.getElementById('stAvailDate');
+                    if (dateSpan) dateSpan.textContent = '01/01/2018 (Histórico ANACAFE)';
+                }
+            })();
+        }
+
+        async function downloadSelectedStationCsv(id) {
+            const s = stList.find(x => String(x.id) === String(id));
+            if (!s) return;
+
+            const d1 = document.getElementById('stCsvD1').value;
+            const d2 = document.getElementById('stCsvD2').value;
+            const statusEl = document.getElementById('stCsvStatus');
+            statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Consultando registros en ANACAFE...';
+
+            try {
+                const url = `${ANACAFE_API}&id=${id}&fecha1=${d1}&fecha2=${d2}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Error al conectar con servidor de ANACAFE');
+                const data = await res.json();
+                const obs = data.obs || {};
+
+                const diasArr = obs.dia || obs.fecha || [];
+                if (!diasArr.length) {
+                    statusEl.innerHTML = '<span style="color:#f87171;"><i class="fa-solid fa-circle-exclamation"></i> No hay registros transmitidos por esta estación en ese rango.</span>';
+                    return;
+                }
+
+                statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Procesando ${diasArr.length} registros...`;
+
+                const headers = ['Estacion', 'ID_Estacion', 'Municipio', 'Latitud', 'Longitud', 'Fecha', 'Hora', 'Temperatura_C', 'Humedad_Relativa_pct', 'Precipitacion_mm', 'Viento_kmh', 'Radiacion_Solar_wm2', 'Punto_Rocio_C', 'Humedad_Suelo_pct'];
+                const csvRows = [headers.join(',')];
+
+                for (let k = 0; k < diasArr.length; k++) {
+                    const row = [
+                        `"${(s.nombre || '').replace(/"/g, '""')}"`,
+                        `"${s.id}"`,
+                        `"${(s.muni || '').replace(/"/g, '""')}"`,
+                        s.lat,
+                        s.lon,
+                        `"${diasArr[k] || ''}"`,
+                        `"${(obs.hora && obs.hora[k]) || ''}"`,
+                        obs.temperatura && obs.temperatura[k] !== undefined ? obs.temperatura[k] : '',
+                        obs.humedad && obs.humedad[k] !== undefined ? obs.humedad[k] : '',
+                        obs.lluvia && obs.lluvia[k] !== undefined ? obs.lluvia[k] : '',
+                        obs.vientoV && obs.vientoV[k] !== undefined ? obs.vientoV[k] : '',
+                        obs.radiacion && obs.radiacion[k] !== undefined ? obs.radiacion[k] : '',
+                        obs.rocio && obs.rocio[k] !== undefined ? obs.rocio[k] : '',
+                        obs.suelo && obs.suelo[k] !== undefined ? obs.suelo[k] : ''
+                    ];
+                    csvRows.push(row.join(','));
+                }
+
+                const csvContent = '\ufeff' + csvRows.join('\r\n');
+                const csvBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const csvUrl = URL.createObjectURL(csvBlob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = csvUrl;
+                const cleanName = (s.nombre || 'Estacion').replace(/[^a-zA-Z0-9_-]/g, '_');
+                a.download = `ANACAFE_${s.id}_${cleanName}_${d1}_al_${d2}.csv`;
+                document.body.appendChild(a);
+                a.click();
+
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(csvUrl);
+                }, 2000);
+
+                statusEl.innerHTML = `<span style="color:#4ade80;"><i class="fa-solid fa-circle-check"></i> Descargados ${diasArr.length} registros con éxito.</span>`;
+            } catch (err) {
+                console.error(err);
+                statusEl.innerHTML = `<span style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> Error al exportar CSV: ${err.message || 'Fallo de conexión'}</span>`;
+            }
+        }
+
+        // ── 13. SEGUIMIENTO DE HURACANES Y CICLONES TROPICALES (ESRI ACTIVE HURRICANES / NHC-JTWC) ──
+        let hurricanesVisible = false;
+        let hurStormsCache = [];
+        const hurricaneLayerGroup = L.layerGroup();
+        const BASE_HURRICANES = 'https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer';
+        const GT_CENTER = [15.5, -90.25];
+        const HUR_BASINS = { AL: 'Atlántico / Caribe', EP: 'Pacífico Oriental', CP: 'Pacífico Central', WP: 'Pacífico Occidental', IO: 'Océano Índico', SH: 'Hemisferio Sur' };
+
+        function hurWindKt(p) {
+            const raw = (p.INTENSITY !== undefined && p.INTENSITY !== null) ? p.INTENSITY : p.MAXWIND;
+            const v = Number(raw);
+            return (raw === null || raw === undefined || isNaN(v)) ? null : v;
+        }
+
+        function hurCategory(kt, type) {
+            if (kt === null) return { label: type || 'Sistema tropical', short: '–', color: '#94a3b8' };
+            if (kt < 34) return { label: 'Depresión / Baja tropical', short: 'D', color: '#f472b6' };
+            if (kt < 64) return { label: 'Tormenta tropical', short: 'TT', color: '#38bdf8' };
+            if (kt < 83) return { label: 'Huracán Categoría 1', short: 'H1', color: '#4ade80' };
+            if (kt < 96) return { label: 'Huracán Categoría 2', short: 'H2', color: '#facc15' };
+            if (kt < 113) return { label: 'Huracán Categoría 3 (mayor)', short: 'H3', color: '#fb923c' };
+            if (kt < 137) return { label: 'Huracán Categoría 4 (mayor)', short: 'H4', color: '#ef4444' };
+            return { label: 'Huracán Categoría 5 (mayor)', short: 'H5', color: '#0f0f0f' };
+        }
+
+        function hurDistanceKm(lat, lon) {
+            const R = 6371, toRad = d => d * Math.PI / 180;
+            const dLat = toRad(lat - GT_CENTER[0]), dLon = toRad(lon - GT_CENTER[1]);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(GT_CENTER[0])) * Math.cos(toRad(lat)) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(a));
+        }
+
+        function hurEsc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        const hurricanePopupFunc = l => {
+            const p = l.feature.properties;
+            const kt = hurWindKt(p);
+            const cat = hurCategory(kt, p.STORMTYPE);
+            const name = p.STORMNAME || 'Ciclón Tropical';
+            const advDate = p.ADVDATE || (p.DTG ? new Date(p.DTG).toLocaleString('es-GT') : '-');
+            const advNum = p.ADVISNUM || '-';
+            const intensity = kt !== null ? `${kt} kt (${Math.round(kt * 1.852)} km/h)` : '-';
+            const mslp = p.MSLP ? `${p.MSLP} mb` : '-';
+            const basin = HUR_BASINS[String(p.BASIN || '').toUpperCase()] || p.BASIN || '-';
+            return `
+                <div class="popup-info-box">
+                    <div class="popup-title">🌀 ${hurEsc(name)}</div>
+                    <b>Categoría:</b> ${cat.label}<br>
+                    <b>🗓️ Boletín / Fecha:</b> ${hurEsc(advNum)} · ${hurEsc(advDate)}<br>
+                    <b>💨 Viento máximo:</b> ${intensity}<br>
+                    <b>⏱️ Presión central:</b> ${mslp}<br>
+                    <b>🌊 Cuenca:</b> ${hurEsc(basin)}
+                </div>
+            `;
+        };
+
+        // Subcapas del servicio (el orden define el apilamiento: polígonos abajo, puntos arriba)
+        const HUR_SUBLAYERS = {
+            cone:   { name: 'Cono de error (3 y 5 días)', id: 4, on: true },
+            wind34: { name: 'Campo de vientos ≥ 34 kt', id: 7, on: false },
+            warn:   { name: 'Avisos y vigilancias costeras', id: 5, on: true },
+            oTrack: { name: 'Trayectoria observada', id: 3, on: true },
+            fTrack: { name: 'Trayectoria pronosticada', id: 2, on: true },
+            oPos:   { name: 'Posiciones observadas', id: 1, on: true },
+            fPos:   { name: 'Posiciones pronosticadas', id: 0, on: true }
+        };
+
+        Object.entries(HUR_SUBLAYERS).forEach(([key, s]) => {
+            s.layer = L.esri.featureLayer({ url: `${BASE_HURRICANES}/${s.id}` }).bindPopup(hurricanePopupFunc);
+            if (s.on) hurricaneLayerGroup.addLayer(s.layer);
+        });
+
+        function renderHurLayerList() {
+            const box = document.getElementById('hurLayerList');
+            if (!box) return;
+            box.innerHTML = Object.entries(HUR_SUBLAYERS).map(([key, s]) => `
+                <label class="drawer-checkbox-item">
+                    <input type="checkbox" ${s.on ? 'checked' : ''} onchange="toggleHurSublayer('${key}', this.checked)">
+                    <span>${s.name}</span>
+                </label>
+            `).join('');
+        }
+
+        function toggleHurSublayer(key, checked) {
+            const s = HUR_SUBLAYERS[key];
+            if (!s) return;
+            s.on = checked;
+            if (checked) {
+                hurricaneLayerGroup.addLayer(s.layer);
+                if ((key === 'cone' || key === 'wind34') && s.layer.bringToBack) s.layer.bringToBack();
+            } else {
+                hurricaneLayerGroup.removeLayer(s.layer);
+            }
+        }
+
+        function setHurricanesVisible(state) {
+            hurricanesVisible = !!state;
+            const btn = document.getElementById('btnToggleHurricanes');
+            if (btn) btn.classList.toggle('active', hurricanesVisible);
+            const chk = document.getElementById('chkHurMaster');
+            if (chk) chk.checked = hurricanesVisible;
+            if (hurricanesVisible) {
+                if (!map.hasLayer(hurricaneLayerGroup)) map.addLayer(hurricaneLayerGroup);
+            } else {
+                if (map.hasLayer(hurricaneLayerGroup)) map.removeLayer(hurricaneLayerGroup);
+            }
+        }
+
+        function toggleHurricaneDrawer(forceState) {
+            const drawer = document.getElementById('hurricaneDrawer');
+            if (!drawer) return;
+            const shouldOpen = forceState !== undefined ? forceState : !drawer.classList.contains('open');
+            if (shouldOpen) {
+                toggleDrawer(false);
+                toggleStationsDrawer(false);
+                if (!hurricanesVisible) setHurricanesVisible(true);
+                loadActiveStorms();
+            }
+            drawer.classList.toggle('open', shouldOpen);
+        }
+
+        // Botón 🌀: abre/cierra el panel (al abrirlo enciende las capas)
+        function toggleHurricanes() {
+            toggleHurricaneDrawer();
+        }
+
+        async function loadActiveStorms() {
+            const list = document.getElementById('hurList');
+            const status = document.getElementById('hurStatus');
+            if (!list) return;
+            list.innerHTML = '<div class="hur-empty"><i class="fa-solid fa-spinner fa-spin"></i> Consultando NHC / JTWC...</div>';
+
+            const q = (id, fields) => fetch(`${BASE_HURRICANES}/${id}/query?where=1%3D1&outFields=${fields}&returnGeometry=true&outSR=4326&f=geojson`)
+                .then(r => r.ok ? r.json() : { features: [] })
+                .catch(() => ({ features: [] }));
+
+            try {
+                const [obs, fc] = await Promise.all([
+                    q(1, 'STORMNAME,STORMID,STORMTYPE,BASIN,DTG,INTENSITY,MSLP'),
+                    q(0, 'STORMNAME,STORMTYPE,BASIN,TAU,MAXWIND,MSLP,TCDIR,TCSPD,ADVDATE,ADVISNUM')
+                ]);
+
+                const storms = {};
+                const keyOf = p => String(p.STORMNAME || 'SIN NOMBRE').trim().toUpperCase() + '|' + String(p.BASIN || '').toUpperCase();
+                const getStorm = p => {
+                    const k = keyOf(p);
+                    if (!storms[k]) storms[k] = { name: p.STORMNAME || 'Sin nombre', basin: String(p.BASIN || '').toUpperCase(), pts: [], cur: null, curTime: -Infinity, fc: null, minTau: Infinity };
+                    return storms[k];
+                };
+
+                // Posiciones observadas: la más reciente define la posición actual
+                (obs.features || []).forEach(f => {
+                    if (!f.geometry || !f.geometry.coordinates) return;
+                    const p = f.properties || {};
+                    const [lon, lat] = f.geometry.coordinates;
+                    const s = getStorm(p);
+                    s.pts.push([lat, lon]);
+                    const t = Number(p.DTG) || 0;
+                    if (t >= s.curTime) {
+                        s.curTime = t;
+                        s.cur = { lat, lon, kt: hurWindKt(p), mslp: p.MSLP, type: p.STORMTYPE, time: t };
+                    }
+                });
+
+                // Posiciones pronosticadas: TAU mínimo = análisis actual del boletín
+                (fc.features || []).forEach(f => {
+                    if (!f.geometry || !f.geometry.coordinates) return;
+                    const p = f.properties || {};
+                    const [lon, lat] = f.geometry.coordinates;
+                    const s = getStorm(p);
+                    s.pts.push([lat, lon]);
+                    const tau = Number(p.TAU);
+                    if (!isNaN(tau) && tau < s.minTau) {
+                        s.minTau = tau;
+                        s.fc = { lat, lon, kt: hurWindKt(p), mslp: p.MSLP, type: p.STORMTYPE, dir: p.TCDIR, spd: p.TCSPD, adv: p.ADVISNUM, advDate: p.ADVDATE };
+                    }
+                });
+
+                hurStormsCache = Object.values(storms).map(s => {
+                    const ref = s.fc || s.cur;
+                    if (!ref) return null;
+                    const kt = (s.fc && s.fc.kt !== null) ? s.fc.kt : (s.cur ? s.cur.kt : null);
+                    const dist = hurDistanceKm(ref.lat, ref.lon);
+                    return Object.assign(s, { ref, kt, dist, cat: hurCategory(kt, ref.type) });
+                }).filter(Boolean);
+
+                // Prioridad: cuencas que afectan a Guatemala (Atlántico y Pacífico Oriental), luego cercanía
+                const prio = b => (b === 'AL' || b === 'EP') ? 0 : 1;
+                hurStormsCache.sort((a, b) => prio(a.basin) - prio(b.basin) || a.dist - b.dist);
+
+                const hhmm = new Date().toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
+                if (!hurStormsCache.length) {
+                    list.innerHTML = '<div class="hur-empty"><i class="fa-solid fa-circle-check" style="color:#4ade80;"></i> No hay ciclones tropicales activos en este momento.</div>';
+                    if (status) status.textContent = `Sin sistemas activos · consultado ${hhmm}`;
+                    return;
+                }
+
+                if (status) status.textContent = `${hurStormsCache.length} sistema(s) activo(s) en el mundo · actualizado ${hhmm}`;
+
+                list.innerHTML = hurStormsCache.map((s, i) => {
+                    const near = s.dist < 1000 && (s.basin === 'AL' || s.basin === 'EP');
+                    const windTxt = s.kt !== null ? `${s.kt} kt (${Math.round(s.kt * 1.852)} km/h)` : 'viento s/d';
+                    const presTxt = s.ref.mslp ? ` · ${s.ref.mslp} mb` : '';
+                    const movTxt = (s.fc && s.fc.spd) ? ` · Mov. ${hurEsc(s.fc.dir || '')}° a ${s.fc.spd} kt` : '';
+                    const timeTxt = (s.cur && s.cur.time) ? `Última posición: ${new Date(s.cur.time).toLocaleString('es-GT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : (s.fc && s.fc.advDate ? `Boletín: ${hurEsc(s.fc.advDate)}` : '');
+                    const badgeTxtColor = s.cat.short === 'H5' ? '#fff' : '#0f172a';
+                    return `
+                        <div class="hur-item ${near ? 'hur-near' : ''}" onclick="zoomToStorm(${i})" title="Ubicar ${hurEsc(s.name)} en el mapa">
+                            <div class="hur-badge" style="background:${s.cat.color}; color:${badgeTxtColor};">${s.cat.short}</div>
+                            <div class="hur-info">
+                                <div class="hur-name">${hurEsc(s.name)}</div>
+                                <div class="hur-meta">${s.cat.label} · ${windTxt}${presTxt}</div>
+                                <div class="hur-meta">${hurEsc(HUR_BASINS[s.basin] || s.basin || '-')} · a ${Math.round(s.dist).toLocaleString('es-GT')} km de Guatemala${movTxt}</div>
+                                ${timeTxt ? `<div class="hur-meta" style="color:#94a3b8;">${timeTxt}</div>` : ''}
+                                ${near ? '<div class="hur-alert"><i class="fa-solid fa-triangle-exclamation"></i> A menos de 1,000 km de Guatemala</div>' : ''}
+                            </div>
+                            <i class="fa-solid fa-location-crosshairs"></i>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error(err);
+                list.innerHTML = '<div class="hur-empty" style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo consultar el servicio de ciclones.</div>';
+                if (status) status.textContent = 'Error de conexión';
+            }
+        }
+
+        function zoomToStorm(i) {
+            const s = hurStormsCache[i];
+            if (!s) return;
+            if (!hurricanesVisible) setHurricanesVisible(true);
+            if (s.pts.length > 1) {
+                map.flyToBounds(L.latLngBounds(s.pts).pad(0.25), { maxZoom: 7, duration: 1.2 });
+            } else {
+                map.flyTo([s.ref.lat, s.ref.lon], 6, { duration: 1.2 });
+            }
+            // En pantallas pequeñas se cierra el panel para ver el ciclón
+            if (window.innerWidth < 700) toggleHurricaneDrawer(false);
+        }
+
+        renderHurLayerList();
+
+        // ── 14. MONITOREO DE MAREAS Y NIVEL DEL MAR (UNESCO-IOC / INSIVUMEH) ──
+        let tidesVisible = false;
+        const tideLayerGroup = L.layerGroup();
+
+        const IOC_STATIONS = [
+            { code: 'prsj', name: 'Puerto San José', coast: 'Océano Pacífico', lat: 13.928, lon: -90.825 },
+            { code: 'prch', name: 'Champerico', coast: 'Océano Pacífico', lat: 14.298, lon: -91.916 },
+            { code: 'sipa', name: 'Sipacate', coast: 'Océano Pacífico', lat: 13.911, lon: -91.293 },
+            { code: 'prba', name: 'Puerto Barrios', coast: 'Mar Caribe', lat: 15.733, lon: -88.599 }
+        ];
+
+        function initTideStations() {
+            IOC_STATIONS.forEach(st => {
+                const iconHtml = `<div class="tide-marker-pin" title="${st.name} — Nivel del Mar"><i class="fa-solid fa-water"></i></div>`;
+                const tideIcon = L.divIcon({
+                    html: iconHtml,
+                    className: '',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+
+                const marker = L.marker([st.lat, st.lon], { icon: tideIcon });
+                marker.on('click', async () => {
+                    const popup = L.popup({ minWidth: 260 })
+                        .setLatLng([st.lat, st.lon])
+                        .setContent(`<div class="popup-info-box"><i class="fa-solid fa-spinner fa-spin"></i> Cargando datos de marea para ${st.name}...</div>`)
+                        .openOn(map);
+
+                    try {
+                        const url = `https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=${st.code}&format=json`;
+                        const res = await fetch(url);
+                        if (!res.ok) throw new Error('Error de conexión');
+                        const data = await res.json();
+
+                        if (!data || !data.length) {
+                            popup.setContent(`
+                                <div class="popup-info-box">
+                                    <div class="popup-title">🌊 ${st.name}</div>
+                                    <b>Costa:</b> ${st.coast}<br>
+                                    <span style="color:#f59e0b;"><i class="fa-solid fa-circle-exclamation"></i> Sin transmisión en tiempo real en este momento.</span><br>
+                                    <small style="color:#94a3b8;">Estación UNESCO-IOC / INSIVUMEH</small>
+                                </div>
+                            `);
+                            return;
+                        }
+
+                        const latest = data[data.length - 1];
+                        const sLevelM = (latest.slevel !== undefined && latest.slevel !== null) ? Number(latest.slevel).toFixed(2) : '--';
+                        const sLevelCm = (latest.slevel !== undefined && latest.slevel !== null) ? Math.round(Number(latest.slevel) * 100) : '--';
+                        const timeStr = latest.stime || '-';
+                        const sensor = latest.sensor === 'rad' ? 'Sensor Radar Mareográfico' : (latest.sensor || 'Sensor de Nivel');
+
+                        const recentVals = data.slice(-24).map(d => Number(d.slevel)).filter(v => !isNaN(v));
+                        let sparkSvg = '';
+                        if (recentVals.length > 2) {
+                            const minVal = Math.min(...recentVals);
+                            const maxVal = Math.max(...recentVals);
+                            const range = (maxVal - minVal) || 1;
+                            const points = recentVals.map((v, i) => {
+                                const x = (i / (recentVals.length - 1)) * 220;
+                                const y = 40 - ((v - minVal) / range) * 36;
+                                return `${x.toFixed(1)},${y.toFixed(1)}`;
+                            }).join(' ');
+                            sparkSvg = `
+                                <div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1);">
+                                    <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Ciclo de Marea Reciente:</div>
+                                    <svg viewBox="0 0 220 44" style="width:100%; height:44px; display:block;">
+                                        <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${points}" />
+                                    </svg>
+                                </div>
+                            `;
+                        }
+
+                        popup.setContent(`
+                            <div class="popup-info-box">
+                                <div class="popup-title">🌊 ${st.name}</div>
+                                <b>Costa:</b> ${st.coast}<br>
+                                <b>Nivel del Mar:</b> <span style="color:#38bdf8; font-size:13px; font-weight:700;">${sLevelM} m</span> (${sLevelCm} cm)<br>
+                                <b>Sensor:</b> ${sensor}<br>
+                                <b>Última Lectura:</b> ${timeStr} UTC<br>
+                                ${sparkSvg}
+                                <div style="font-size:9px; color:#64748b; margin-top:6px;">Fuente: Red Mareográfica UNESCO-IOC / INSIVUMEH</div>
+                            </div>
+                        `);
+                    } catch (e) {
+                        popup.setContent(`
+                            <div class="popup-info-box">
+                                <div class="popup-title">🌊 ${st.name}</div>
+                                <span style="color:#ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo obtener la marea en tiempo real.</span>
+                            </div>
+                        `);
+                    }
+                });
+
+                tideLayerGroup.addLayer(marker);
+            });
+        }
+        initTideStations();
+
+        function toggleTides(forceState) {
+            tidesVisible = forceState !== undefined ? forceState : !tidesVisible;
+            const btn = document.getElementById('btnToggleTides');
+            if (btn) btn.classList.toggle('active', tidesVisible);
+
+            if (tidesVisible) {
+                if (!map.hasLayer(tideLayerGroup)) map.addLayer(tideLayerGroup);
+            } else {
+                if (map.hasLayer(tideLayerGroup)) map.removeLayer(tideLayerGroup);
+            }
+        }
+
+        // EXPOSICIÓN GLOBAL EXPLÍCITA EN WINDOW PARA DISPARADORES HTML ONCLICK
+        window.toggleDrawer = toggleDrawer;
+        window.toggleStationsDrawer = toggleStationsDrawer;
+        window.toggleHurricaneDrawer = toggleHurricaneDrawer;
+        window.toggleTides = toggleTides;
+        window.activateGeeLayer = activateGeeLayer;
+        window.toggleInabLayer = toggleInabLayer;
+        window.toggleBoundaries = toggleBoundaries;
+        window.changeBaseMap = changeBaseMap;
+        window.executeMapSearch = executeMapSearch;
+        window.downloadActiveRaster = downloadActiveRaster;
+        window.loadActiveStorms = loadActiveStorms;
+        window.setHurricanesVisible = setHurricanesVisible;
+        window.setLayerOpacity = setLayerOpacity;
+        window.closeForecast = closeForecast;
+
+        activateGeeLayer('bhc');
+        initClimManifest();
+
+        // Iniciar carga de ANACAFE al cargar la página
+        setTimeout(() => {
+            initAnacafe();
+        }, 800);
+
+    </script>
+</body>
+</html>
