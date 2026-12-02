@@ -4,22 +4,31 @@ on:
   schedule:
     # Se ejecuta 2 veces al día: 03:00 AM y 03:00 PM hora de Guatemala (09:00 y 21:00 UTC)
     - cron: '0 9,21 * * *'
-  workflow_dispatch: # Permite ejecución manual desde el botón "Run workflow" en GitHub
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-gee-update-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   update-gee-tiles:
-    runs-on: ubuntu-latest
+    name: Actualizar Capas Climáticas Operativas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: write
 
     steps:
       - name: Clonar Repositorio
-        uses: actions/checkout@v3
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Configurar Python
-        uses: actions/setup-python@v4
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - name: Instalar Dependencias (earthengine-api, requests)
         run: |
@@ -35,9 +44,13 @@ jobs:
 
       - name: Guardar y Publicar Cambios en GitHub Pages
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add index.html
-          git status
-          git diff-index --quiet HEAD || git commit -m "Auto-actualización diaria de capas climáticas GEE [skip ci]"
-          git push origin main
+          if git diff --staged --quiet; then
+            echo "Sin cambios en index.html."
+          else
+            git commit -m "Auto-actualización diaria de capas climáticas GEE [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
