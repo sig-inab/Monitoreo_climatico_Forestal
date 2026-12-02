@@ -1,11 +1,11 @@
 {
   "dashboard": "Climatología Forestal y Balance Hídrico (SIG-INAB)",
-  "updated_at_utc": "2026-12-02T14:25:34Z",
+  "updated_at_utc": "2026-12-02T22:20:57Z",
   "target_period": "2026-11",
   "historical_span": "1961-01 a 2026-11",
   "standard_normal": "1991-2020 (OMM-1203)",
   "reference_normal": "1961-1990 (OMM-1203)",
-  "data_source": "Modelo Climatológico Regional Parametrizado (Contingencia Offline)",
+  "data_source": "Modelo Climatológico Regional Parametrizado (Offline)",
   "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
   "bbox": [
     -92.3,
@@ -22,6 +22,32 @@
     900
   ],
   "layers": {
+    "precipMensual": {
+      "title": "Precipitación Acumulada 30d (mm) · CHIRPS",
+      "labelName": "Precip 30d",
+      "unit": "mm",
+      "native_res": "~5 km (CHIRPS / ERA5-Land)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": 30.0,
+      "vis_max": 380.0,
+      "u16_min": 0.0,
+      "u16_max": 1500.0,
+      "palette": [
+        "#e0f3f8",
+        "#74add1",
+        "#4575b4",
+        "#313695",
+        "#045a8d",
+        "#023858"
+      ],
+      "ticks": [
+        "30",
+        "110",
+        "200",
+        "290",
+        "380+ mm"
+      ]
+    },
     "bhc": {
       "title": "Balance Hídrico Climático BHC = P − ET₀ FAO-56 (mm/mes)",
       "labelName": "Balance BHC",
@@ -357,17 +383,17 @@
     }
   },
   "national_summary": {
-    "precip_mm": 176.0,
-    "et0_fao56_mm": 151.9,
-    "bhc_mm": 24.1,
-    "spei3_mean": 1.21,
-    "spei6_mean": 1.31,
-    "spei12_mean": 0.93,
-    "cdd_90d_mean_days": 3.8
+    "precip_mm": 142.0,
+    "et0_fao56_mm": 150.7,
+    "bhc_mm": -8.7,
+    "spei3_mean": 0.31,
+    "spei6_mean": -0.39,
+    "spei12_mean": -0.78,
+    "cdd_90d_mean_days": 4.8
   },
   "normals_comparison": {
     "standard_normal": "1991-2020 (OMM-No. 1203)",
     "historical_reference_normal": "1961-1990 (OMM-No. 1203)",
-    "national_precip_shift_9120_vs_6190_pct": -6.99
+    "national_precip_shift_9120_vs_6190_pct": -1.91
   }
 }
