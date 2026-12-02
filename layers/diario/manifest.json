@@ -1,0 +1,393 @@
+{
+  "dashboard": "Monitoreo Diario (SIG-INAB)",
+  "updated_at_utc": "2026-12-02T14:35:10Z",
+  "ifs_cycle_utc": "2026-12-02T00:00:00Z",
+  "chirps_latest_date": "2026-12-02 (IFS)",
+  "cams_source": "Copernicus CAMS Global",
+  "ndvi_source": "Índice Biofísico Fenológico + Humedad Radicular",
+  "cartographic_deployment_resolution": "30 m (Copernicus GLO-30 DEM Topoclimatic Downscaling)",
+  "bbox": [
+    -92.3,
+    13.7,
+    -88.15,
+    17.85
+  ],
+  "vis_size": [
+    1800,
+    1800
+  ],
+  "u16_size": [
+    900,
+    900
+  ],
+  "layers": {
+    "precip": {
+      "title": "Precipitación Diaria Observada CHIRPS (mm)",
+      "labelName": "Precipitación",
+      "unit": "mm",
+      "native_res": "~5 km (CHIRPS HTTP)",
+      "vis_min": 0.0,
+      "vis_max": 25.0,
+      "u16_min": 0.0,
+      "u16_max": 300.0,
+      "palette": [
+        "#e0f3f8",
+        "#91bfdb",
+        "#67a9cf",
+        "#2b8cbe",
+        "#045a8d",
+        "#023858"
+      ],
+      "ticks": [
+        "0",
+        "5",
+        "10",
+        "18",
+        "25+ mm"
+      ]
+    },
+    "temp": {
+      "title": "Temperatura 2m Calibrada DEM + ANACAFE (°C)",
+      "labelName": "Temperatura",
+      "unit": "°C",
+      "native_res": "ECMWF IFS + DEM 30 m + ANACAFE",
+      "vis_min": 10.0,
+      "vis_max": 36.0,
+      "u16_min": -10.0,
+      "u16_max": 48.0,
+      "palette": [
+        "#ffffcc",
+        "#ffea46",
+        "#ffaa00",
+        "#ff5500",
+        "#e60000",
+        "#990000"
+      ],
+      "ticks": [
+        "10°",
+        "16°",
+        "23°",
+        "30°",
+        "36°C"
+      ]
+    },
+    "wind": {
+      "title": "Viento 10m ECMWF IFS Calibrado (kt)",
+      "labelName": "Viento",
+      "unit": "kt",
+      "native_res": "ECMWF IFS + DEM 30 m",
+      "vis_min": 0.0,
+      "vis_max": 35.0,
+      "u16_min": 0.0,
+      "u16_max": 90.0,
+      "palette": [
+        "#5e4fa2",
+        "#3288bd",
+        "#66c2a5",
+        "#abdda4",
+        "#e6f598",
+        "#fee08b",
+        "#f46d43",
+        "#9e0142"
+      ],
+      "ticks": [
+        "0",
+        "5",
+        "10",
+        "20",
+        "35+ kt"
+      ]
+    },
+    "soil": {
+      "title": "Humedad Suelo Superficial (0-7 cm, %)",
+      "labelName": "Humedad Suelo",
+      "unit": "%",
+      "native_res": "ECMWF / CDS ERA5-Land + DEM 30 m",
+      "vis_min": 22.0,
+      "vis_max": 48.0,
+      "u16_min": 5.0,
+      "u16_max": 60.0,
+      "palette": [
+        "#8c510a",
+        "#d8b365",
+        "#f6e8c3",
+        "#c7edd5",
+        "#5ab4ac",
+        "#01665e"
+      ],
+      "ticks": [
+        "22% (Seco)",
+        "35% (Medio)",
+        "48% (Saturado)"
+      ]
+    },
+    "soilRoot": {
+      "title": "Saturación Suelo Zona Radicular (7-28 cm, %)",
+      "labelName": "Suelo Radicular",
+      "unit": "%",
+      "native_res": "ECMWF / CDS ERA5-Land + DEM 30 m",
+      "vis_min": 22.0,
+      "vis_max": 48.0,
+      "u16_min": 5.0,
+      "u16_max": 60.0,
+      "palette": [
+        "#8c510a",
+        "#d8b365",
+        "#f6e8c3",
+        "#c7edd5",
+        "#5ab4ac",
+        "#01665e"
+      ],
+      "ticks": [
+        "22% (Seco)",
+        "35% (Medio)",
+        "48% (Saturado)"
+      ]
+    },
+    "dew": {
+      "title": "Punto de Rocío 2m Calibrado (°C)",
+      "labelName": "Punto Rocío",
+      "unit": "°C",
+      "native_res": "ECMWF IFS + DEM 30 m",
+      "vis_min": 5.0,
+      "vis_max": 25.0,
+      "u16_min": -15.0,
+      "u16_max": 35.0,
+      "palette": [
+        "#d73027",
+        "#f46d43",
+        "#fdae61",
+        "#fee08b",
+        "#d9ef8b",
+        "#1a9850"
+      ],
+      "ticks": [
+        "5°",
+        "10°",
+        "15°",
+        "20°",
+        "25°C"
+      ]
+    },
+    "precipMensual": {
+      "title": "Precipitación Acumulada 30 Días CHIRPS (mm)",
+      "labelName": "Precip 30d",
+      "unit": "mm",
+      "native_res": "~5 km (CHIRPS HTTP 30d)",
+      "vis_min": 50.0,
+      "vis_max": 380.0,
+      "u16_min": 0.0,
+      "u16_max": 1500.0,
+      "palette": [
+        "#e0f3f8",
+        "#74add1",
+        "#4575b4",
+        "#313695",
+        "#045a8d",
+        "#023858"
+      ],
+      "ticks": [
+        "50",
+        "130",
+        "210",
+        "300",
+        "380+ mm"
+      ]
+    },
+    "ndvi": {
+      "title": "Vigorosidad Vegetal NDVI / FAPAR (Copernicus)",
+      "labelName": "NDVI Salud",
+      "unit": "NDVI",
+      "native_res": "Copernicus Sentinel-2 / MODIS",
+      "vis_min": 0.15,
+      "vis_max": 0.85,
+      "u16_min": 0.0,
+      "u16_max": 1.0,
+      "palette": [
+        "#ffffe5",
+        "#f7fcb9",
+        "#d9f0a3",
+        "#addd8e",
+        "#78c679",
+        "#31a354",
+        "#006837"
+      ],
+      "ticks": [
+        "0.15 (Bajo)",
+        "0.50 (Medio)",
+        "0.85 (Denso)"
+      ]
+    },
+    "estres": {
+      "title": "Estrés Hídrico Foliar Forestal (ASMU/ASML)",
+      "labelName": "Estrés Foliar",
+      "unit": "idx",
+      "native_res": "Modelo Biofísico INAB 30 m",
+      "vis_min": 0.0,
+      "vis_max": 8.0,
+      "u16_min": 0.0,
+      "u16_max": 8.0,
+      "palette": [
+        "#1a9850",
+        "#91cf60",
+        "#d9ef8b",
+        "#fee08b",
+        "#fc8d59",
+        "#d73027",
+        "#7f0000"
+      ],
+      "ticks": [
+        "0 (Saludable)",
+        "4 (Moderado)",
+        "8 (Severo)"
+      ]
+    },
+    "suscSequia": {
+      "title": "Índice Combinado de Sequía Forestal (CDI)",
+      "labelName": "Sequía CDI",
+      "unit": "CDI",
+      "native_res": "CopernicusLAC CDI + Suelo + Lluvia",
+      "vis_min": 0.1,
+      "vis_max": 0.8,
+      "u16_min": 0.0,
+      "u16_max": 1.0,
+      "palette": [
+        "#006837",
+        "#31a354",
+        "#78c679",
+        "#addd8e",
+        "#d9ef8b",
+        "#fee08b",
+        "#fdae61",
+        "#f46d43",
+        "#d73027",
+        "#a50026"
+      ],
+      "ticks": [
+        "0.1 (Baja)",
+        "0.45 (Media)",
+        "0.8+ (Crítica)"
+      ]
+    },
+    "suscHelada": {
+      "title": "Susceptibilidad Forestal a Heladas (Tmin °C)",
+      "labelName": "Riesgo Helada",
+      "unit": "°C",
+      "native_res": "ECMWF IFS Tmin + DEM 30 m",
+      "vis_min": -2.0,
+      "vis_max": 18.0,
+      "u16_min": -12.0,
+      "u16_max": 32.0,
+      "palette": [
+        "#08306b",
+        "#2171b5",
+        "#6baed6",
+        "#bdd7e7",
+        "#fee08b",
+        "#fdae61",
+        "#a0562e"
+      ],
+      "ticks": [
+        "<0° (Severa)",
+        "4° (Alerta)",
+        "12°",
+        "18°C+"
+      ]
+    },
+    "suscDeslizamiento": {
+      "title": "Susceptibilidad Forestal a Deslizamientos",
+      "labelName": "Deslizamientos",
+      "unit": "idx",
+      "native_res": "Pendiente DEM 30 m + Suelo + Lluvia + NDVI",
+      "vis_min": 0.1,
+      "vis_max": 0.85,
+      "u16_min": 0.0,
+      "u16_max": 1.0,
+      "palette": [
+        "#1a9850",
+        "#91cf60",
+        "#d9ef8b",
+        "#fee08b",
+        "#fc8d59",
+        "#d73027",
+        "#7f0000"
+      ],
+      "ticks": [
+        "0.1 (Bajo)",
+        "0.45 (Medio)",
+        "0.85 (Crítico)"
+      ]
+    },
+    "calidadAire": {
+      "title": "Calidad del Aire Copernicus CAMS (PM2.5 µg/m³)",
+      "labelName": "Calidad Aire",
+      "unit": "µg/m³",
+      "native_res": "Copernicus CAMS + Escala Barométrica DEM 30 m",
+      "vis_min": 5.0,
+      "vis_max": 45.0,
+      "u16_min": 0.0,
+      "u16_max": 150.0,
+      "palette": [
+        "#15803d",
+        "#22c55e",
+        "#84cc16",
+        "#eab308",
+        "#f97316",
+        "#ef4444",
+        "#7f1d1d"
+      ],
+      "ticks": [
+        "5 (Excelente)",
+        "15",
+        "25 (Moderada)",
+        "45+ µg/m³"
+      ]
+    }
+  },
+  "forecast_horizons": {
+    "temp_24h": {
+      "base_key": "temp",
+      "horizon": "+24h"
+    },
+    "precip_24h": {
+      "base_key": "precip",
+      "horizon": "+24h"
+    },
+    "suscHelada_24h": {
+      "base_key": "suscHelada",
+      "horizon": "+24h"
+    },
+    "temp_48h": {
+      "base_key": "temp",
+      "horizon": "+48h"
+    },
+    "precip_48h": {
+      "base_key": "precip",
+      "horizon": "+48h"
+    },
+    "suscHelada_48h": {
+      "base_key": "suscHelada",
+      "horizon": "+48h"
+    },
+    "temp_72h": {
+      "base_key": "temp",
+      "horizon": "+72h"
+    },
+    "precip_72h": {
+      "base_key": "precip",
+      "horizon": "+72h"
+    },
+    "suscHelada_72h": {
+      "base_key": "suscHelada",
+      "horizon": "+72h"
+    }
+  },
+  "validation_summary": {
+    "n": 126,
+    "r2": 0.5071,
+    "rmse": 2.305,
+    "mae": 1.595,
+    "pbias": -0.6,
+    "nse": 0.4777
+  }
+}
