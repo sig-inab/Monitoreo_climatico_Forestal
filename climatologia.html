@@ -1060,6 +1060,72 @@
         }
 
 
+
+        .legend-source {
+            font-size: 9.5px;
+            color: #94a3b8;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+        @media (max-width: 1120px) {
+            .legend-bar-container { min-width: 255px; padding: 7px 14px; }
+            .search-top-bar input { width: 165px !important; }
+        }
+        @media (max-width: 768px) {
+            .search-top-bar {
+                top: 10px !important;
+                left: 10px !important;
+                right: 60px !important;
+                width: auto !important;
+            }
+            .search-top-bar input { width: 100% !important; min-width: 0 !important; flex: 1; }
+            .gee-toggle-btn { top: 10px; right: 10px; width: 40px; height: 40px; }
+            .hamburger-btn { top: 58px; left: 10px; width: 38px; height: 38px; }
+            .stations-btn { top: 58px; left: 56px; width: 38px; height: 38px; }
+            .hurricane-btn { top: 58px; left: 102px; width: 38px; height: 38px; }
+            .tide-btn { top: 58px; left: 148px; width: 38px; height: 38px; }
+            .inab-drawer, .stations-drawer, .hurricane-drawer {
+                top: 104px;
+                left: 10px;
+                width: calc(100vw - 20px);
+                max-width: calc(100vw - 20px);
+                max-height: calc(100vh - 120px);
+                box-sizing: border-box;
+            }
+            .right-gee-sidebar {
+                top: 58px;
+                right: 10px;
+                width: 185px;
+                max-height: 58vh;
+            }
+            .legend-bar-container {
+                top: auto;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                min-width: 0;
+                width: calc(100vw - 24px);
+                max-width: 360px;
+                padding: 6px 12px;
+                border-radius: 16px;
+            }
+            .legend-title { font-size: 10px; text-align: center; }
+            .legend-source { font-size: 8.5px; }
+            .legend-ticks { font-size: 8px; }
+            #forecast-panel {
+                bottom: 0;
+                left: 0;
+                transform: none;
+                width: 100vw;
+                max-width: 100vw;
+                border-radius: 16px 16px 0 0;
+                padding: 10px 12px;
+                box-sizing: border-box;
+                z-index: 1005;
+            }
+            .forecast-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+        }
+
 </style>
 </head>
 <body>
@@ -1215,29 +1281,16 @@
         </div>
     </div>
 
-    <!-- SELECTOR DE DASHBOARDS (SERVICIOS INDEPENDIENTES PARA ARCGIS ENTERPRISE) -->
-    <nav class="dashboard-nav-pill" aria-label="Selector de tableros climáticos">
-        <a href="index.html" class="dash-nav-link" title="Monitoreo Operativo Diario y Pronóstico 0-72h">
-            <i class="fa-solid fa-bolt"></i> Monitoreo Diario
-        </a>
-        <a href="climatologia.html" class="dash-nav-link active" title="Climatología Forestal OMM, Balance Hídrico FAO-56, SPEI y Normales">
-            <i class="fa-solid fa-chart-column"></i> Climatología Forestal
-        </a>
-    </nav>
-
-    <!-- BARRA DE LEYENDA FLOTANTE (SUPERIOR CENTRO) -->
+    <!-- BARRA DE LEYENDA FLOTANTE (LIMPIA: NOMBRE + DIMENSIONAL + FUENTE + CLASES) -->
     <div class="legend-bar-container" id="legendContainer">
-        <div class="legend-title" id="legendTitle">Balance Hídrico Climático BHC = P − ET₀ FAO-56 (mm/mes)</div>
+        <div class="legend-title" id="legendTitle">Precipitación Acumulada 30d (mm)</div>
+        <div class="legend-source" id="legendSource">Fuente: CHIRPS</div>
         <div class="legend-gradient-bar" id="legendGradient"></div>
         <div class="legend-ticks" id="legendTicks"></div>
-        <div class="legend-meta-row" id="legendMetaRow">
-            <span id="legendCutoffLabel"><i class="fa-solid fa-book-atlas"></i> Estándar OMM-1203 (Normal 1991–2020 · Ref. 1961–1990)</span>
-            <span class="legend-meta-badge" id="legendResBadge">Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m</span>
-        </div>
         <div class="layer-opacity-box">
             <span><i class="fa-solid fa-circle-half-stroke"></i> Opacidad:</span>
-            <input type="range" id="layerOpacitySlider" min="10" max="100" value="88" oninput="setLayerOpacity(this.value)">
-            <span id="opacityValLabel">88%</span>
+            <input type="range" id="layerOpacitySlider" min="10" max="100" value="82" oninput="setLayerOpacity(this.value)">
+            <span id="opacityValLabel">82%</span>
         </div>
     </div>
 
@@ -1246,48 +1299,35 @@
         <i class="fa-solid fa-layer-group"></i>
     </div>
 
-    <!-- BARRA LATERAL DERECHA DE CLIMATOLOGÍA FORESTAL Y SEQUÍA OMM -->
-    <div class="right-gee-sidebar" id="geeSidebar" style="width:205px;">
-        <div style="font-size:9.5px; color:#38bdf8; font-weight:800; text-transform:uppercase; padding:2px 6px; letter-spacing:0.4px;">Balance FAO-56</div>
-        <button class="gee-btn active" data-gee="bhc" onclick="activateGeeLayer('bhc')"><i class="fa-solid fa-scale-balanced"></i> Balance BHC (P−ET₀)</button>
-        <button class="gee-btn" data-gee="et0" onclick="activateGeeLayer('et0')"><i class="fa-solid fa-sun-plant-wilt"></i> ET₀ FAO-56 (mm)</button>
-
-        <div style="font-size:9.5px; color:#f472b6; font-weight:800; text-transform:uppercase; padding:4px 6px 2px 6px; letter-spacing:0.4px; border-top:1px solid rgba(255,255,255,0.08);">Sequía OMM / c3s-atlas</div>
-        <button class="gee-btn" data-gee="spei3" onclick="activateGeeLayer('spei3')"><i class="fa-solid fa-gauge-high"></i> SPEI-3 (Corto Plazo)</button>
-        <button class="gee-btn" data-gee="spei6" onclick="activateGeeLayer('spei6')"><i class="fa-solid fa-tree"></i> SPEI-6 (Forestal)</button>
-        <button class="gee-btn" data-gee="spei12" onclick="activateGeeLayer('spei12')"><i class="fa-solid fa-water-ladder"></i> SPEI-12 (Anual)</button>
-        <button class="gee-btn" data-gee="spi3" onclick="activateGeeLayer('spi3')"><i class="fa-solid fa-cloud-rain"></i> SPI-3 (Gamma 3m)</button>
-        <button class="gee-btn" data-gee="spi12" onclick="activateGeeLayer('spi12')"><i class="fa-solid fa-calendar-check"></i> SPI-12 (Gamma 12m)</button>
-        <button class="gee-btn" data-gee="cdd" onclick="activateGeeLayer('cdd')"><i class="fa-solid fa-fire-flame-curved"></i> Racha Seca CDD (&lt;1mm)</button>
-
-        <div style="font-size:9.5px; color:#4ade80; font-weight:800; text-transform:uppercase; padding:4px 6px 2px 6px; letter-spacing:0.4px; border-top:1px solid rgba(255,255,255,0.08);">Normales 1991–2020</div>
-        <button class="gee-btn" data-gee="normalPrecip" onclick="activateGeeLayer('normalPrecip')"><i class="fa-solid fa-chart-area"></i> Normal Lluvia (mm)</button>
-        <button class="gee-btn" data-gee="anomaliaPrecip" onclick="activateGeeLayer('anomaliaPrecip')"><i class="fa-solid fa-percent"></i> Anomalía Lluvia (%)</button>
-
-        <div style="font-size:9.5px; color:#94a3b8; font-weight:800; text-transform:uppercase; padding:4px 6px 2px 6px; letter-spacing:0.4px; border-top:1px solid rgba(255,255,255,0.08);">Ref. Comparativa</div>
-        <button class="gee-btn" data-gee="gaussen" onclick="activateGeeLayer('gaussen')"><i class="fa-solid fa-temperature-Empty"></i> Gaussen (P−2T)</button>
+    <!-- BARRA LATERAL DERECHA: CLIMATOLOGÍA FORESTAL -->
+    <div class="right-gee-sidebar" id="geeSidebar" style="width:195px;">
+        <button class="gee-btn active" data-gee="precipMensual" onclick="activateGeeLayer('precipMensual')"><i class="fa-solid fa-calendar-days"></i> Precipitación 30d (mm)</button>
+        <button class="gee-btn" data-gee="bhc" onclick="activateGeeLayer('bhc')"><i class="fa-solid fa-scale-balanced"></i> Balance Hídrico (mm)</button>
+        <button class="gee-btn" data-gee="spei3" onclick="activateGeeLayer('spei3')"><i class="fa-solid fa-gauge-high"></i> SPEI-3 (OMM)</button>
+        <button class="gee-btn" data-gee="spei6" onclick="activateGeeLayer('spei6')"><i class="fa-solid fa-tree"></i> SPEI-6 (OMM)</button>
+        <button class="gee-btn" data-gee="spei12" onclick="activateGeeLayer('spei12')"><i class="fa-solid fa-water-ladder"></i> SPEI-12 (OMM)</button>
+        <button class="gee-btn" data-gee="spi3" onclick="activateGeeLayer('spi3')"><i class="fa-solid fa-cloud-rain"></i> SPI-3 (OMM)</button>
+        <button class="gee-btn" data-gee="spi12" onclick="activateGeeLayer('spi12')"><i class="fa-solid fa-calendar-check"></i> SPI-12 (OMM)</button>
+        <button class="gee-btn" data-gee="cdd" onclick="activateGeeLayer('cdd')"><i class="fa-solid fa-fire-flame-curved"></i> Días Secos CDD (días)</button>
         <button class="gee-btn" data-gee="martonne" onclick="activateGeeLayer('martonne')"><i class="fa-solid fa-compass-drafting"></i> Aridez Martonne</button>
-
-        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" style="margin-top:4px;" title="Descargar capa activa PNG / GeoTIFF nativo 5km y 30m en ownCloud">
-            <i class="fa-solid fa-download"></i> Descargar Ráster
-        </button>
+        <button class="gee-btn" data-gee="gaussen" onclick="activateGeeLayer('gaussen')"><i class="fa-solid fa-fire"></i> Balance Gaussen (mm)</button>
+        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar capa GeoTIFF (.tif)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
     </div>
 
-    <!-- PANEL INFERIOR DE FICHA HIDROCLIMÁTICA PUNTUAL OMM / FAO-56 -->
+    <!-- PANEL INFERIOR DE RESUMEN HIDROCLIMÁTICO PUNTUAL -->
     <div id="forecast-panel">
         <div class="forecast-header">
             <div class="forecast-title">
-                <i class="fa-solid fa-chart-pie"></i> Ficha Hidroclimática Puntual (OMM-1203 · FAO-56)
+                <i class="fa-solid fa-chart-pie"></i> Perfil Hidroclimático Puntual
                 <span class="forecast-coords" id="forecast-coords"></span>
             </div>
             <div class="forecast-tabs">
-                <span style="font-size:10px; color:#4ade80; font-weight:700;">Cálculo nativo ~5 km · Despliegue 30 m</span>
                 <span class="close-btn" onclick="closeForecast()">✕</span>
             </div>
         </div>
 
         <div class="forecast-grid-horizontal" id="forecast-grid">
-            <div style="color:#aaa; padding:10px; font-size:12px;">Haz clic sobre cualquier parcela o punto del mapa para consultar su perfil completo BHC, ET₀, SPEI y Normales OMM...</div>
+            <div style="color:#aaa; padding:10px; font-size:12px;">Haz clic en cualquier punto del mapa para consultar sus indicadores...</div>
         </div>
     </div>
 
@@ -1304,27 +1344,26 @@
     <script>
         const BASE_INAB = 'https://sig.inab.gob.gt/server/rest/services/Hosted';
 
-        // 1. CATÁLOGO CIENTÍFICO DE CLIMATOLOGÍA FORESTAL (OMM-1203 / OMM-1090 / FAO-56 / c3s-atlas)
+        // 1. CATÁLOGO DE CAPAS — CLIMATOLOGÍA FORESTAL (ETIQUETAS Y LEYENDAS LIMPIAS)
         const BBOX_GT = [-92.30, 13.70, -88.15, 17.85];
         const DAILY_BOUNDS = [[13.70, -92.30], [17.85, -88.15]];
+        const RELEASE_TIF_BASE = 'https://github.com/sig-inab/Monitoreo_climatico_Forestal/releases/download/latest-climatologia';
         const FORECAST_CAPABLE_KEYS = new Set();
         let rasterCacheBust = String(Math.floor(Date.now() / 600000));
         let climManifest = null;
         const u16MatrixCache = {};
 
         const LEGENDS = {
-            bhc: { title: 'Balance Hídrico Climático BHC = P − ET₀ FAO-56 (mm/mes)', min: -140, max: 260, u16_min: -300.0, u16_max: 900.0, palette: ["#7f0000", "#d73027", "#f46d43", "#fee08b", "#e0f3f8", "#74add1", "#2b8cbe", "#084081"], gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #e0f3f8, #74add1, #2b8cbe, #084081)', ticks: ["-140 (Déficit)", "0 (Equilibrio)", "+120", "+260 mm"], labelName: 'Balance BHC' },
-            et0: { title: 'Evapotranspiración de Referencia ET₀ FAO-56 Penman-Monteith (mm/mes)', min: 65, max: 185, u16_min: 20.0, u16_max: 300.0, palette: ["#fff7ec", "#fee8c8", "#fdd49e", "#fdbb84", "#fc8d59", "#ef6548", "#d7301f", "#7f0000"], gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #7f0000)', ticks: ["65", "95", "125", "155", "185+ mm"], labelName: 'ET₀ FAO-56' },
-            spei3: { title: 'Sequía Hidroclimática Corto Plazo SPEI-3 (Log-Logístico 1991–2020)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"], gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPEI-3' },
-            spei6: { title: 'Sequía Forestal Estacional SPEI-6 (Log-Logístico 1991–2020)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"], gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPEI-6' },
-            spei12: { title: 'Sequía Estructural Anual SPEI-12 (Log-Logístico 1991–2020)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"], gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPEI-12' },
-            spi3: { title: 'Índice Estandarizado de Precipitación SPI-3 (OMM-1090 Gamma)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #bf812d, #dfc27d, #f6e8c3, #f5f5f5, #c7eae5, #80cdc1, #35978f, #01665e)', ticks: ["-2.5 (Seco)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPI-3' },
-            spi12: { title: 'Índice Estandarizado de Precipitación SPI-12 (Anual OMM-1090)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, palette: ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #bf812d, #dfc27d, #f6e8c3, #f5f5f5, #c7eae5, #80cdc1, #35978f, #01665e)', ticks: ["-2.5 (Seco)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"], labelName: 'SPI-12' },
-            cdd: { title: 'Días Secos Consecutivos CDD (< 1.0 mm en últimos 90d, c3s-atlas)', min: 0, max: 45, u16_min: 0.0, u16_max: 95.0, palette: ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#67001f"], gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #67001f)', ticks: ["0 d", "10 d", "20 d (Canícula)", "35 d", "45+ días"], labelName: 'Racha Seca CDD' },
-            normalPrecip: { title: 'Normal Climatológica Estándar OMM 1991–2020 del Mes (mm)', min: 20, max: 420, u16_min: 0.0, u16_max: 1200.0, palette: ["#f7fbff", "#c6dbef", "#6baed6", "#2171b5", "#08519c", "#08306b"], gradient: 'linear-gradient(to right, #f7fbff, #c6dbef, #6baed6, #2171b5, #08519c, #08306b)', ticks: ["20", "100", "200", "310", "420+ mm"], labelName: 'Normal 1991-2020' },
-            anomaliaPrecip: { title: 'Anomalía Porcentual de Precipitación vs. Normal 1991–2020 (%)', min: 25, max: 175, u16_min: 0.0, u16_max: 400.0, palette: ["#8c510a", "#d8b365", "#f6e8c3", "#f5f5f5", "#c7eae5", "#5ab4ac", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #f5f5f5, #c7eae5, #5ab4ac, #01665e)', ticks: ["25% (Déficit)", "75%", "100% (Normal)", "135%", "175%+"], labelName: 'Anomalía Lluvia' },
-            gaussen: { title: 'Balance Ombrotérmico de Gaussen P − 2T (Referencia Comparativa)', min: -40, max: 260, u16_min: -150.0, u16_max: 900.0, palette: ["#7f0000", "#d73027", "#f46d43", "#fee08b", "#a7f3d0", "#38bdf8", "#0284c7", "#1e3a8a"], gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #a7f3d0, #38bdf8, #0284c7, #1e3a8a)', ticks: ["-40 (Seco P<2T)", "0 (Umbral)", "+120", "+260"], labelName: 'Gaussen (Comp.)' },
-            martonne: { title: 'Índice de Aridez Mensual de De Martonne (Referencia Comparativa)', min: 10, max: 130, u16_min: 0.0, u16_max: 350.0, palette: ["#d7191c", "#fdae61", "#ffffbf", "#a6d96a", "#38bdf8", "#1d4ed8", "#1e3a8a"], gradient: 'linear-gradient(to right, #d7191c, #fdae61, #ffffbf, #a6d96a, #38bdf8, #1d4ed8, #1e3a8a)', ticks: ["<15 (Árido)", "30 (Semiárido)", "60 (Húmedo)", "120+ (Perhúmedo)"], labelName: 'De Martonne' }
+            precipMensual: { title: 'Precipitación Acumulada 30d (mm)', source: 'CHIRPS / ERA5-Land', min: 30, max: 380, u16_min: 0.0, u16_max: 1500.0, gradient: 'linear-gradient(to right, #e0f3f8, #74add1, #4575b4, #313695, #045a8d, #023858)', ticks: ["30", "110", "200", "290", "380+ mm"], labelName: 'Precipitación 30d' },
+            bhc: { title: 'Balance Hídrico Climático (mm)', source: 'CHIRPS / ERA5-Land (FAO-56)', min: -140, max: 260, u16_min: -300.0, u16_max: 900.0, gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #e0f3f8, #74add1, #2b8cbe, #084081)', ticks: ["-140 Déficit", "0 Equilibrio", "+120", "+260 Superávit"], labelName: 'Balance Hídrico' },
+            spei3: { title: 'SPEI-3 (Índice z)', source: 'ERA5-Land / CHIRPS (OMM)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 Extrema", "-1.0 Moderada", "0 Normal", "+1.0", "+2.5 Húmedo"], labelName: 'SPEI-3' },
+            spei6: { title: 'SPEI-6 (Índice z)', source: 'ERA5-Land / CHIRPS (OMM)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 Extrema", "-1.0 Moderada", "0 Normal", "+1.0", "+2.5 Húmedo"], labelName: 'SPEI-6' },
+            spei12: { title: 'SPEI-12 (Índice z)', source: 'ERA5-Land / CHIRPS (OMM)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, gradient: 'linear-gradient(to right, #67001f, #b2182b, #d6604d, #f4a582, #f7f7f7, #92c5de, #4393c3, #2166ac, #053061)', ticks: ["-2.5 Extrema", "-1.0 Moderada", "0 Normal", "+1.0", "+2.5 Húmedo"], labelName: 'SPEI-12' },
+            spi3: { title: 'SPI-3 (Índice z)', source: 'CHIRPS / ERA5-Land (OMM)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, gradient: 'linear-gradient(to right, #8c510a, #bf812d, #dfc27d, #f6e8c3, #f5f5f5, #c7eae5, #80cdc1, #35978f, #01665e)', ticks: ["-2.5 Seco", "-1.0", "0 Normal", "+1.0", "+2.5 Húmedo"], labelName: 'SPI-3' },
+            spi12: { title: 'SPI-12 (Índice z)', source: 'CHIRPS / ERA5-Land (OMM)', min: -2.5, max: 2.5, u16_min: -3.5, u16_max: 3.5, gradient: 'linear-gradient(to right, #8c510a, #bf812d, #dfc27d, #f6e8c3, #f5f5f5, #c7eae5, #80cdc1, #35978f, #01665e)', ticks: ["-2.5 Seco", "-1.0", "0 Normal", "+1.0", "+2.5 Húmedo"], labelName: 'SPI-12' },
+            cdd: { title: 'Días Secos Consecutivos CDD (días)', source: 'CHIRPS (< 1 mm)', min: 0, max: 45, u16_min: 0.0, u16_max: 95.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #67001f)', ticks: ["0 d", "10 d", "20 d Canícula", "35 d", "45+ d"], labelName: 'CDD' },
+            martonne: { title: 'Índice de Aridez de De Martonne', source: 'CHIRPS / ERA5-Land', min: 10, max: 130, u16_min: 0.0, u16_max: 350.0, gradient: 'linear-gradient(to right, #d7191c, #fdae61, #ffffbf, #a6d96a, #38bdf8, #1d4ed8, #1e3a8a)', ticks: ["<15 Árido", "30 Semiárido", "60 Húmedo", "120+ Perhúmedo"], labelName: 'De Martonne' },
+            gaussen: { title: 'Balance Ombrotérmico de Gaussen (mm)', source: 'CHIRPS / ERA5-Land', min: -40, max: 260, u16_min: -150.0, u16_max: 900.0, gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #a7f3d0, #38bdf8, #0284c7, #1e3a8a)', ticks: ["-40 Seco", "0 Equilibrio", "+120", "+260 Húmedo"], labelName: 'Gaussen' }
         };
 
         // 2. INICIALIZAR MAPA Y UBICAR CONTROLES ZOOM A LA DERECHA ABAJO (SIN SOLAPAR)
@@ -1343,6 +1382,11 @@
 
         // Reubicar controles de Zoom en la esquina inferior derecha
         L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // Pane dedicado para rásters climáticos DEBAJO de las capas vectoriales INAB (overlayPane = 400)
+        map.createPane('climateRasterPane');
+        map.getPane('climateRasterPane').style.zIndex = 250;
+        map.getPane('climateRasterPane').style.pointerEvents = 'none';
 
         // Ajustar escala dinámica de la simbología según el nivel de zoom
         function updateMapZoomClass() {
@@ -1580,9 +1624,9 @@
         initWindAnimation();
 
         // ESTADO GLOBAL HOISTEADO
-        let currentLayerOpacity = 0.88;
+        let currentLayerOpacity = 0.82;
         let currentGeeLayer = null;
-        let activeGeeKey = 'bhc';
+        let activeGeeKey = 'precipMensual';
         let activeHorizon = 'obs'; // 'obs' | '24h' | '48h' | '72h'
         let activeForecastMode = 'ifs72h'; // 'ifs72h' | 'om7d'
 
@@ -1704,31 +1748,15 @@
             }
         }
 
-        // ── DESCARGA DIRECTA DE RÁSTER CLIMATOLÓGICO (NATIVO 5km + DESPLIEGUE 30m) ──
         function downloadActiveRaster() {
-            const leg = LEGENDS[activeGeeKey] || { title: activeGeeKey };
-            const pngUrl = `layers/climatologia/${activeGeeKey}.png?v=${encodeURIComponent(rasterCacheBust)}`;
-            const choice = confirm(
-                `¿Deseas descargar la capa climatológica [${leg.title}]?\n\n` +
-                `Aceptar = Descargar Ráster PNG (Despliegue 30 m)\n` +
-                `Cancelar = Ver ubicación de los GeoTIFFs (~5 km nativo y 30 m) en ownCloud`
-            );
-            if (choice) {
-                const a = document.createElement('a');
-                a.href = pngUrl;
-                a.download = `INAB_Climatologia_${activeGeeKey}.png`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-            } else {
-                alert(
-                    `Los GeoTIFFs institucionales (EPSG:4326) se almacenan en ownCloud bajo:\n\n` +
-                    `• Cálculo estadístico nativo (~5 km):\n` +
-                    `  Spaces > SIG > CLIMA > GITHUB > 02_CLIMATOLOGIA/01_NATIVO_5KM/\n\n` +
-                    `• Despliegue cartográfico suavizado (30 m):\n` +
-                    `  Spaces > SIG > CLIMA > GITHUB > 02_CLIMATOLOGIA/02_DESPLIEGUE_30M/`
-                );
-            }
+            const tifUrl = `${RELEASE_TIF_BASE}/${activeGeeKey}_30m.tif`;
+            const a = document.createElement('a');
+            a.href = tifUrl;
+            a.download = `INAB_Climatologia_${activeGeeKey}_30m.tif`;
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
         }
 
         function latToMercY(latDeg) {
@@ -1798,6 +1826,7 @@
 
         function formatLayerFlagValue(key, v) {
             if (v === null || isNaN(v)) return null;
+            if (key === 'precipMensual') return `${Math.round(v)} mm`;
             if (key === 'bhc') return `${v >= 0 ? '+' : ''}${Math.round(v)} mm (${v < 0 ? 'Déficit' : 'Superávit'})`;
             if (key === 'et0') return `${v.toFixed(1)} mm/mes`;
             if (key.startsWith('spei') || key.startsWith('spi')) {
@@ -1817,7 +1846,7 @@
         async function initClimManifest() {
             try {
                 const r = await fetch(`layers/climatologia/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!r.ok) throw new Error('Manifest climatológico no disponible aún');
+                if (!r.ok) return;
                 climManifest = await r.json();
                 if (climManifest.updated_at_utc) {
                     rasterCacheBust = climManifest.updated_at_utc;
@@ -1830,24 +1859,8 @@
                         }
                     });
                 }
-                const cutoffEl = document.getElementById('legendCutoffLabel');
-                if (cutoffEl) {
-                    const per = climManifest.target_period || '—';
-                    const shift = climManifest.normals_comparison ? climManifest.normals_comparison.national_precip_shift_9120_vs_6190_pct : null;
-                    const shiftTxt = shift !== null ? ` · Cambio 91-20 vs 61-90: <b>${shift >= 0 ? '+' : ''}${shift}%</b>` : '';
-                    cutoffEl.innerHTML = `<i class="fa-solid fa-calendar-check"></i> Corte mensual: <b>${per}</b> · Normal OMM: <b>1991–2020</b>${shiftTxt}`;
-                }
-                const resBadge = document.getElementById('legendResBadge');
-                if (resBadge && climManifest.provenance) {
-                    resBadge.textContent = climManifest.provenance;
-                }
                 activateGeeLayer(activeGeeKey);
-            } catch (e) {
-                const cutoffEl = document.getElementById('legendCutoffLabel');
-                if (cutoffEl) {
-                    cutoffEl.innerHTML = `<i class="fa-solid fa-clock"></i> Inicializando cubo climatológico OMM (~5 km → 30 m)...`;
-                }
-            }
+            } catch (e) {}
         }
 
         function activateGeeLayer(key) {
@@ -1866,7 +1879,7 @@
                 opacity: currentLayerOpacity,
                 interactive: false,
                 crossOrigin: 'anonymous',
-                zIndex: 320,
+                pane: 'climateRasterPane',
                 className: 'gee-tile-layer'
             }).addTo(map);
 
@@ -1878,8 +1891,10 @@
         }
 
         function updateLegend(key) {
-            const leg = LEGENDS[key] || { title: key, gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
+            const leg = LEGENDS[key] || { title: key, source: 'SIG-INAB', gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
             document.getElementById('legendTitle').textContent = leg.title;
+            const srcEl = document.getElementById('legendSource');
+            if (srcEl) srcEl.textContent = `Fuente: ${leg.source || 'SIG-INAB'}`;
             document.getElementById('legendGradient').style.background = leg.gradient;
             document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
         }
@@ -1960,7 +1975,7 @@
             const grid = document.getElementById('forecast-grid');
             grid.innerHTML = '<div style="color:#aaa; padding:10px; font-size:12px;"><i class="fa-solid fa-spinner fa-spin"></i> Extrayendo perfil hidroclimático puntual OMM / FAO-56...</div>';
 
-            const keys = ['bhc', 'et0', 'spei3', 'spei6', 'spei12', 'spi12', 'cdd', 'normalPrecip', 'anomaliaPrecip'];
+            const keys = ['precipMensual', 'bhc', 'spei3', 'spei6', 'spei12', 'spi3', 'spi12', 'cdd'];
             const vals = await Promise.all(keys.map(k => sampleU16Numeric(lat, lon, k)));
             const m = {};
             keys.forEach((k, i) => { m[k] = vals[i]; });
@@ -1980,12 +1995,14 @@
 
             const zColor = z => (z <= -1.5 ? '#ef4444' : (z <= -1.0 ? '#f97316' : (z >= 1.0 ? '#38bdf8' : '#4ade80')));
             let html = '';
-            if (m.bhc !== null) html += card('Balance BHC (P−ET₀)', `${m.bhc >= 0 ? '+' : ''}${Math.round(m.bhc)} mm`, m.bhc < 0 ? 'Déficit hídrico mensual' : 'Superávit hídrico', m.bhc < 0 ? '#f97316' : '#38bdf8');
+            if (m.precipMensual !== null) html += card('Precipitación 30d', `${Math.round(m.precipMensual)} mm`, 'Acumulado mensual', '#38bdf8');
+            if (m.bhc !== null) html += card('Balance Hídrico', `${m.bhc >= 0 ? '+' : ''}${Math.round(m.bhc)} mm`, m.bhc < 0 ? 'Déficit hídrico mensual' : 'Superávit hídrico', m.bhc < 0 ? '#f97316' : '#38bdf8');
             if (m.et0 !== null) html += card('ET₀ FAO-56', `${m.et0.toFixed(1)} mm`, 'Demanda atmosférica', '#fb923c');
             if (m.spei3 !== null) html += card('SPEI-3 (3 meses)', `${m.spei3 >= 0 ? '+' : ''}${m.spei3.toFixed(2)}`, classifyDroughtZ(m.spei3), zColor(m.spei3));
             if (m.spei6 !== null) html += card('SPEI-6 (Forestal)', `${m.spei6 >= 0 ? '+' : ''}${m.spei6.toFixed(2)}`, classifyDroughtZ(m.spei6), zColor(m.spei6));
             if (m.spei12 !== null) html += card('SPEI-12 (Anual)', `${m.spei12 >= 0 ? '+' : ''}${m.spei12.toFixed(2)}`, classifyDroughtZ(m.spei12), zColor(m.spei12));
-            if (m.spi12 !== null) html += card('SPI-12 (Gamma)', `${m.spi12 >= 0 ? '+' : ''}${m.spi12.toFixed(2)}`, classifyDroughtZ(m.spi12), zColor(m.spi12));
+            if (m.spi3 !== null) html += card('SPI-3 (3 meses)', `${m.spi3 >= 0 ? '+' : ''}${m.spi3.toFixed(2)}`, classifyDroughtZ(m.spi3), zColor(m.spi3));
+            if (m.spi12 !== null) html += card('SPI-12 (Anual)', `${m.spi12 >= 0 ? '+' : ''}${m.spi12.toFixed(2)}`, classifyDroughtZ(m.spi12), zColor(m.spi12));
             if (m.cdd !== null) html += card('Racha Seca CDD', `${Math.round(m.cdd)} días`, 'Máx. < 1.0 mm (90d)', m.cdd >= 20 ? '#ef4444' : '#eab308');
             if (m.normalPrecip !== null && m.anomaliaPrecip !== null) {
                 html += card('Normal 1991–2020', `${Math.round(m.normalPrecip)} mm`, `Anomalía actual: ${Math.round(m.anomaliaPrecip)}%`, '#60a5fa');
@@ -3042,8 +3059,13 @@
         window.setLayerOpacity = setLayerOpacity;
         window.closeForecast = closeForecast;
 
-        activateGeeLayer('bhc');
+        activateGeeLayer('precipMensual');
         initClimManifest();
+
+        if (window.innerWidth <= 768) {
+            const sb = document.getElementById('geeSidebar');
+            if (sb) sb.classList.add('collapsed');
+        }
 
         // Iniciar carga de ANACAFE al cargar la página
         setTimeout(() => {

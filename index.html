@@ -1060,6 +1060,72 @@
         }
 
 
+
+        .legend-source {
+            font-size: 9.5px;
+            color: #94a3b8;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+        @media (max-width: 1120px) {
+            .legend-bar-container { min-width: 255px; padding: 7px 14px; }
+            .search-top-bar input { width: 165px !important; }
+        }
+        @media (max-width: 768px) {
+            .search-top-bar {
+                top: 10px !important;
+                left: 10px !important;
+                right: 60px !important;
+                width: auto !important;
+            }
+            .search-top-bar input { width: 100% !important; min-width: 0 !important; flex: 1; }
+            .gee-toggle-btn { top: 10px; right: 10px; width: 40px; height: 40px; }
+            .hamburger-btn { top: 58px; left: 10px; width: 38px; height: 38px; }
+            .stations-btn { top: 58px; left: 56px; width: 38px; height: 38px; }
+            .hurricane-btn { top: 58px; left: 102px; width: 38px; height: 38px; }
+            .tide-btn { top: 58px; left: 148px; width: 38px; height: 38px; }
+            .inab-drawer, .stations-drawer, .hurricane-drawer {
+                top: 104px;
+                left: 10px;
+                width: calc(100vw - 20px);
+                max-width: calc(100vw - 20px);
+                max-height: calc(100vh - 120px);
+                box-sizing: border-box;
+            }
+            .right-gee-sidebar {
+                top: 58px;
+                right: 10px;
+                width: 185px;
+                max-height: 58vh;
+            }
+            .legend-bar-container {
+                top: auto;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                min-width: 0;
+                width: calc(100vw - 24px);
+                max-width: 360px;
+                padding: 6px 12px;
+                border-radius: 16px;
+            }
+            .legend-title { font-size: 10px; text-align: center; }
+            .legend-source { font-size: 8.5px; }
+            .legend-ticks { font-size: 8px; }
+            #forecast-panel {
+                bottom: 0;
+                left: 0;
+                transform: none;
+                width: 100vw;
+                max-width: 100vw;
+                border-radius: 16px 16px 0 0;
+                padding: 10px 12px;
+                box-sizing: border-box;
+                z-index: 1005;
+            }
+            .forecast-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+        }
+
 </style>
 </head>
 <body>
@@ -1215,85 +1281,64 @@
         </div>
     </div>
 
-    <!-- SELECTOR DE DASHBOARDS (SERVICIOS INDEPENDIENTES PARA ARCGIS ENTERPRISE) -->
-    <nav class="dashboard-nav-pill" aria-label="Selector de tableros climáticos">
-        <a href="index.html" class="dash-nav-link active" title="Monitoreo Operativo Diario y Pronóstico 0-72h">
-            <i class="fa-solid fa-bolt"></i> Monitoreo Diario
-        </a>
-        <a href="climatologia.html" class="dash-nav-link" title="Climatología Forestal OMM, Balance Hídrico FAO-56, SPEI y Normales">
-            <i class="fa-solid fa-chart-column"></i> Climatología Forestal
-        </a>
-    </nav>
-
-    <!-- BARRA DE LEYENDA FLOTANTE (SUPERIOR CENTRO) -->
+    <!-- BARRA DE LEYENDA FLOTANTE (LIMPIA: NOMBRE + DIMENSIONAL + FUENTE + CLASES) -->
     <div class="legend-bar-container" id="legendContainer">
-        <div class="legend-title" id="legendTitle">Precipitación Diaria Observada CHIRPS (mm)</div>
+        <div class="legend-title" id="legendTitle">Precipitación (mm)</div>
+        <div class="legend-source" id="legendSource">Fuente: CHIRPS / ECMWF IFS</div>
         <div class="legend-gradient-bar" id="legendGradient"></div>
         <div class="legend-ticks" id="legendTicks"></div>
         <div class="horizon-pills" id="horizonBar">
-            <button class="hz-pill active" data-hz="obs" onclick="setForecastHorizon('obs')">Hoy / Obs.</button>
-            <button class="hz-pill" data-hz="24h" onclick="setForecastHorizon('24h')">+24h (IFS)</button>
-            <button class="hz-pill" data-hz="48h" onclick="setForecastHorizon('48h')">+48h (IFS)</button>
-            <button class="hz-pill" data-hz="72h" onclick="setForecastHorizon('72h')">+72h (IFS)</button>
-        </div>
-        <div class="legend-meta-row" id="legendMetaRow">
-            <span id="legendCutoffLabel"><i class="fa-solid fa-satellite"></i> Sincronizando metadatos operativos...</span>
-            <span class="legend-meta-badge" id="legendResBadge">Despliegue: 30 m</span>
-            <span class="legend-meta-badge" id="legendValBadge" style="display:none;"></span>
+            <button class="hz-pill active" data-hz="obs" onclick="setForecastHorizon('obs')">Hoy</button>
+            <button class="hz-pill" data-hz="24h" onclick="setForecastHorizon('24h')">+24h</button>
+            <button class="hz-pill" data-hz="48h" onclick="setForecastHorizon('48h')">+48h</button>
+            <button class="hz-pill" data-hz="72h" onclick="setForecastHorizon('72h')">+72h</button>
         </div>
         <div class="layer-opacity-box">
             <span><i class="fa-solid fa-circle-half-stroke"></i> Opacidad:</span>
-            <input type="range" id="layerOpacitySlider" min="10" max="100" value="88" oninput="setLayerOpacity(this.value)">
-            <span id="opacityValLabel">88%</span>
+            <input type="range" id="layerOpacitySlider" min="10" max="100" value="82" oninput="setLayerOpacity(this.value)">
+            <span id="opacityValLabel">82%</span>
         </div>
     </div>
 
     <!-- BOTÓN OCULTAR/MOSTRAR PANEL CLIMÁTICO -->
-    <div class="gee-toggle-btn" onclick="toggleGeeSidebar()" title="Mostrar/Ocultar Capas de Monitoreo Diario">
-        <i class="fa-solid fa-cloud-sun"></i>
+    <div class="gee-toggle-btn" onclick="toggleGeeSidebar()" title="Mostrar/Ocultar Capas Climáticas">
+        <i class="fa-solid fa-layer-group"></i>
     </div>
 
-    <!-- BARRA LATERAL DERECHA DE VARIABLES DE MONITOREO DIARIO (30 m) -->
+    <!-- BARRA LATERAL DERECHA: MONITOREO DIARIO -->
     <div class="right-gee-sidebar" id="geeSidebar">
-        <button class="gee-btn anim-btn active" id="btnAnimWind" onclick="toggleWindAnimation()">
-            <i class="fa-solid fa-wind"></i> Viento Animado
-        </button>
+        <button class="gee-btn anim-btn active" id="btnAnimWind" onclick="toggleWindAnimation()"><i class="fa-solid fa-wind"></i> Viento Animado</button>
         <button class="gee-btn active" data-gee="precip" onclick="activateGeeLayer('precip')"><i class="fa-solid fa-cloud-rain"></i> Precipitación (mm)</button>
-        <button class="gee-btn" data-gee="temp" onclick="activateGeeLayer('temp')"><i class="fa-solid fa-temperature-high"></i> Temp 2m (°C)</button>
-        <button class="gee-btn" data-gee="wind" onclick="activateGeeLayer('wind')"><i class="fa-solid fa-wind"></i> Viento 10m (kt)</button>
-        <button class="gee-btn" data-gee="soil" onclick="activateGeeLayer('soil')"><i class="fa-solid fa-mound"></i> Suelo (0-7 cm)</button>
-        <button class="gee-btn" data-gee="soilRoot" onclick="activateGeeLayer('soilRoot')"><i class="fa-solid fa-plant-wilt"></i> Suelo Radicular (7-28)</button>
-        <button class="gee-btn" data-gee="dew" onclick="activateGeeLayer('dew')"><i class="fa-solid fa-droplet"></i> Punto Rocío (°C)</button>
-        <button class="gee-btn" data-gee="precipMensual" onclick="activateGeeLayer('precipMensual')"><i class="fa-solid fa-calendar-days"></i> Precip Acum. 30d</button>
-        <button class="gee-btn" data-gee="ndvi" onclick="activateGeeLayer('ndvi')"><i class="fa-solid fa-leaf"></i> Vigorosidad NDVI</button>
-        <button class="gee-btn" data-gee="estres" onclick="activateGeeLayer('estres')"><i class="fa-solid fa-temperature-arrow-up"></i> Estrés Foliar</button>
-        <button class="gee-btn" data-gee="suscSequia" onclick="activateGeeLayer('suscSequia')"><i class="fa-solid fa-triangle-exclamation"></i> Sequía Forestal (CDI)</button>
-        <button class="gee-btn" data-gee="suscHelada" onclick="activateGeeLayer('suscHelada')"><i class="fa-solid fa-snowflake"></i> Suscep. Heladas</button>
+        <button class="gee-btn" data-gee="temp" onclick="activateGeeLayer('temp')"><i class="fa-solid fa-temperature-high"></i> Temperatura (°C)</button>
+        <button class="gee-btn" data-gee="wind" onclick="activateGeeLayer('wind')"><i class="fa-solid fa-wind"></i> Viento (kt)</button>
+        <button class="gee-btn" data-gee="soil" onclick="activateGeeLayer('soil')"><i class="fa-solid fa-mound"></i> Humedad Suelo (%)</button>
+        <button class="gee-btn" data-gee="soilRoot" onclick="activateGeeLayer('soilRoot')"><i class="fa-solid fa-plant-wilt"></i> Suelo Radicular (%)</button>
+        <button class="gee-btn" data-gee="dew" onclick="activateGeeLayer('dew')"><i class="fa-solid fa-droplet"></i> Punto de Rocío (°C)</button>
+        <button class="gee-btn" data-gee="etReal" onclick="activateGeeLayer('etReal')"><i class="fa-solid fa-water"></i> ET Real (mm/d)</button>
+        <button class="gee-btn" data-gee="etPot" onclick="activateGeeLayer('etPot')"><i class="fa-solid fa-sun"></i> ET Potencial (mm/d)</button>
+        <button class="gee-btn" data-gee="ndvi" onclick="activateGeeLayer('ndvi')"><i class="fa-solid fa-leaf"></i> NDVI</button>
+        <button class="gee-btn" data-gee="estres" onclick="activateGeeLayer('estres')"><i class="fa-solid fa-temperature-arrow-up"></i> Estrés Hídrico (Foliar)</button>
+        <button class="gee-btn" data-gee="suscSequia" onclick="activateGeeLayer('suscSequia')"><i class="fa-solid fa-triangle-exclamation"></i> Suscep. Sequía</button>
+        <button class="gee-btn" data-gee="suscHelada" onclick="activateGeeLayer('suscHelada')"><i class="fa-solid fa-snowflake"></i> Suscep. Heladas (°C)</button>
         <button class="gee-btn" data-gee="suscDeslizamiento" onclick="activateGeeLayer('suscDeslizamiento')"><i class="fa-solid fa-hill-avalanche"></i> Suscep. Deslizamientos</button>
-        <button class="gee-btn" data-gee="calidadAire" onclick="activateGeeLayer('calidadAire')"><i class="fa-solid fa-smog"></i> Calidad Aire (PM2.5)</button>
-
-        <!-- CONTORNOS Y DESCARGA EN LA BARRA DERECHA -->
-        <button class="gee-btn contour-btn" id="btnIsoyetas" onclick="toggleContour('isoyetas')">
-            <i class="fa-solid fa-water"></i> Isoyetas (10mm)
-        </button>
-        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar ráster activo (PNG / GeoTIFF ownCloud)">
-            <i class="fa-solid fa-download"></i> Descargar Ráster
-        </button>
+        <button class="gee-btn" data-gee="calidadAire" onclick="activateGeeLayer('calidadAire')"><i class="fa-solid fa-smog"></i> Calidad del Aire (PM2.5)</button>
+        <button class="gee-btn contour-btn" id="btnIsoyetas" onclick="toggleContour('isoyetas')"><i class="fa-solid fa-water"></i> Isoyetas (10 mm)</button>
+        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar capa GeoTIFF (.tif)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
     </div>
 
     <!-- PANEL HORIZONTAL DE PRONÓSTICO PUNTUAL (ABAJO) -->
     <div id="forecast-panel">
         <div class="forecast-header">
             <div class="forecast-title">
-                <i class="fa-solid fa-location-dot"></i> Pronóstico Forestal Puntual
+                <i class="fa-solid fa-location-dot"></i> Pronóstico Puntual
                 <span class="forecast-coords" id="forecast-coords"></span>
             </div>
             <div class="forecast-tabs">
                 <button class="tab-btn active" id="tabIfs72h" onclick="switchForecastTab('ifs72h', this)">
-                    <i class="fa-solid fa-clock"></i> Turnos 0–72h (ECMWF IFS)
+                    <i class="fa-solid fa-clock"></i> Turnos 0–72h (ECMWF)
                 </button>
                 <button class="tab-btn" id="tabOm7d" onclick="switchForecastTab('om7d', this)">
-                    <i class="fa-solid fa-calendar-week"></i> Extendido 7 Días (Open-Meteo)
+                    <i class="fa-solid fa-calendar-week"></i> Extendido 7 Días
                 </button>
                 <span class="close-btn" onclick="closeForecast()">✕</span>
             </div>
@@ -1317,30 +1362,31 @@
     <script>
         const BASE_INAB = 'https://sig.inab.gob.gt/server/rest/services/Hosted';
 
-        // 1. MOTOR RÁSTER ABIERTO CALIBRADO A 30m (SIN DEPENDENCIA DE CUOTAS EECU GEE)
-        const BBOX_GT = [-92.30, 13.70, -88.15, 17.85]; // [lonMin, latMin, lonMax, latMax]
+        // 1. CATÁLOGO DE CAPAS — MONITOREO DIARIO (ETIQUETAS Y LEYENDAS LIMPIAS)
+        const BBOX_GT = [-92.30, 13.70, -88.15, 17.85];
         const DAILY_BOUNDS = [[13.70, -92.30], [17.85, -88.15]];
+        const RELEASE_TIF_BASE = 'https://github.com/sig-inab/Monitoreo_climatico_Forestal/releases/download/latest-diario';
         const FORECAST_CAPABLE_KEYS = new Set(['precip', 'temp', 'suscHelada']);
         let rasterCacheBust = String(Math.floor(Date.now() / 600000));
         let dailyManifest = null;
         let ifsShiftsCache = null;
-        const u16MatrixCache = {}; // { effectiveKey: Promise<{data, width, height}> }
+        const u16MatrixCache = {};
 
-        // Catálogo sincronizado 1:1 con scripts/update_daily_monitoring.py (Single Source of Truth)
         const LEGENDS = {
-            precip: { title: 'Precipitación Diaria Observada CHIRPS (mm)', min: 0, max: 25, u16_min: 0.0, u16_max: 300.0, palette: ["#e0f3f8", "#91bfdb", "#67a9cf", "#2b8cbe", "#045a8d", "#023858"], gradient: 'linear-gradient(to right, #e0f3f8, #91bfdb, #67a9cf, #2b8cbe, #045a8d, #023858)', ticks: ["0", "5", "10", "18", "25+ mm"], labelName: 'Precipitación' },
-            temp: { title: 'Temperatura 2m Calibrada DEM + ANACAFE (°C)', min: 10, max: 36, u16_min: -10.0, u16_max: 48.0, palette: ["#ffffcc", "#ffea46", "#ffaa00", "#ff5500", "#e60000", "#990000"], gradient: 'linear-gradient(to right, #ffffcc, #ffea46, #ffaa00, #ff5500, #e60000, #990000)', ticks: ["10°", "16°", "23°", "30°", "36°C"], labelName: 'Temperatura' },
-            wind: { title: 'Viento 10m ECMWF IFS Calibrado (kt)', min: 0, max: 35, u16_min: 0.0, u16_max: 90.0, palette: ["#5e4fa2", "#3288bd", "#66c2a5", "#abdda4", "#e6f598", "#fee08b", "#f46d43", "#9e0142"], gradient: 'linear-gradient(to right, #5e4fa2, #3288bd, #66c2a5, #abdda4, #e6f598, #fee08b, #f46d43, #9e0142)', ticks: ["0", "5", "10", "20", "35+ kt"], labelName: 'Viento' },
-            soil: { title: 'Humedad Suelo Superficial (0-7 cm, %)', min: 22, max: 48, u16_min: 5.0, u16_max: 60.0, palette: ["#8c510a", "#d8b365", "#f6e8c3", "#c7edd5", "#5ab4ac", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #c7edd5, #5ab4ac, "#01665e")'.replace('"#01665e"', '#01665e'), ticks: ["22% (Seco)", "35% (Medio)", "48% (Saturado)"], labelName: 'Humedad Suelo' },
-            soilRoot: { title: 'Saturación Suelo Zona Radicular (7-28 cm, %)', min: 22, max: 48, u16_min: 5.0, u16_max: 60.0, palette: ["#8c510a", "#d8b365", "#f6e8c3", "#c7edd5", "#5ab4ac", "#01665e"], gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #c7edd5, #5ab4ac, #01665e)', ticks: ["22% (Seco)", "35% (Medio)", "48% (Saturado)"], labelName: 'Suelo Radicular' },
-            dew: { title: 'Punto de Rocío 2m Calibrado (°C)', min: 5, max: 25, u16_min: -15.0, u16_max: 35.0, palette: ["#d73027", "#f46d43", "#fdae61", "#fee08b", "#d9ef8b", "#1a9850"], gradient: 'linear-gradient(to right, #d73027, #f46d43, #fdae61, #fee08b, #d9ef8b, #1a9850)', ticks: ["5°", "10°", "15°", "20°", "25°C"], labelName: 'Punto Rocío' },
-            precipMensual: { title: 'Precipitación Acumulada 30 Días CHIRPS (mm)', min: 50, max: 380, u16_min: 0.0, u16_max: 1500.0, palette: ["#e0f3f8", "#74add1", "#4575b4", "#313695", "#045a8d", "#023858"], gradient: 'linear-gradient(to right, #e0f3f8, #74add1, #4575b4, #313695, #045a8d, #023858)', ticks: ["50", "130", "210", "300", "380+ mm"], labelName: 'Precip 30d' },
-            ndvi: { title: 'Vigorosidad Vegetal NDVI / FAPAR (Copernicus)', min: 0.15, max: 0.85, u16_min: 0.0, u16_max: 1.0, palette: ["#ffffe5", "#f7fcb9", "#d9f0a3", "#addd8e", "#78c679", "#31a354", "#006837"], gradient: 'linear-gradient(to right, #ffffe5, #f7fcb9, #d9f0a3, #addd8e, #78c679, #31a354, #006837)', ticks: ["0.15 (Bajo)", "0.50 (Medio)", "0.85 (Denso)"], labelName: 'NDVI Salud' },
-            estres: { title: 'Estrés Hídrico Foliar Forestal (ASMU/ASML)', min: 0, max: 8, u16_min: 0.0, u16_max: 8.0, palette: ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#7f0000"], gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["0 (Saludable)", "4 (Moderado)", "8 (Severo)"], labelName: 'Estrés Foliar' },
-            suscSequia: { title: 'Índice Combinado de Sequía Forestal (CDI)', min: 0.1, max: 0.8, u16_min: 0.0, u16_max: 1.0, palette: ["#006837", "#31a354", "#78c679", "#addd8e", "#d9ef8b", "#fee08b", "#fdae61", "#f46d43", "#d73027", "#a50026"], gradient: 'linear-gradient(to right, #006837, #31a354, #78c679, #addd8e, #d9ef8b, #fee08b, #fdae61, #f46d43, #d73027, #a50026)', ticks: ["0.1 (Baja)", "0.45 (Media)", "0.8+ (Crítica)"], labelName: 'Sequía CDI' },
-            suscHelada: { title: 'Susceptibilidad Forestal a Heladas (Tmin °C)', min: -2, max: 18, u16_min: -12.0, u16_max: 32.0, palette: ["#08306b", "#2171b5", "#6baed6", "#bdd7e7", "#fee08b", "#fdae61", "#a0562e"], gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #bdd7e7, #fee08b, #fdae61, #a0562e)', ticks: ["<0° (Severa)", "4° (Alerta)", "12°", "18°C+"], labelName: 'Riesgo Helada' },
-            suscDeslizamiento: { title: 'Susceptibilidad Forestal a Deslizamientos', min: 0.1, max: 0.85, u16_min: 0.0, u16_max: 1.0, palette: ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#7f0000"], gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["0.1 (Bajo)", "0.45 (Medio)", "0.85 (Crítico)"], labelName: 'Deslizamientos' },
-            calidadAire: { title: 'Calidad del Aire Copernicus CAMS (PM2.5 µg/m³)', min: 5.0, max: 45.0, u16_min: 0.0, u16_max: 150.0, palette: ["#15803d", "#22c55e", "#84cc16", "#eab308", "#f97316", "#ef4444", "#7f1d1d"], gradient: 'linear-gradient(to right, #15803d, #22c55e, #84cc16, #eab308, #f97316, #ef4444, #7f1d1d)', ticks: ["5 (Excelente)", "15", "25 (Moderada)", "45+ µg/m³"], labelName: 'Calidad Aire' }
+            precip: { title: 'Precipitación (mm)', source: 'CHIRPS / ECMWF IFS', min: 0, max: 25, u16_min: 0.0, u16_max: 300.0, gradient: 'linear-gradient(to right, #e0f3f8, #91bfdb, #67a9cf, #2b8cbe, #045a8d, #023858)', ticks: ["0", "5", "10", "18", "25+ mm"], labelName: 'Precipitación' },
+            temp: { title: 'Temperatura (°C)', source: 'ECMWF IFS / ANACAFE', min: 10, max: 36, u16_min: -10.0, u16_max: 48.0, gradient: 'linear-gradient(to right, #ffffcc, #ffea46, #ffaa00, #ff5500, #e60000, #990000)', ticks: ["10°", "16°", "23°", "30°", "36°C"], labelName: 'Temperatura' },
+            wind: { title: 'Viento (kt)', source: 'ECMWF IFS', min: 0, max: 35, u16_min: 0.0, u16_max: 90.0, gradient: 'linear-gradient(to right, #5e4fa2, #3288bd, #66c2a5, #abdda4, #e6f598, #fee08b, #f46d43, #9e0142)', ticks: ["0", "5", "10", "20", "35+ kt"], labelName: 'Viento' },
+            soil: { title: 'Humedad del Suelo 0–7 cm (%)', source: 'ECMWF IFS', min: 22, max: 48, u16_min: 5.0, u16_max: 60.0, gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #c7edd5, #5ab4ac, #01665e)', ticks: ["22% Seco", "35% Medio", "48% Saturado"], labelName: 'Humedad Suelo' },
+            soilRoot: { title: 'Humedad Suelo Radicular 7–28 cm (%)', source: 'ECMWF IFS', min: 22, max: 48, u16_min: 5.0, u16_max: 60.0, gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #c7edd5, #5ab4ac, #01665e)', ticks: ["22% Seco", "35% Medio", "48% Saturado"], labelName: 'Suelo Radicular' },
+            dew: { title: 'Punto de Rocío (°C)', source: 'ECMWF IFS', min: 5, max: 25, u16_min: -15.0, u16_max: 35.0, gradient: 'linear-gradient(to right, #d73027, #f46d43, #fdae61, #fee08b, #d9ef8b, #1a9850)', ticks: ["5°", "10°", "15°", "20°", "25°C"], labelName: 'Punto Rocío' },
+            etReal: { title: 'Evapotranspiración Real (mm/día)', source: 'FAO-56 / ECMWF / NDVI', min: 0.8, max: 5.5, u16_min: 0.0, u16_max: 12.0, gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #990000)', ticks: ["0.8", "2.0", "3.2", "4.4", "5.5+ mm/d"], labelName: 'ET Real' },
+            etPot: { title: 'Evapotranspiración Potencial (mm/día)', source: 'FAO-56 / ECMWF IFS', min: 1.5, max: 7.5, u16_min: 0.0, u16_max: 14.0, gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #990000)', ticks: ["1.5", "3.0", "4.5", "6.0", "7.5+ mm/d"], labelName: 'ET Potencial' },
+            ndvi: { title: 'NDVI (Índice de Vegetación)', source: 'Copernicus', min: 0.15, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #ffffe5, #f7fcb9, #d9f0a3, #addd8e, #78c679, #31a354, #006837)', ticks: ["0.15 Bajo", "0.50 Medio", "0.85 Denso"], labelName: 'NDVI' },
+            estres: { title: 'Estrés Hídrico Foliar (índice)', source: 'ECMWF IFS / INAB', min: 0, max: 8, u16_min: 0.0, u16_max: 8.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["0 Saludable", "4 Moderado", "8 Severo"], labelName: 'Estrés Foliar' },
+            suscSequia: { title: 'Susceptibilidad a Sequía (CDI)', source: 'CHIRPS / ECMWF / Copernicus', min: 0.1, max: 0.8, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #006837, #31a354, #78c679, #addd8e, #d9ef8b, #fee08b, #fdae61, #f46d43, #d73027, #a50026)', ticks: ["Baja", "Media", "Alta"], labelName: 'Suscep. Sequía' },
+            suscHelada: { title: 'Susceptibilidad a Heladas (Tmin °C)', source: 'ECMWF IFS', min: -2, max: 18, u16_min: -12.0, u16_max: 32.0, gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #bdd7e7, #fee08b, #fdae61, #a0562e)', ticks: ["<0° Severa", "4° Alerta", "12° Baja", "18°+ Sin riesgo"], labelName: 'Heladas' },
+            suscDeslizamiento: { title: 'Susceptibilidad a Deslizamientos (índice)', source: 'Copernicus DEM / CHIRPS / ECMWF', min: 0.1, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["Baja", "Media", "Alta", "Crítica"], labelName: 'Deslizamientos' },
+            calidadAire: { title: 'Calidad del Aire (PM2.5 µg/m³)', source: 'Copernicus CAMS', min: 5.0, max: 45.0, u16_min: 0.0, u16_max: 150.0, gradient: 'linear-gradient(to right, #15803d, #22c55e, #84cc16, #eab308, #f97316, #ef4444, #7f1d1d)', ticks: ["5 Buena", "25 Moderada", "45+ Insalubre"], labelName: 'Calidad Aire' }
         };
 
         // 2. INICIALIZAR MAPA Y UBICAR CONTROLES ZOOM A LA DERECHA ABAJO (SIN SOLAPAR)
@@ -1359,6 +1405,11 @@
 
         // Reubicar controles de Zoom en la esquina inferior derecha
         L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // Pane dedicado para rásters climáticos DEBAJO de las capas vectoriales INAB (overlayPane = 400)
+        map.createPane('climateRasterPane');
+        map.getPane('climateRasterPane').style.zIndex = 250;
+        map.getPane('climateRasterPane').style.pointerEvents = 'none';
 
         // Ajustar escala dinámica de la simbología según el nivel de zoom
         function updateMapZoomClass() {
@@ -1545,17 +1596,13 @@
         async function initWindAnimation() {
             let windData = null;
             try {
-                const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
-                if (rLocal.ok) windData = await rLocal.json();
-            } catch (e) {}
-
-            if (!windData) {
+                const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
+                if (r.ok) windData = await r.json();
+            } catch (err) {
                 try {
-                    const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
-                    if (r.ok) windData = await r.json();
-                } catch (err) {
-                    console.warn('Viento alternativo no disponible:', err);
-                }
+                    const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
+                    if (rLocal.ok) windData = await rLocal.json();
+                } catch (e2) {}
             }
 
             if (!windData) return;
@@ -1596,7 +1643,7 @@
         initWindAnimation();
 
         // ESTADO GLOBAL HOISTEADO
-        let currentLayerOpacity = 0.88;
+        let currentLayerOpacity = 0.82;
         let currentGeeLayer = null;
         let activeGeeKey = 'precip';
         let activeHorizon = 'obs'; // 'obs' | '24h' | '48h' | '72h'
@@ -1720,38 +1767,16 @@
             }
         }
 
-        // ── DESCARGA DIRECTA DE LA CAPA RÁSTER ACTIVA (PNG 30m / GEOTIFF OWNCLOUD) ──
-        function getEffectiveLayerKey(baseKey, horizon) {
-            const k = baseKey || activeGeeKey;
-            const hz = horizon || activeHorizon;
-            if (hz !== 'obs' && FORECAST_CAPABLE_KEYS.has(k)) {
-                return `${k}_${hz}`;
-            }
-            return k;
-        }
-
         function downloadActiveRaster() {
             const effKey = getEffectiveLayerKey(activeGeeKey, activeHorizon);
-            const leg = LEGENDS[activeGeeKey] || { title: activeGeeKey };
-            const pngUrl = `layers/diario/${effKey}.png?v=${encodeURIComponent(rasterCacheBust)}`;
-            const choice = confirm(
-                `¿Deseas descargar la capa calibrada [${leg.title}]?\n\n` +
-                `Aceptar = Descargar Ráster PNG de Alta Resolución\n` +
-                `Cancelar = Ver ubicación del GeoTIFF 30 m en ownCloud institucional`
-            );
-            if (choice) {
-                const a = document.createElement('a');
-                a.href = pngUrl;
-                a.download = `INAB_Monitoreo_Diario_${effKey}.png`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-            } else {
-                alert(
-                    `El GeoTIFF calibrado a 30 m (EPSG:4326, compresión DEFLATE) listo para ArcGIS Enterprise se sincroniza automáticamente en ownCloud bajo:\n\n` +
-                    `Spaces > SIG > CLIMA > GITHUB > 01_MONITOREO_DIARIO/02_CALIBRADO_30M/${activeGeeKey}_calibrado_30m.tif`
-                );
-            }
+            const tifUrl = `${RELEASE_TIF_BASE}/${effKey}_30m.tif`;
+            const a = document.createElement('a');
+            a.href = tifUrl;
+            a.download = `INAB_Monitoreo_Diario_${effKey}_30m.tif`;
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
         }
 
         // ── 7. MOTOR DE CAPAS CALIBRADAS WEB-MERCATOR + MATRIZ SIN PÉRDIDA u16 (SINGLE SOURCE OF TRUTH) ──
@@ -1826,6 +1851,7 @@
             if (key === 'wind') return `${numVal.toFixed(1)} kt`;
             if (key === 'soil' || key === 'soilRoot') return `${numVal.toFixed(1)}%`;
             if (key === 'ndvi') return `${numVal.toFixed(2)} NDVI`;
+            if (key === 'etReal' || key === 'etPot') return `${numVal.toFixed(1)} mm/d`;
             if (key === 'estres') {
                 const lbl = numVal < 2.5 ? 'Saludable' : (numVal < 5.5 ? 'Medio' : 'Severo');
                 return `${lbl} (${numVal.toFixed(1)})`;
@@ -1852,7 +1878,7 @@
         async function initDailyManifest() {
             try {
                 const r = await fetch(`layers/diario/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!r.ok) throw new Error('Manifest aún no disponible');
+                if (!r.ok) return;
                 dailyManifest = await r.json();
                 if (dailyManifest.updated_at_utc) {
                     rasterCacheBust = dailyManifest.updated_at_utc;
@@ -1862,33 +1888,11 @@
                         if (LEGENDS[k]) {
                             LEGENDS[k].u16_min = sp.u16_min;
                             LEGENDS[k].u16_max = sp.u16_max;
-                            LEGENDS[k].min = sp.vis_min;
-                            LEGENDS[k].max = sp.vis_max;
                         }
                     });
                 }
-                const cutoffEl = document.getElementById('legendCutoffLabel');
-                if (cutoffEl) {
-                    const chDate = dailyManifest.chirps_latest_date || '—';
-                    const ifsCyc = (dailyManifest.ifs_cycle_utc || '').replace(':00:00Z', 'Z');
-                    cutoffEl.innerHTML = `<i class="fa-solid fa-satellite"></i> CHIRPS: <b>${chDate}</b> · IFS: <b>${ifsCyc}</b>`;
-                }
-                const valBadge = document.getElementById('legendValBadge');
-                const vs = dailyManifest.validation_summary;
-                if (valBadge && vs && typeof vs.rmse === 'number') {
-                    valBadge.style.display = 'inline-block';
-                    valBadge.title = `Validación cruzada LOOCV contra ${vs.n || ''} estaciones ANACAFE`;
-                    valBadge.textContent = `ANACAFE RMSE: ${vs.rmse.toFixed(2)}°C`;
-                }
-                // Recargar capa activa y viento con el cacheBust actualizado del manifest
-                activateGeeLayer(activeGeeKey);
-                initWindAnimation();
-            } catch (e) {
-                const cutoffEl = document.getElementById('legendCutoffLabel');
-                if (cutoffEl) {
-                    cutoffEl.innerHTML = `<i class="fa-solid fa-clock"></i> Inicializando matrices operativas 30 m...`;
-                }
-            }
+                activateGeeLayer(activeGeeKey, true);
+            } catch (e) {}
         }
 
         function setForecastHorizon(hz) {
@@ -1931,7 +1935,7 @@
                 opacity: currentLayerOpacity,
                 interactive: false,
                 crossOrigin: 'anonymous',
-                zIndex: 320,
+                pane: 'climateRasterPane',
                 className: 'gee-tile-layer'
             }).addTo(map);
 
@@ -1944,20 +1948,13 @@
         }
 
         function updateLegend(key) {
-            const leg = LEGENDS[key] || { title: `Capa Climática: ${key}`, gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
-            const hzSuffix = (FORECAST_CAPABLE_KEYS.has(key) && activeHorizon !== 'obs')
-                ? ` · Pronóstico ECMWF IFS +${activeHorizon}`
-                : '';
+            const leg = LEGENDS[key] || { title: key, source: 'SIG-INAB', gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
+            const hzSuffix = (FORECAST_CAPABLE_KEYS.has(key) && activeHorizon !== 'obs') ? ` (+${activeHorizon})` : '';
             document.getElementById('legendTitle').textContent = leg.title + hzSuffix;
+            const srcEl = document.getElementById('legendSource');
+            if (srcEl) srcEl.textContent = `Fuente: ${leg.source || 'SIG-INAB'}`;
             document.getElementById('legendGradient').style.background = leg.gradient;
-
-            const ticksHtml = leg.ticks.map(t => `<span>${t}</span>`).join('');
-            document.getElementById('legendTicks').innerHTML = ticksHtml;
-
-            const resBadge = document.getElementById('legendResBadge');
-            if (resBadge && dailyManifest && dailyManifest.layers && dailyManifest.layers[key]) {
-                resBadge.textContent = `${dailyManifest.layers[key].native_res} → 30 m`;
-            }
+            document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
         }
 
         // 8. CONTORNOS DE ISOYETAS 10mm GENERADOS DESDE LA MISMA MATRIZ CALIBRADA
@@ -2014,8 +2011,8 @@
                 if (isoyetasTileLayer) map.removeLayer(isoyetasTileLayer);
                 isoyetasTileLayer = L.imageOverlay(`layers/diario/isoyetas.png?v=${encodeURIComponent(rasterCacheBust)}`, DAILY_BOUNDS, {
                     opacity: 0.95,
-                    interactive: false,
-                    zIndex: 420
+                    pane: 'climateRasterPane',
+                    interactive: false
                 }).addTo(map);
                 buildIsoyetasLabels();
                 isoyetasLabelGroup.addTo(map);
@@ -3372,6 +3369,11 @@
 
         activateGeeLayer('precip');
         initDailyManifest();
+
+        if (window.innerWidth <= 768) {
+            const sb = document.getElementById('geeSidebar');
+            if (sb) sb.classList.add('collapsed');
+        }
 
         // Iniciar carga de ANACAFE al cargar la página
         setTimeout(() => {

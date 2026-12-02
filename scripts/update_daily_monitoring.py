@@ -160,14 +160,34 @@ LAYER_SPECS = {
         "ticks": ["50", "130", "210", "300", "380+ mm"],
     },
     "ndvi": {
-        "title": "Vigorosidad Vegetal NDVI / FAPAR (Copernicus)",
-        "labelName": "NDVI Salud",
+        "title": "NDVI · Copernicus",
+        "labelName": "NDVI",
         "unit": "NDVI",
         "native_res": "Copernicus Sentinel-2 / MODIS",
         "vis_min": 0.15, "vis_max": 0.85,
         "u16_min": 0.0, "u16_max": 1.0,
         "palette": ["#ffffe5", "#f7fcb9", "#d9f0a3", "#addd8e", "#78c679", "#31a354", "#006837"],
         "ticks": ["0.15 (Bajo)", "0.50 (Medio)", "0.85 (Denso)"],
+    },
+    "etPot": {
+        "title": "Evapotranspiración Potencial (mm/día) · FAO-56 / ECMWF",
+        "labelName": "ET Potencial",
+        "unit": "mm/día",
+        "native_res": "ECMWF IFS + FAO-56 Penman-Monteith 30 m",
+        "vis_min": 1.5, "vis_max": 7.5,
+        "u16_min": 0.0, "u16_max": 14.0,
+        "palette": ["#fff7ec", "#fee8c8", "#fdd49e", "#fdbb84", "#fc8d59", "#ef6548", "#d7301f", "#990000"],
+        "ticks": ["1.5", "3.0", "4.5", "6.0", "7.5+ mm/d"],
+    },
+    "etReal": {
+        "title": "Evapotranspiración Real (mm/día) · FAO-56 / NDVI",
+        "labelName": "ET Real",
+        "unit": "mm/día",
+        "native_res": "FAO-56 × Kc(NDVI) × Ks(Suelo) 30 m",
+        "vis_min": 0.8, "vis_max": 5.5,
+        "u16_min": 0.0, "u16_max": 12.0,
+        "palette": ["#fff7ec", "#fee8c8", "#fdd49e", "#fdbb84", "#fc8d59", "#ef6548", "#d7301f", "#990000"],
+        "ticks": ["0.8", "2.0", "3.2", "4.4", "5.5+ mm/d"],
     },
     "estres": {
         "title": "Estrés Hídrico Foliar Forestal (ASMU/ASML)",
@@ -346,7 +366,8 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
                     return lat_int, lon_abs, None
 
             # Lectura secuencial con entorno GDAL seguro (previene deadlocks de libcurl en Linux)
-            tasks = [(lat_i, lon_w) for lat_i in range(13, 18) for lon_w in range(89, 93)]
+            # Incluye W089..W093 (-93° a -88°) para cubrir 100% de San Marcos (sin corte en -92°W)
+            tasks = [(lat_i, lon_w) for lat_i in range(13, 18) for lon_w in range(89, 94)]
             t_dem_start = time.monotonic()
             with rasterio.Env(
                 GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
@@ -357,7 +378,7 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
                 CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
             ):
                 for lat_i, lon_w in tasks:
-                    if (time.monotonic() - t_dem_start) > 60.0:
+                    if (time.monotonic() - t_dem_start) > 90.0:
                         break
                     _, _, tile_arr = fetch_dem_tile(lat_i, lon_w)
                     if tile_arr is not None:
@@ -1173,7 +1194,7 @@ def export_calibrated_geotiff_for_owncloud(arr: np.ndarray, mask: np.ndarray, bb
 
 
 # ── 7. EJECUCIÓN COMPLETA DEL PIPELINE DIARIO ────────────────────────────────
-def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict = None):
+def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict = None, release_tif_dir: str = None):
     if not repo_root:
         repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -1258,10 +1279,49 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             anacafe_gj, BBOX_GT, lats_1d, lons_1d, temp_30m, precip_30m
         )
 
-        # 6. Capas biofísicas y amenazas forestales derivadas
+        # 6. Capas biofísicas, Evapotranspiración FAO-56 (diaria) y amenazas forestales derivadas
         ndvi_30m, ndvi_src = fetch_vegetation_ndvi_grid(soil2_pct, precip_mensual_30m, dem_m)
         soil_avg_pct = 0.5 * (soil1_pct + soil2_pct)
         estres_30m = np.clip((42.0 - soil_avg_pct) * 0.45, 0.0, 8.0)
+
+        # Evapotranspiración Potencial (ET0 FAO-56 Penman-Monteith diaria, mm/día) y Real (ETa = ET0 * Kc * Ks)
+        doy = now_utc.timetuple().tm_yday
+        phi_rad = np.radians(dst_lats)
+        dr = 1.0 + 0.033 * math.cos(2.0 * math.pi * doy / 365.0)
+        decl = 0.409 * math.sin(2.0 * math.pi * doy / 365.0 - 1.39)
+        ws_ang = np.arccos(np.clip(-np.tan(phi_rad) * math.tan(decl), -0.999, 0.999))
+        ra_d = (24.0 * 60.0 / math.pi) * 0.0820 * dr * (
+            ws_ang * np.sin(phi_rad) * math.sin(decl) + np.cos(phi_rad) * np.cos(decl) * np.sin(ws_ang)
+        )
+        rso_d = (0.75 + 2e-5 * np.clip(dem_m, 0.0, 4500.0)) * ra_d
+        # Atenuación por nubosidad acoplada a precipitación diaria observada
+        cloud_trans = np.clip(0.74 - 0.18 * np.clip(precip_30m / 20.0, 0.0, 1.0), 0.42, 0.78)
+        rs_d = np.clip(ra_d * cloud_trans, 6.0, rso_d)
+        rns_d = 0.77 * rs_d
+
+        tmax_est = temp_30m + 4.8
+        es_d = 0.5 * (
+            0.6108 * np.exp((17.27 * tmax_est) / (tmax_est + 237.3))
+            + 0.6108 * np.exp((17.27 * tmin_30m) / (tmin_30m + 237.3))
+        )
+        ea_d = np.clip(0.6108 * np.exp((17.27 * dew_30m) / (dew_30m + 237.3)), 0.1, es_d * 0.99)
+        vpd_d = np.maximum(es_d - ea_d, 0.02)
+        e_tm = 0.6108 * np.exp((17.27 * temp_30m) / (temp_30m + 237.3))
+        delta_d = (4098.0 * e_tm) / ((temp_30m + 237.3) ** 2)
+        patm_d = 101.3 * ((293.0 - 0.0065 * np.clip(dem_m, 0.0, 4500.0)) / 293.0) ** 5.26
+        gamma_d = 0.000665 * patm_d
+        rnl_d = 4.903e-9 * 0.5 * ((tmax_est + 273.16) ** 4 + (tmin_30m + 273.16) ** 4) * (0.34 - 0.14 * np.sqrt(ea_d)) * (1.35 * np.clip(rs_d / np.maximum(rso_d, 1.0), 0.3, 1.0) - 0.35)
+        rn_d = np.maximum(rns_d - rnl_d, 0.5)
+        u2_d = np.clip(wind_30m * 0.514444 * 0.748, 0.5, 10.0)
+        et_pot_30m = np.clip(
+            (0.408 * delta_d * rn_d + gamma_d * (900.0 / (temp_30m + 273.0)) * u2_d * vpd_d)
+            / np.maximum(delta_d + gamma_d * (1.0 + 0.34 * u2_d), 1e-4),
+            0.8, 12.0
+        ).astype(np.float32)
+
+        kc_ndvi = np.clip(0.25 + 1.05 * ndvi_30m, 0.30, 1.15)
+        ks_soil = np.clip((s2_m3 - 0.12) / 0.24, 0.25, 1.0)
+        et_real_30m = np.clip(et_pot_30m * kc_ndvi * ks_soil, 0.3, 10.0).astype(np.float32)
 
         # Índice Combinado de Sequía (CDI: déficit lluvia 30d + déficit suelo radicular + estrés dosel NDVI)
         rain_def = np.clip(1.0 - (precip_mensual_30m / 180.0), 0.0, 1.0)
@@ -1288,6 +1348,8 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             "soil": soil1_pct,
             "soilRoot": soil2_pct,
             "dew": dew_30m,
+            "etReal": et_real_30m,
+            "etPot": et_pot_30m,
             "precipMensual": precip_mensual_30m,
             "ndvi": ndvi_30m,
             "estres": estres_30m,
@@ -1296,6 +1358,9 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             "suscDeslizamiento": desliz_30m,
             "calidadAire": pm25_30m,
         }
+
+        if release_tif_dir:
+            os.makedirs(release_tif_dir, exist_ok=True)
 
         # Horizontes de pronóstico adicionales (+24h, +48h, +72h) para Temperatura, Precipitación y Heladas
         forecast_horizons = {}
@@ -1313,9 +1378,11 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
                         os.path.join(layers_dir, f"{fk}.png"),
                         os.path.join(layers_dir, f"{fk}_u16.png"),
                     )
+                    if release_tif_dir:
+                        export_calibrated_geotiff_for_owncloud(arr_f, land_mask, BBOX_GT, os.path.join(release_tif_dir, f"{fk}_30m.tif"))
                     forecast_horizons[fk] = {"base_key": base_k, "horizon": f"+{h_tag}"}
 
-        # 7. Renderizar todas las capas principales (PNG visual + PNG u16 numérico exacto)
+        # 7. Renderizar todas las capas principales (PNG visual + PNG u16 numérico exacto + GeoTIFF)
         oc_uploads = []
         for key, arr in computed_arrays.items():
             spec = LAYER_SPECS[key]
@@ -1325,6 +1392,8 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
 
             tif_out = os.path.join(tif_tmp_dir, f"{key}_calibrado_30m.tif")
             if export_calibrated_geotiff_for_owncloud(arr, land_mask, BBOX_GT, tif_out):
+                if release_tif_dir:
+                    shutil.copyfile(tif_out, os.path.join(release_tif_dir, f"{key}_30m.tif"))
                 oc_uploads.append({
                     "local_path": tif_out,
                     "remote_dir": f"{OC_FOLDERS['monitoreo_diario']}/02_CALIBRADO_30M",
@@ -1380,5 +1449,6 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Pipeline Medallion Monitoreo Diario 30m (SIG-INAB)")
     parser.add_argument("--repo-root", type=str, default=None, help="Ruta raíz del repositorio")
+    parser.add_argument("--release-tif-dir", type=str, default=None, help="Directorio para exportar GeoTIFFs de Release")
     args = parser.parse_args()
-    run_daily_monitoring_pipeline(repo_root=args.repo_root)
+    run_daily_monitoring_pipeline(repo_root=args.repo_root, release_tif_dir=args.release_tif_dir)

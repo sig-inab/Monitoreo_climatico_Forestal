@@ -30,18 +30,16 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Caché de Mosaico Oficial DEM Copernicus GLO-30 (30 m)
+      - name: Caché de Mosaico Oficial DEM Copernicus GLO-30 (W089..W093)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache/dem_gt
-          key: copernicus-dem-gt-30m-v1
+          key: copernicus-dem-gt-30m-v2
 
       - name: Instalar Librerías Geoespaciales y Meteorológicas Abiertas
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libeccodes-dev libeccodes-tools
           python -m pip install --upgrade pip
-          pip install numpy scipy Pillow requests xarray cfgrib ecmwf-opendata rasterio cdsapi
+          pip install numpy scipy Pillow requests rasterio
 
       - name: Ejecutar Pipeline Medallion Monitoreo Diario (ECMWF + CHIRPS + CAMS + ANACAFE)
         env:
@@ -49,12 +47,24 @@ jobs:
           OWNCLOUD_WEBDAV_URL: ${{ secrets.OWNCLOUD_WEBDAV_URL }}
           OWNCLOUD_TOKEN: ${{ secrets.OWNCLOUD_TOKEN }}
           OWNCLOUD_PASSWORD: ${{ secrets.OWNCLOUD_PASSWORD }}
-          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
-          CDSAPI_URL: ${{ secrets.CDSAPI_URL }}
           COPERNICUSLAC_STAC_URL: ${{ secrets.COPERNICUSLAC_STAC_URL }}
           COPERNICUSLAC_TOKEN: ${{ secrets.COPERNICUSLAC_TOKEN }}
         run: |
-          python scripts/update_daily_monitoring.py
+          python scripts/update_daily_monitoring.py --release-tif-dir release_tifs
+
+      - name: Publicar Rásters GeoTIFF Georreferenciados en GitHub Releases (latest-diario)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -d release_tifs ] && ls release_tifs/*.tif >/dev/null 2>&1; then
+            if ! gh release view latest-diario >/dev/null 2>&1; then
+              gh release create latest-diario \
+                --title "Rásters GeoTIFF — Monitoreo Diario (SIG-INAB)" \
+                --notes "Capas climáticas georreferenciadas (EPSG:4326, GeoTIFF comprimido DEFLATE) actualizadas automáticamente."
+            fi
+            gh release upload latest-diario release_tifs/*.tif --clobber
+          fi
+          rm -rf release_tifs
 
       - name: Publicar Capas Ligeras y Validación en GitHub Pages
         run: |
