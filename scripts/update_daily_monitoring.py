@@ -332,7 +332,7 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
                 tname = f"Copernicus_DSM_COG_10_N{lat_int:02d}_00_W{lon_abs:03d}_00_DEM"
                 url = f"https://copernicus-dem-30m.s3.amazonaws.com/{tname}/{tname}.tif"
                 try:
-                    with rasterio.open(url) as src:
+                    with rasterio.open(f"/vsicurl/{url}") as src:
                         arr = src.read(
                             1,
                             out_shape=(tile_px, tile_px),
@@ -345,9 +345,21 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
                 except Exception:
                     return lat_int, lon_abs, None
 
-            tasks = [(lat_i, lon_w) for lat_i in range(13, 18) for lon_w in range(89, 94)]
-            with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-                for lat_i, lon_w, tile_arr in pool.map(lambda p: fetch_dem_tile(*p), tasks):
+            # Lectura secuencial con entorno GDAL seguro (previene deadlocks de libcurl en Linux)
+            tasks = [(lat_i, lon_w) for lat_i in range(13, 18) for lon_w in range(89, 93)]
+            t_dem_start = time.monotonic()
+            with rasterio.Env(
+                GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                GDAL_HTTP_TIMEOUT="12",
+                GDAL_HTTP_CONNECTTIMEOUT="8",
+                GDAL_HTTP_MAX_RETRY="1",
+                AWS_NO_SIGN_REQUEST="YES",
+                CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+            ):
+                for lat_i, lon_w in tasks:
+                    if (time.monotonic() - t_dem_start) > 60.0:
+                        break
+                    _, _, tile_arr = fetch_dem_tile(lat_i, lon_w)
                     if tile_arr is not None:
                         r0 = int((17 - lat_i) * tile_px)
                         c0 = int((93 - lon_w) * tile_px)
@@ -385,6 +397,85 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
 
 
 # ── 3. INGESTA MULTIFUENTE ABIERTA (ECMWF IFS + CHIRPS + CAMS + STAC) ────────
+def fetch_open_meteo_ifs_fallback():
+    """
+    Respaldo ligero del mismo modelo ECMWF IFS 0.25° (0-72h + suelo 0-7 / 7-28 cm)
+    en una sola petición HTTP sobre malla 7x7 de Guatemala si el espejo GRIB2 falla.
+    """
+    lats = np.linspace(18.5, 13.0, 7, dtype=np.float32)
+    lons = np.linspace(-93.0, -87.5, 7, dtype=np.float32)
+    glat, glon = np.meshgrid(lats, lons, indexing="ij")
+    lat_str = ",".join(f"{v:.2f}" for v in glat.ravel())
+    lon_str = ",".join(f"{v:.2f}" for v in glon.ravel())
+
+    url = (
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={lat_str}&longitude={lon_str}&models=ecmwf_ifs025"
+        "&hourly=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,precipitation,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm"
+        "&forecast_days=4&timezone=UTC"
+    )
+    resp = requests.get(url, timeout=30)
+    resp.raise_for_status()
+    items = resp.json()
+    if not isinstance(items, list) or len(items) != 49:
+        raise RuntimeError("Respuesta inesperada de Open-Meteo IFS fallback")
+
+    steps_hours = list(range(0, 73, 6))
+    nt, ny, nx = len(steps_hours), 7, 7
+    t2m = np.zeros((nt, ny, nx), dtype=np.float32)
+    d2m = np.zeros((nt, ny, nx), dtype=np.float32)
+    u10 = np.zeros((nt, ny, nx), dtype=np.float32)
+    v10 = np.zeros((nt, ny, nx), dtype=np.float32)
+    tp = np.zeros((nt, ny, nx), dtype=np.float32)
+    soil1 = np.zeros((ny, nx), dtype=np.float32)
+    soil2 = np.zeros((ny, nx), dtype=np.float32)
+
+    ref_time = items[0].get("hourly", {}).get("time", ["2026-01-01T00:00"])[0] + ":00Z"
+    base_utc = datetime.datetime.fromisoformat(ref_time.replace("Z", "+00:00"))
+
+    for idx_pt, item in enumerate(items):
+        r, c = divmod(idx_pt, nx)
+        hr = item.get("hourly", {})
+        t_arr = hr.get("temperature_2m") or [22.0] * 73
+        d_arr = hr.get("dew_point_2m") or [16.0] * 73
+        ws_arr = hr.get("wind_speed_10m") or [10.0] * 73
+        wd_arr = hr.get("wind_direction_10m") or [90.0] * 73
+        p_arr = hr.get("precipitation") or [0.0] * 73
+        s1_arr = hr.get("soil_moisture_0_to_7cm") or [0.33]
+        s2_arr = hr.get("soil_moisture_7_to_28cm") or [0.35]
+
+        soil1[r, c] = float(s1_arr[0] if s1_arr[0] is not None else 0.33)
+        soil2[r, c] = float(s2_arr[0] if s2_arr[0] is not None else 0.35)
+        cum_p = 0.0
+        for k, sh in enumerate(steps_hours):
+            if k > 0:
+                cum_p += sum(float(p_arr[h] or 0.0) for h in range(steps_hours[k - 1], min(sh, len(p_arr))))
+            ii = min(sh, len(t_arr) - 1)
+            t2m[k, r, c] = float(t_arr[ii] if t_arr[ii] is not None else 22.0)
+            d2m[k, r, c] = float(d_arr[ii] if d_arr[ii] is not None else 16.0)
+            spd_ms = float(ws_arr[ii] if ws_arr[ii] is not None else 10.0) / 3.6
+            dir_rad = math.radians(float(wd_arr[ii] if wd_arr[ii] is not None else 90.0))
+            u10[k, r, c] = -spd_ms * math.sin(dir_rad)
+            v10[k, r, c] = -spd_ms * math.cos(dir_rad)
+            tp[k, r, c] = cum_p
+
+    return {
+        "ref_time_utc": ref_time,
+        "base_dt_utc": base_utc,
+        "steps_hours": steps_hours,
+        "lats": lats,
+        "lons": lons,
+        "t2m_c": t2m,
+        "d2m_c": d2m,
+        "u10_ms": u10,
+        "v10_ms": v10,
+        "tp_accum_mm": tp,
+        "coarse_elev_m": None,
+        "soil1_m3": np.clip(soil1, 0.08, 0.55),
+        "soil2_m3": np.clip(soil2, 0.08, 0.55),
+    }
+
+
 def fetch_ecmwf_ifs_open(raw_dir: str):
     """
     Descarga el ciclo más reciente de ECMWF IFS Open Data (0.25°) desde AWS/ECMWF:
@@ -423,7 +514,8 @@ def fetch_ecmwf_ifs_open(raw_dir: str):
         except Exception as exc:
             last_err = exc
     else:
-        raise RuntimeError(f"No fue posible descargar ECMWF IFS Open Data: {last_err}")
+        print(f"Aviso ECMWF GRIB2 ({last_err}); activando respaldo continuo ECMWF IFS vía Open-Meteo 0.25°.", flush=True)
+        return fetch_open_meteo_ifs_fallback()
 
     def crop_ds(ds):
         # Normalizar longitud a [-180, 180] y recortar Centroamérica [-93.5.. -87.0, 12.5.. 18.8]
@@ -476,6 +568,25 @@ def fetch_ecmwf_ifs_open(raw_dir: str):
     steps_hours = [int(s) for s in (ds_t2m.step.values / np.timedelta64(1, "h"))]
     base_time_utc = datetime.datetime.fromisoformat(ref_dt.replace("Z", "+00:00"))
 
+    # Eliminar los GRIB2 globales (~160 MB) tras recortar a Centroamérica y guardar solo el recorte ligero Bronze
+    for grib_p in (sfc_grib, z_grib, sol_grib):
+        try:
+            if os.path.exists(grib_p):
+                os.remove(grib_p)
+        except Exception:
+            pass
+
+    crop_npz = os.path.join(raw_dir, f"ecmwf_ifs_gt_raw_{ref_dt[:10]}.npz")
+    try:
+        np.savez_compressed(
+            crop_npz,
+            lats=lats, lons=lons, t2m_c=t2m_c, d2m_c=d2m_c,
+            u10_ms=u10_ms, v10_ms=v10_ms, tp_accum_mm=tp_mm,
+            soil1_m3=np.clip(soil1, 0.08, 0.55), soil2_m3=np.clip(soil2, 0.08, 0.55),
+        )
+    except Exception:
+        pass
+
     return {
         "ref_time_utc": ref_dt,
         "base_dt_utc": base_time_utc,
@@ -505,70 +616,90 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
     os.makedirs(raw_dir, exist_ok=True)
     bbox_crop = (-92.5, 13.5, -88.0, 18.0)
 
-    def read_chirps_day(d: datetime.date):
-        y, m, day = d.year, f"{d.month:02d}", f"{d.day:02d}"
-        candidates = [
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y}/chirps-v2.0.{y}.{m}.{day}.tif",
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y}/chirps-v2.0.{y}.{m}.{day}.tif",
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y}/chirps-v2.0.{y}.{m}.{day}.tif.gz",
-        ]
-        for url in candidates:
-            try:
-                if url.endswith(".tif"):
-                    with rasterio.open(f"/vsicurl/{url}") as src:
-                        win = window_from_bounds(*bbox_crop, transform=src.transform)
-                        arr = src.read(1, window=win).astype(np.float32)
-                        tf = src.window_transform(win)
-                        h, w = arr.shape
-                        lats = np.array([tf.f + (r + 0.5) * tf.e for r in range(h)], dtype=np.float32)
-                        lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
-                        arr = np.where(arr < 0.0, 0.0, arr)
-                        return d.isoformat(), arr, lats, lons
-                else:
-                    r = requests.get(url, timeout=20)
-                    if r.status_code == 200:
-                        tif_bytes = gzip.decompress(r.content)
-                        with rasterio.MemoryFile(tif_bytes) as mem:
-                            with mem.open() as src:
-                                win = window_from_bounds(*bbox_crop, transform=src.transform)
-                                arr = src.read(1, window=win).astype(np.float32)
-                                tf = src.window_transform(win)
-                                h, w = arr.shape
-                                lats = np.array([tf.f + (r + 0.5) * tf.e for r in range(h)], dtype=np.float32)
-                                lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
-                                arr = np.where(arr < 0.0, 0.0, arr)
-                                return d.isoformat(), arr, lats, lons
-            except Exception:
-                continue
+    def read_chirps_url(url: str, date_iso: str):
+        try:
+            if url.endswith(".tif"):
+                with rasterio.open(f"/vsicurl/{url}") as src:
+                    win = window_from_bounds(*bbox_crop, transform=src.transform)
+                    arr = src.read(1, window=win).astype(np.float32)
+                    tf = src.window_transform(win)
+                    h, w = arr.shape
+                    lats = np.array([tf.f + (r + 0.5) * tf.e for r in range(h)], dtype=np.float32)
+                    lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
+                    arr = np.where(arr < 0.0, 0.0, arr)
+                    return date_iso, arr, lats, lons
+            else:
+                r = requests.get(url, timeout=15)
+                if r.status_code == 200:
+                    tif_bytes = gzip.decompress(r.content)
+                    with rasterio.MemoryFile(tif_bytes) as mem:
+                        with mem.open() as src:
+                            win = window_from_bounds(*bbox_crop, transform=src.transform)
+                            arr = src.read(1, window=win).astype(np.float32)
+                            tf = src.window_transform(win)
+                            h, w = arr.shape
+                            lats = np.array([tf.f + (r + 0.5) * tf.e for r in range(h)], dtype=np.float32)
+                            lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
+                            arr = np.where(arr < 0.0, 0.0, arr)
+                            return date_iso, arr, lats, lons
+        except Exception:
+            return None
         return None
 
-    # Localizar la fecha más reciente disponible en los últimos 25 días
+    # Consultar el índice HTTP de UCSB en <1s para evitar 404 lentos en GDAL /vsicurl/
+    import re
+    available = {}
+    for year_q in sorted({ref_date_utc.year, (ref_date_utc - datetime.timedelta(days=45)).year}):
+        for base_u in (
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{year_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{year_q}/",
+        ):
+            try:
+                resp = requests.get(base_u, timeout=10)
+                if resp.status_code == 200:
+                    for m in re.finditer(r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})\.tif(?:\.gz)?)"', resp.text):
+                        fn, y_s, m_s, d_s = m.groups()
+                        d_iso = f"{y_s}-{m_s}-{d_s}"
+                        # Preferir .tif sin comprimir (permite ventana HTTP Range ultrarrápida)
+                        if d_iso not in available or (available[d_iso].endswith(".gz") and fn.endswith(".tif")):
+                            available[d_iso] = base_u + fn
+            except Exception:
+                continue
+
+    if not available:
+        return None
+
+    sorted_dates = sorted(available.keys(), reverse=True)
+    t_ch_start = time.monotonic()
     latest_hit = None
-    latest_date_obj = None
-    for delta in range(1, 26):
-        cand_date = ref_date_utc - datetime.timedelta(days=delta)
-        hit = read_chirps_day(cand_date)
-        if hit is not None:
-            latest_hit = hit
-            latest_date_obj = cand_date
-            break
+    accum_30d = None
+    valid_days = 0
+
+    with rasterio.Env(
+        GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+        GDAL_HTTP_TIMEOUT="12",
+        GDAL_HTTP_CONNECTTIMEOUT="8",
+        GDAL_HTTP_MAX_RETRY="1",
+        CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+    ):
+        for d_iso in sorted_dates[:30]:
+            if (time.monotonic() - t_ch_start) > 95.0:
+                break
+            hit = read_chirps_url(available[d_iso], d_iso)
+            if hit is not None:
+                if latest_hit is None:
+                    latest_hit = hit
+                    accum_30d = hit[1].copy()
+                    valid_days = 1
+                elif hit[1].shape == accum_30d.shape:
+                    accum_30d += hit[1]
+                    valid_days += 1
 
     if latest_hit is None:
         return None
 
     latest_iso, latest_arr, lats, lons = latest_hit
-    print(f"✓ CHIRPS HTTP observado localizado: {latest_iso} ({latest_arr.shape[0]}x{latest_arr.shape[1]} px ~5 km).", flush=True)
-
-    # Descargar en paralelo los 29 días previos para el acumulado real de 30 días
-    prev_dates = [latest_date_obj - datetime.timedelta(days=k) for k in range(1, 30)]
-    accum_30d = latest_arr.copy()
-    valid_days = 1
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for res in pool.map(read_chirps_day, prev_dates):
-            if res is not None and res[1].shape == accum_30d.shape:
-                accum_30d += res[1]
-                valid_days += 1
+    print(f"✓ CHIRPS HTTP observado localizado: {latest_iso} ({valid_days} días leídos en {time.monotonic() - t_ch_start:.1f}s).", flush=True)
 
     if valid_days < 30:
         accum_30d = accum_30d * (30.0 / max(1, valid_days))

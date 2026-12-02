@@ -107,11 +107,12 @@ def ensure_remote_dirs(base_url: str, remote_subpath: str, auth: tuple, created_
             pass
 
 
-def upload_files_to_owncloud(uploads: list) -> int:
+def upload_files_to_owncloud(uploads: list, max_total_seconds: int = 120) -> int:
     """
     Sube una lista de diccionarios:
       [{"local_path": "...", "remote_dir": "04_ANACAFE/HISTORICO", "remote_name": "opcional.csv"}, ...]
-    Retorna la cantidad de archivos subidos exitosamente.
+    Retorna la cantidad de archivos subidos exitosamente, respetando un presupuesto
+    estricto de tiempo total para nunca bloquear flujos de GitHub Actions.
     """
     if _requests is None:
         return 0
@@ -122,8 +123,12 @@ def upload_files_to_owncloud(uploads: list) -> int:
 
     created_cache = set()
     ok_count = 0
+    t0 = time.monotonic()
 
     for item in uploads:
+        if (time.monotonic() - t0) > max_total_seconds:
+            print(f"  Aviso ownCloud: presupuesto de {max_total_seconds}s alcanzado tras {ok_count} archivos.", flush=True)
+            break
         local_path = item.get("local_path")
         if not local_path or not os.path.exists(local_path):
             continue
@@ -137,19 +142,19 @@ def upload_files_to_owncloud(uploads: list) -> int:
         else:
             target_url = f"{base_url}/{urllib.parse.quote(remote_name)}"
 
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 with open(local_path, "rb") as fh:
-                    resp = _requests.put(target_url, data=fh, auth=auth, timeout=60)
+                    resp = _requests.put(target_url, data=fh, auth=auth, timeout=30)
                 if resp.status_code in (200, 201, 204):
                     ok_count += 1
                     print(f"  ✓ ownCloud [{remote_dir or 'raíz'}/{remote_name}] sincronizado.", flush=True)
                     break
-                if attempt == 2:
+                if attempt == 1:
                     print(f"  Aviso ownCloud ({remote_dir}/{remote_name}): HTTP {resp.status_code}", flush=True)
             except Exception as exc:
-                if attempt < 2:
-                    time.sleep(1.0 * (2 ** attempt))
+                if attempt < 1:
+                    time.sleep(1.0)
                 else:
                     print(f"  Aviso ownCloud ({remote_name}): {type(exc).__name__}", flush=True)
 
