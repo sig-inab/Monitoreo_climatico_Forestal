@@ -26,7 +26,12 @@ layers_raw/
 *.nc
 *.tif.aux.xml
 
-# Permitir explícitamente productos ligeros publicados (estaciones y validación)
+# Permitir explícitamente productos ligeros publicados (estaciones, capas web y validación)
+!layers/
+!layers/diario/
+!layers/diario/**
+!layers/climatologia/
+!layers/climatologia/**
 !data/estaciones/
 !data/estaciones/**
 !data/validacion/
