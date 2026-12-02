@@ -1,6 +1,6 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-02T14:35:10Z",
+  "updated_at_utc": "2026-12-02T22:29:33Z",
   "ifs_cycle_utc": "2026-12-02T00:00:00Z",
   "chirps_latest_date": "2026-12-02 (IFS)",
   "cams_source": "Copernicus CAMS Global",
@@ -195,8 +195,8 @@
       ]
     },
     "ndvi": {
-      "title": "Vigorosidad Vegetal NDVI / FAPAR (Copernicus)",
-      "labelName": "NDVI Salud",
+      "title": "NDVI · Copernicus",
+      "labelName": "NDVI",
       "unit": "NDVI",
       "native_res": "Copernicus Sentinel-2 / MODIS",
       "vis_min": 0.15,
@@ -216,6 +216,60 @@
         "0.15 (Bajo)",
         "0.50 (Medio)",
         "0.85 (Denso)"
+      ]
+    },
+    "etPot": {
+      "title": "Evapotranspiración Potencial (mm/día) · FAO-56 / ECMWF",
+      "labelName": "ET Potencial",
+      "unit": "mm/día",
+      "native_res": "ECMWF IFS + FAO-56 Penman-Monteith 30 m",
+      "vis_min": 1.5,
+      "vis_max": 7.5,
+      "u16_min": 0.0,
+      "u16_max": 14.0,
+      "palette": [
+        "#fff7ec",
+        "#fee8c8",
+        "#fdd49e",
+        "#fdbb84",
+        "#fc8d59",
+        "#ef6548",
+        "#d7301f",
+        "#990000"
+      ],
+      "ticks": [
+        "1.5",
+        "3.0",
+        "4.5",
+        "6.0",
+        "7.5+ mm/d"
+      ]
+    },
+    "etReal": {
+      "title": "Evapotranspiración Real (mm/día) · FAO-56 / NDVI",
+      "labelName": "ET Real",
+      "unit": "mm/día",
+      "native_res": "FAO-56 × Kc(NDVI) × Ks(Suelo) 30 m",
+      "vis_min": 0.8,
+      "vis_max": 5.5,
+      "u16_min": 0.0,
+      "u16_max": 12.0,
+      "palette": [
+        "#fff7ec",
+        "#fee8c8",
+        "#fdd49e",
+        "#fdbb84",
+        "#fc8d59",
+        "#ef6548",
+        "#d7301f",
+        "#990000"
+      ],
+      "ticks": [
+        "0.8",
+        "2.0",
+        "3.2",
+        "4.4",
+        "5.5+ mm/d"
       ]
     },
     "estres": {
@@ -383,11 +437,11 @@
     }
   },
   "validation_summary": {
-    "n": 126,
-    "r2": 0.5071,
-    "rmse": 2.305,
-    "mae": 1.595,
-    "pbias": -0.6,
-    "nse": 0.4777
+    "n": 127,
+    "r2": 0.5266,
+    "rmse": 2.246,
+    "mae": 1.577,
+    "pbias": -0.79,
+    "nse": 0.5111
   }
 }
