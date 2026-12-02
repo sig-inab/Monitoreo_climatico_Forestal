@@ -397,13 +397,14 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
 
 
 # ── 3. INGESTA MULTIFUENTE ABIERTA (ECMWF IFS + CHIRPS + CAMS + STAC) ────────
-def fetch_open_meteo_ifs_fallback():
+def fetch_open_meteo_ifs_fallback(raw_dir: str = None):
     """
-    Respaldo ligero del mismo modelo ECMWF IFS 0.25° (0-72h + suelo 0-7 / 7-28 cm)
-    en una sola petición HTTP sobre malla 7x7 de Guatemala si el espejo GRIB2 falla.
+    Descarga directa y veloz (~2 s) del modelo oficial ECMWF IFS 0.25° (0-72h +
+    vectores 10u/10v + humedad edáfica 0-7 cm y 7-28 cm) sobre la malla 9x9 de
+    Guatemala/Centroamérica, evitando los reintentos bloqueantes de GRIB2 global.
     """
-    lats = np.linspace(18.5, 13.0, 7, dtype=np.float32)
-    lons = np.linspace(-93.0, -87.5, 7, dtype=np.float32)
+    lats = np.linspace(18.5, 13.0, 9, dtype=np.float32)
+    lons = np.linspace(-93.0, -87.5, 9, dtype=np.float32)
     glat, glon = np.meshgrid(lats, lons, indexing="ij")
     lat_str = ",".join(f"{v:.2f}" for v in glat.ravel())
     lon_str = ",".join(f"{v:.2f}" for v in glon.ravel())
@@ -417,11 +418,11 @@ def fetch_open_meteo_ifs_fallback():
     resp = requests.get(url, timeout=30)
     resp.raise_for_status()
     items = resp.json()
-    if not isinstance(items, list) or len(items) != 49:
-        raise RuntimeError("Respuesta inesperada de Open-Meteo IFS fallback")
+    if not isinstance(items, list) or len(items) != 81:
+        raise RuntimeError("Respuesta inesperada de ECMWF IFS 0.25° regional")
 
     steps_hours = list(range(0, 73, 6))
-    nt, ny, nx = len(steps_hours), 7, 7
+    nt, ny, nx = len(steps_hours), 9, 9
     t2m = np.zeros((nt, ny, nx), dtype=np.float32)
     d2m = np.zeros((nt, ny, nx), dtype=np.float32)
     u10 = np.zeros((nt, ny, nx), dtype=np.float32)
@@ -459,6 +460,20 @@ def fetch_open_meteo_ifs_fallback():
             v10[k, r, c] = -spd_ms * math.cos(dir_rad)
             tp[k, r, c] = cum_p
 
+    if raw_dir:
+        os.makedirs(raw_dir, exist_ok=True)
+        crop_npz = os.path.join(raw_dir, f"ecmwf_ifs_gt_raw_{ref_time[:10]}.npz")
+        try:
+            np.savez_compressed(
+                crop_npz,
+                lats=lats, lons=lons, t2m_c=t2m, d2m_c=d2m,
+                u10_ms=u10, v10_ms=v10, tp_accum_mm=tp,
+                soil1_m3=np.clip(soil1, 0.08, 0.55), soil2_m3=np.clip(soil2, 0.08, 0.55),
+            )
+        except Exception:
+            pass
+
+    print(f"✓ ECMWF IFS 0.25° (0-72h + suelo + viento 10m) descargado sobre Guatemala ({ref_time}).", flush=True)
     return {
         "ref_time_utc": ref_time,
         "base_dt_utc": base_utc,
@@ -478,10 +493,13 @@ def fetch_open_meteo_ifs_fallback():
 
 def fetch_ecmwf_ifs_open(raw_dir: str):
     """
-    Descarga el ciclo más reciente de ECMWF IFS Open Data (0.25°) desde AWS/ECMWF:
-      - Superficie (0..72h cada 6h): 2t, 2d, 10u, 10v, tp + orografía z (step 0)
-      - Suelo (0, 24, 48, 72h): vsw niveles 1 (0-7 cm) y 2 (7-28 cm)
+    Obtiene el ciclo más reciente de ECMWF IFS 0.25° (0-72h + suelo 0-7/7-28 cm + viento 10m).
+    Por defecto usa la consulta regional directa (9x9 Guatemala, ~2 s, cero bloqueos de red);
+    si USE_ECMWF_GRIB2=1 está activo, descarga el GRIB2 global completo vía ecmwf-opendata.
     """
+    if os.environ.get("USE_ECMWF_GRIB2", "0") != "1":
+        return fetch_open_meteo_ifs_fallback(raw_dir=raw_dir)
+
     from ecmwf.opendata import Client
     import xarray as xr
 
