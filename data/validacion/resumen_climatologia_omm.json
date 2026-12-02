@@ -1,0 +1,19 @@
+{
+  "target_period": "2026-11",
+  "updated_at_utc": "2026-12-02T14:25:34Z",
+  "wmo_normals": {
+    "standard_normal": "1991-2020 (OMM-No. 1203)",
+    "historical_reference_normal": "1961-1990 (OMM-No. 1203)",
+    "national_precip_shift_9120_vs_6190_pct": -6.99
+  },
+  "national_means_5km": {
+    "precip_mm": 176.0,
+    "et0_fao56_mm": 151.9,
+    "bhc_mm": 24.1,
+    "spei3_mean": 1.21,
+    "spei6_mean": 1.31,
+    "spei12_mean": 0.93,
+    "cdd_90d_mean_days": 3.8
+  },
+  "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m"
+}

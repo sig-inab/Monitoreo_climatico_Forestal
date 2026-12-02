@@ -1,0 +1,373 @@
+{
+  "dashboard": "Climatología Forestal y Balance Hídrico (SIG-INAB)",
+  "updated_at_utc": "2026-12-02T14:25:34Z",
+  "target_period": "2026-11",
+  "historical_span": "1961-01 a 2026-11",
+  "standard_normal": "1991-2020 (OMM-1203)",
+  "reference_normal": "1961-1990 (OMM-1203)",
+  "data_source": "Modelo Climatológico Regional Parametrizado (Contingencia Offline)",
+  "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+  "bbox": [
+    -92.3,
+    13.7,
+    -88.15,
+    17.85
+  ],
+  "vis_size": [
+    1800,
+    1800
+  ],
+  "u16_size": [
+    900,
+    900
+  ],
+  "layers": {
+    "bhc": {
+      "title": "Balance Hídrico Climático BHC = P − ET₀ FAO-56 (mm/mes)",
+      "labelName": "Balance BHC",
+      "unit": "mm",
+      "native_res": "~5 km (CHIRPS + TerraClimate/ERA5)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -140.0,
+      "vis_max": 260.0,
+      "u16_min": -300.0,
+      "u16_max": 900.0,
+      "palette": [
+        "#7f0000",
+        "#d73027",
+        "#f46d43",
+        "#fee08b",
+        "#e0f3f8",
+        "#74add1",
+        "#2b8cbe",
+        "#084081"
+      ],
+      "ticks": [
+        "-140 (Déficit)",
+        "0 (Equilibrio)",
+        "+120",
+        "+260 mm"
+      ]
+    },
+    "et0": {
+      "title": "Evapotranspiración de Referencia ET₀ FAO-56 Penman-Monteith (mm/mes)",
+      "labelName": "ET₀ FAO-56",
+      "unit": "mm/mes",
+      "native_res": "~5 km (Penman-Monteith FAO-56)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": 65.0,
+      "vis_max": 185.0,
+      "u16_min": 20.0,
+      "u16_max": 300.0,
+      "palette": [
+        "#fff7ec",
+        "#fee8c8",
+        "#fdd49e",
+        "#fdbb84",
+        "#fc8d59",
+        "#ef6548",
+        "#d7301f",
+        "#7f0000"
+      ],
+      "ticks": [
+        "65",
+        "95",
+        "125",
+        "155",
+        "185+ mm"
+      ]
+    },
+    "spei3": {
+      "title": "Índice Estandarizado Precipitación-Evapotranspiración SPEI-3 (Corto Plazo)",
+      "labelName": "SPEI-3",
+      "unit": "z",
+      "native_res": "~5 km (Log-Logístico OMM 1991-2020)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -2.5,
+      "vis_max": 2.5,
+      "u16_min": -3.5,
+      "u16_max": 3.5,
+      "palette": [
+        "#67001f",
+        "#b2182b",
+        "#d6604d",
+        "#f4a582",
+        "#f7f7f7",
+        "#92c5de",
+        "#4393c3",
+        "#2166ac",
+        "#053061"
+      ],
+      "ticks": [
+        "-2.5 (Seq. Extrema)",
+        "-1.0",
+        "0 (Normal)",
+        "+1.0",
+        "+2.5 (Húmedo)"
+      ]
+    },
+    "spei6": {
+      "title": "Índice Estandarizado Precipitación-Evapotranspiración SPEI-6 (Estacional Forestal)",
+      "labelName": "SPEI-6",
+      "unit": "z",
+      "native_res": "~5 km (Log-Logístico OMM 1991-2020)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -2.5,
+      "vis_max": 2.5,
+      "u16_min": -3.5,
+      "u16_max": 3.5,
+      "palette": [
+        "#67001f",
+        "#b2182b",
+        "#d6604d",
+        "#f4a582",
+        "#f7f7f7",
+        "#92c5de",
+        "#4393c3",
+        "#2166ac",
+        "#053061"
+      ],
+      "ticks": [
+        "-2.5 (Seq. Extrema)",
+        "-1.0",
+        "0 (Normal)",
+        "+1.0",
+        "+2.5 (Húmedo)"
+      ]
+    },
+    "spei12": {
+      "title": "Índice Estandarizado Precipitación-Evapotranspiración SPEI-12 (Estructural Anual)",
+      "labelName": "SPEI-12",
+      "unit": "z",
+      "native_res": "~5 km (Log-Logístico OMM 1991-2020)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -2.5,
+      "vis_max": 2.5,
+      "u16_min": -3.5,
+      "u16_max": 3.5,
+      "palette": [
+        "#67001f",
+        "#b2182b",
+        "#d6604d",
+        "#f4a582",
+        "#f7f7f7",
+        "#92c5de",
+        "#4393c3",
+        "#2166ac",
+        "#053061"
+      ],
+      "ticks": [
+        "-2.5 (Seq. Extrema)",
+        "-1.0",
+        "0 (Normal)",
+        "+1.0",
+        "+2.5 (Húmedo)"
+      ]
+    },
+    "spi3": {
+      "title": "Índice Estandarizado de Precipitación SPI-3 (OMM-1090 Gamma)",
+      "labelName": "SPI-3",
+      "unit": "z",
+      "native_res": "~5 km (Gamma Mixta OMM 1991-2020)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -2.5,
+      "vis_max": 2.5,
+      "u16_min": -3.5,
+      "u16_max": 3.5,
+      "palette": [
+        "#8c510a",
+        "#bf812d",
+        "#dfc27d",
+        "#f6e8c3",
+        "#f5f5f5",
+        "#c7eae5",
+        "#80cdc1",
+        "#35978f",
+        "#01665e"
+      ],
+      "ticks": [
+        "-2.5 (Seco)",
+        "-1.0",
+        "0 (Normal)",
+        "+1.0",
+        "+2.5 (Húmedo)"
+      ]
+    },
+    "spi12": {
+      "title": "Índice Estandarizado de Precipitación SPI-12 (Anual OMM-1090)",
+      "labelName": "SPI-12",
+      "unit": "z",
+      "native_res": "~5 km (Gamma Mixta OMM 1991-2020)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -2.5,
+      "vis_max": 2.5,
+      "u16_min": -3.5,
+      "u16_max": 3.5,
+      "palette": [
+        "#8c510a",
+        "#bf812d",
+        "#dfc27d",
+        "#f6e8c3",
+        "#f5f5f5",
+        "#c7eae5",
+        "#80cdc1",
+        "#35978f",
+        "#01665e"
+      ],
+      "ticks": [
+        "-2.5 (Seco)",
+        "-1.0",
+        "0 (Normal)",
+        "+1.0",
+        "+2.5 (Húmedo)"
+      ]
+    },
+    "cdd": {
+      "title": "Días Secos Consecutivos CDD (< 1.0 mm en ventana 90d, c3s-atlas)",
+      "labelName": "Racha Seca CDD",
+      "unit": "días",
+      "native_res": "~5 km (CHIRPS Diario 90d)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": 0.0,
+      "vis_max": 45.0,
+      "u16_min": 0.0,
+      "u16_max": 95.0,
+      "palette": [
+        "#1a9850",
+        "#91cf60",
+        "#d9ef8b",
+        "#fee08b",
+        "#fc8d59",
+        "#d73027",
+        "#67001f"
+      ],
+      "ticks": [
+        "0 d",
+        "10 d",
+        "20 d (Canícula)",
+        "35 d",
+        "45+ días"
+      ]
+    },
+    "normalPrecip": {
+      "title": "Normal Climatológica Estándar OMM 1991–2020 del Mes (mm)",
+      "labelName": "Normal 1991-2020",
+      "unit": "mm",
+      "native_res": "~5 km ( Estándar OMM-1203 )",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": 20.0,
+      "vis_max": 420.0,
+      "u16_min": 0.0,
+      "u16_max": 1200.0,
+      "palette": [
+        "#f7fbff",
+        "#c6dbef",
+        "#6baed6",
+        "#2171b5",
+        "#08519c",
+        "#08306b"
+      ],
+      "ticks": [
+        "20",
+        "100",
+        "200",
+        "310",
+        "420+ mm"
+      ]
+    },
+    "anomaliaPrecip": {
+      "title": "Anomalía Porcentual de Precipitación respecto a Normal 1991–2020 (%)",
+      "labelName": "Anomalía Lluvia",
+      "unit": "%",
+      "native_res": "~5 km (OMM-1203 1991-2020)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": 25.0,
+      "vis_max": 175.0,
+      "u16_min": 0.0,
+      "u16_max": 400.0,
+      "palette": [
+        "#8c510a",
+        "#d8b365",
+        "#f6e8c3",
+        "#f5f5f5",
+        "#c7eae5",
+        "#5ab4ac",
+        "#01665e"
+      ],
+      "ticks": [
+        "25% (Déficit)",
+        "75%",
+        "100% (Normal)",
+        "135%",
+        "175%+"
+      ]
+    },
+    "gaussen": {
+      "title": "Balance Ombrotérmico de Gaussen P − 2T (Referencia Comparativa)",
+      "labelName": "Gaussen (Comp.)",
+      "unit": "idx",
+      "native_res": "~5 km (Referencia Secundaria)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": -40.0,
+      "vis_max": 260.0,
+      "u16_min": -150.0,
+      "u16_max": 900.0,
+      "palette": [
+        "#7f0000",
+        "#d73027",
+        "#f46d43",
+        "#fee08b",
+        "#a7f3d0",
+        "#38bdf8",
+        "#0284c7",
+        "#1e3a8a"
+      ],
+      "ticks": [
+        "-40 (Seco P<2T)",
+        "0 (Umbral)",
+        "+120",
+        "+260"
+      ]
+    },
+    "martonne": {
+      "title": "Índice de Aridez Mensual de De Martonne (Referencia Comparativa)",
+      "labelName": "De Martonne (Comp.)",
+      "unit": "idx",
+      "native_res": "~5 km (Referencia Secundaria)",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m",
+      "vis_min": 10.0,
+      "vis_max": 130.0,
+      "u16_min": 0.0,
+      "u16_max": 350.0,
+      "palette": [
+        "#d7191c",
+        "#fdae61",
+        "#ffffbf",
+        "#a6d96a",
+        "#38bdf8",
+        "#1d4ed8",
+        "#1e3a8a"
+      ],
+      "ticks": [
+        "<15 (Árido)",
+        "30 (Semiárido)",
+        "60 (Húmedo)",
+        "120+ (Perhúmedo)"
+      ]
+    }
+  },
+  "national_summary": {
+    "precip_mm": 176.0,
+    "et0_fao56_mm": 151.9,
+    "bhc_mm": 24.1,
+    "spei3_mean": 1.21,
+    "spei6_mean": 1.31,
+    "spei12_mean": 0.93,
+    "cdd_90d_mean_days": 3.8
+  },
+  "normals_comparison": {
+    "standard_normal": "1991-2020 (OMM-No. 1203)",
+    "historical_reference_normal": "1961-1990 (OMM-No. 1203)",
+    "national_precip_shift_9120_vs_6190_pct": -6.99
+  }
+}
