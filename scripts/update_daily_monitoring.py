@@ -838,13 +838,11 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
     # 1. Prioridad máxima: NASA MODIS MOD13Q1 v6.1 (250 m, 16-day composite) vía Planetary Computer STAC
     try:
         t0 = time.monotonic()
-        end_d = datetime.date.today()
-        start_d = end_d - datetime.timedelta(days=65)
         search_payload = {
             "collections": ["modis-13Q1-061"],
             "bbox": list(BBOX_GT),
-            "datetime": f"{start_d.isoformat()}T00:00:00Z/{end_d.isoformat()}T23:59:59Z",
-            "limit": 16,
+            "sortby": [{"field": "properties.datetime", "direction": "desc"}],
+            "limit": 12,
         }
         r_stac = requests.post(
             "https://planetarycomputer.microsoft.com/api/stac/v1/search",
@@ -880,10 +878,9 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
                 tiles_read = 0
                 with rasterio.Env(
                     GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-                    GDAL_HTTP_TIMEOUT="15",
+                    GDAL_HTTP_TIMEOUT="20",
                     GDAL_HTTP_CONNECTTIMEOUT="10",
-                    GDAL_HTTP_MAX_RETRY="1",
-                    CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+                    GDAL_HTTP_MAX_RETRY="2",
                 ):
                     for item in latest_items[:4]:
                         asset = item.get("assets", {}).get("250m_16_days_NDVI")
