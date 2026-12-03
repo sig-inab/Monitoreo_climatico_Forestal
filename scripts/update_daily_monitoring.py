@@ -841,7 +841,7 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
         search_payload = {
             "collections": ["modis-13Q1-061"],
             "bbox": list(BBOX_GT),
-            "sortby": [{"field": "properties.datetime", "direction": "desc"}],
+            "sortby": [{"field": "properties.start_datetime", "direction": "desc"}],
             "limit": 12,
         }
         r_stac = requests.post(
@@ -862,14 +862,18 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
             if not feats or not sas_token:
                 debug_note = f"feats={len(feats)},tok={bool(sas_token)}"
             else:
-                # Agrupar por fecha del compuesto (los tiles de Guatemala comparten el mismo día)
-                feats.sort(key=lambda f: f.get("properties", {}).get("datetime", ""), reverse=True)
-                latest_dt = feats[0].get("properties", {}).get("datetime", "")[:10]
-                latest_items = [f for f in feats if f.get("properties", {}).get("datetime", "").startswith(latest_dt)]
+                # En compuestos MODIS de 16 días, 'datetime' es None y la fecha viene en 'start_datetime'
+                def item_dt(f):
+                    p = f.get("properties") or {}
+                    return str(p.get("start_datetime") or p.get("datetime") or p.get("end_datetime") or "")
+
+                feats.sort(key=item_dt, reverse=True)
+                latest_dt = item_dt(feats[0])[:10]
+                latest_items = [f for f in feats if item_dt(f).startswith(latest_dt)]
                 if len(latest_items) < 2 and len(feats) > len(latest_items):
-                    prev_dt = next((f.get("properties", {}).get("datetime", "")[:10] for f in feats if not f.get("properties", {}).get("datetime", "").startswith(latest_dt)), None)
+                    prev_dt = next((item_dt(f)[:10] for f in feats if not item_dt(f).startswith(latest_dt)), None)
                     if prev_dt:
-                        latest_items.extend([f for f in feats if f.get("properties", {}).get("datetime", "").startswith(prev_dt)])
+                        latest_items.extend([f for f in feats if item_dt(f).startswith(prev_dt)])
 
                 h, w = dem_m.shape
                 xmin = 6378137.0 * math.radians(BBOX_GT[0])
