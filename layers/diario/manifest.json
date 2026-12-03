@@ -1,11 +1,11 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-02T22:29:33Z",
-  "ifs_cycle_utc": "2026-12-02T00:00:00Z",
-  "chirps_latest_date": "2026-12-02 (IFS)",
+  "updated_at_utc": "2026-12-03T06:32:59Z",
+  "ifs_cycle_utc": "2026-12-03T00:00:00Z",
+  "chirps_latest_date": "2026-12-03 (IFS)",
   "cams_source": "Copernicus CAMS Global",
   "ndvi_source": "Índice Biofísico Fenológico + Humedad Radicular",
-  "cartographic_deployment_resolution": "30 m (Copernicus GLO-30 DEM Topoclimatic Downscaling)",
+  "cartographic_deployment_resolution": "460 m (Desagregación Topoclimática con DEM_Guatemala_20m INAB/IGN)",
   "bbox": [
     -92.3,
     13.7,
@@ -438,10 +438,10 @@
   },
   "validation_summary": {
     "n": 127,
-    "r2": 0.5266,
-    "rmse": 2.246,
-    "mae": 1.577,
-    "pbias": -0.79,
-    "nse": 0.5111
+    "r2": 0.5075,
+    "rmse": 2.286,
+    "mae": 1.615,
+    "pbias": -0.55,
+    "nse": 0.4936
   }
 }
