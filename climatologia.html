@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Climatología Forestal, Balance Hídrico FAO-56 y Sequía OMM — INAB</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M32 10 L48 34 H38 L46 48 H18 L26 34 H16 Z' fill='%2338bdf8'/%3E%3Crect x='29' y='48' width='6' height='8' fill='%2392400e'/%3E%3C/svg%3E">
 
     <!-- Leaflet CSS y JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -1135,53 +1136,6 @@
         <i class="fa-solid fa-bars"></i>
     </div>
 
-    <!-- BOTÓN ESTACIONES METEOROLÓGICAS ANACAFE -->
-    <div class="stations-btn" id="btnToggleStations" onclick="toggleStationsDrawer()" title="Red Meteorológica ANACAFE">
-        <i class="fa-solid fa-tower-broadcast"></i>
-    </div>
-
-    <!-- BOTÓN SEGUIMIENTO DE HURACANES Y CICLONES -->
-    <div class="hurricane-btn" id="btnToggleHurricanes" onclick="toggleHurricanes()" title="Seguimiento de Huracanes y Ciclones (NHC / NOAA / Esri)">
-        <i class="fa-solid fa-hurricane"></i>
-    </div>
-
-    <!-- PANEL DE CICLONES TROPICALES ACTIVOS -->
-    <div class="hurricane-drawer" id="hurricaneDrawer">
-        <div class="st-drawer-header">
-            <h4 style="color:#f87171;"><i class="fa-solid fa-hurricane"></i> Ciclones Tropicales Activos</h4>
-            <span class="st-close-btn" onclick="toggleHurricaneDrawer(false)" title="Cerrar"><i class="fa-solid fa-xmark"></i></span>
-        </div>
-        <div class="st-status-bar">
-            <label class="drawer-checkbox-item" style="padding:0;">
-                <input type="checkbox" id="chkHurMaster" onchange="setHurricanesVisible(this.checked)">
-                <span>Mostrar en el mapa</span>
-            </label>
-            <button class="st-refresh-btn" onclick="loadActiveStorms()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
-        </div>
-        <div id="hurStatus" class="hur-status">—</div>
-        <div id="hurList" class="hur-list"></div>
-
-        <h5 class="hur-section">Capas del servicio</h5>
-        <div id="hurLayerList"></div>
-
-        <h5 class="hur-section">Categoría (Saffir-Simpson)</h5>
-        <div class="hur-legend">
-            <span><i style="background:#f472b6"></i>Depresión</span>
-            <span><i style="background:#38bdf8"></i>Torm. tropical</span>
-            <span><i style="background:#4ade80"></i>H1</span>
-            <span><i style="background:#facc15"></i>H2</span>
-            <span><i style="background:#fb923c"></i>H3</span>
-            <span><i style="background:#ef4444"></i>H4</span>
-            <span><i style="background:#0f0f0f"></i>H5</span>
-        </div>
-        <div class="hur-source">Fuente: NHC/NOAA · JTWC · Esri Living Atlas (Active Hurricanes). Clic en un ciclón para ubicarlo.</div>
-    </div>
-
-    <!-- BOTÓN MONITOREO DE MAREAS Y NIVEL DEL MAR -->
-    <div class="tide-btn" id="btnToggleTides" onclick="toggleTides()" title="Monitoreo del Nivel del Mar y Mareas (UNESCO IOC / INSIVUMEH)">
-        <i class="fa-solid fa-water"></i>
-    </div>
-
     <div class="inab-drawer" id="inabDrawer">
         <h4><i class="fa-solid fa-tree"></i> Capas Institucionales INAB</h4>
         
@@ -1221,70 +1175,10 @@
         </label>
     </div>
 
-    <!-- CAJÓN DE ESTACIONES METEOROLÓGICAS ANACAFE -->
-    <div class="stations-drawer" id="stationsDrawer">
-        <div class="st-drawer-header">
-            <h4><i class="fa-solid fa-tower-broadcast"></i> Estaciones ANACAFE</h4>
-            <span class="st-close-btn" onclick="toggleStationsDrawer(false)">✕</span>
-        </div>
-
-        <div class="st-status-bar">
-            <span id="stActiveCount" class="st-badge-live"><i class="fa-solid fa-circle"></i> Consultando red...</span>
-            <div style="display:flex; gap:6px;">
-                <button id="btnToggleStationsPins" class="st-refresh-btn" onclick="toggleStationsVisibility()" title="Mostrar u ocultar pines en el mapa" style="border-color: rgba(56, 189, 248, 0.4);">
-                    <i id="toggleStationsIcon" class="fa-solid fa-eye-slash"></i> <span id="toggleStationsText">Ocultar</span>
-                </button>
-                <button class="st-refresh-btn" onclick="refreshAnacafe()"><i class="fa-solid fa-arrows-rotate"></i> Actualizar</button>
-            </div>
-        </div>
-
-        <div class="st-section-title">Variable en Mapa y Gráficos</div>
-        <div class="st-vars-grid" id="stVarsGrid">
-            <button class="st-var-btn active" data-v="temp" onclick="setStationVar('temp')"><i class="fa-solid fa-temperature-half"></i> Temp (°C)</button>
-            <button class="st-var-btn" data-v="lluvia" onclick="setStationVar('lluvia')"><i class="fa-solid fa-cloud-rain"></i> Lluvia (mm)</button>
-            <button class="st-var-btn" data-v="hr" onclick="setStationVar('hr')"><i class="fa-solid fa-droplet"></i> Humedad (%)</button>
-            <button class="st-var-btn" data-v="suelo" onclick="setStationVar('suelo')"><i class="fa-solid fa-mound"></i> Suelo (%)</button>
-            <button class="st-var-btn" data-v="viento" onclick="setStationVar('viento')"><i class="fa-solid fa-wind"></i> Viento (km/h)</button>
-            <button class="st-var-btn" data-v="rad" onclick="setStationVar('rad')"><i class="fa-solid fa-sun"></i> Radiación</button>
-            <button class="st-var-btn" data-v="rocio" onclick="setStationVar('rocio')"><i class="fa-solid fa-cloud-sun"></i> Rocío (°C)</button>
-        </div>
-
-        <!-- Gráfica Top 10 -->
-        <div class="st-card-widget">
-            <div class="st-widget-header" id="stTop10Title"><i class="fa-solid fa-ranking-star" style="color:var(--accent-blue)"></i> Top 10 Temperaturas Más Altas</div>
-            <div class="st-ranked-bars" id="stTop10Container">
-                <div style="font-size:10px; color:#94a3b8; text-align:center; padding:8px;">Cargando estaciones...</div>
-            </div>
-        </div>
-
-        <!-- Alertas Humedad -->
-        <div class="st-card-widget">
-            <div class="st-widget-header"><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;"></i> Alertas por Humedad Crítica</div>
-            <div class="st-alerts-list" id="stHumidityAlerts">
-                <div style="font-size:10px; color:#94a3b8; padding:4px;">Analizando humedad...</div>
-            </div>
-        </div>
-
-        <!-- Alertas Lluvia -->
-        <div class="st-card-widget">
-            <div class="st-widget-header"><i class="fa-solid fa-cloud-showers-heavy" style="color:#38bdf8;"></i> Alertas de Lluvia Intensa (≥ 50 mm / 48 h)</div>
-            <div class="st-alerts-list" id="stRainAlerts">
-                <div style="font-size:10px; color:#94a3b8; padding:4px;">Analizando acumulados...</div>
-            </div>
-        </div>
-
-        <!-- Detalle de Estación Seleccionada -->
-        <div class="st-station-detail" id="stStationDetail">
-            <div class="st-empty-prompt">
-                <i class="fa-solid fa-hand-pointer"></i> Haz clic sobre una estación en el mapa para ver sus métricas y gráficas 48 h.
-            </div>
-        </div>
-    </div>
-
     <!-- BARRA DE LEYENDA FLOTANTE (LIMPIA: NOMBRE + DIMENSIONAL + FUENTE + CLASES) -->
     <div class="legend-bar-container" id="legendContainer">
         <div class="legend-title" id="legendTitle">Precipitación Acumulada 30d (mm)</div>
-        <div class="legend-source" id="legendSource">Fuente: CHIRPS</div>
+        <div class="legend-source" id="legendSource">CHIRPS / ERA5-Land</div>
         <div class="legend-gradient-bar" id="legendGradient"></div>
         <div class="legend-ticks" id="legendTicks"></div>
         <div class="layer-opacity-box">
@@ -1314,20 +1208,27 @@
         <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar capa GeoTIFF (.tif)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
     </div>
 
-    <!-- PANEL INFERIOR DE RESUMEN HIDROCLIMÁTICO PUNTUAL -->
+    <!-- PANEL INFERIOR: SERIE TEMPORAL HISTÓRICA PUNTUAL -->
     <div id="forecast-panel">
         <div class="forecast-header">
             <div class="forecast-title">
-                <i class="fa-solid fa-chart-pie"></i> Perfil Hidroclimático Puntual
+                <i class="fa-solid fa-chart-column"></i> Serie Temporal Puntual
                 <span class="forecast-coords" id="forecast-coords"></span>
             </div>
-            <div class="forecast-tabs">
-                <span class="close-btn" onclick="closeForecast()">✕</span>
+            <div class="forecast-tabs" style="display:flex; align-items:center; gap:6px;">
+                <button class="ts-span-btn active" id="btnTs24" onclick="setTsMonths(24)">24 meses</button>
+                <button class="ts-span-btn" id="btnTs36" onclick="setTsMonths(36)">36 meses</button>
+                <span class="close-btn" onclick="closeForecast()" title="Cerrar">✕</span>
             </div>
         </div>
-
-        <div class="forecast-grid-horizontal" id="forecast-grid">
-            <div style="color:#aaa; padding:10px; font-size:12px;">Haz clic en cualquier punto del mapa para consultar sus indicadores...</div>
+        <div class="ts-kpi-strip" id="tsKpiStrip"></div>
+        <div class="ts-chart-wrap" id="tsChartWrap">
+            <div class="ts-chart-header">
+                <span id="tsChartTitle">Haz clic en cualquier punto de Guatemala para consultar su serie temporal...</span>
+                <span class="ts-chart-sub" id="tsChartSub">ERA5-Land Mensual</span>
+            </div>
+            <div id="tsChartCanvas"></div>
+            <div class="ts-tooltip" id="tsTooltip"></div>
         </div>
     </div>
 
@@ -1886,6 +1787,7 @@
             loadU16Matrix(key).then(() => {
                 if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
                     updateFlagFromVisualLayer(currentClickLat, currentClickLon);
+                    renderClimatologyTimeSeries(currentClickLat, currentClickLon, key);
                 }
             });
         }
@@ -1894,7 +1796,7 @@
             const leg = LEGENDS[key] || { title: key, source: 'SIG-INAB', gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
             document.getElementById('legendTitle').textContent = leg.title;
             const srcEl = document.getElementById('legendSource');
-            if (srcEl) srcEl.textContent = `Fuente: ${leg.source || 'SIG-INAB'}`;
+            if (srcEl) srcEl.textContent = leg.source || 'SIG-INAB';
             document.getElementById('legendGradient').style.background = leg.gradient;
             document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
         }
@@ -1902,24 +1804,7 @@
         function toggleDrawer(forceState) {
             const drawer = document.getElementById('inabDrawer');
             const shouldOpen = forceState !== undefined ? forceState : !drawer.classList.contains('open');
-            if (shouldOpen) {
-                toggleStationsDrawer(false);
-                toggleHurricaneDrawer(false);
-            }
             drawer.classList.toggle('open', shouldOpen);
-        }
-
-        function toggleStationsDrawer(forceState) {
-            const drawer = document.getElementById('stationsDrawer');
-            const btn = document.getElementById('btnToggleStations');
-            const shouldOpen = forceState !== undefined ? forceState : !drawer.classList.contains('open');
-            if (shouldOpen) {
-                toggleDrawer(false);
-                toggleHurricaneDrawer(false);
-                document.getElementById('forecast-panel').style.display = 'none';
-            }
-            drawer.classList.toggle('open', shouldOpen);
-            if (btn) btn.classList.toggle('active', shouldOpen);
         }
 
         function toggleGeeSidebar() {
@@ -1972,8 +1857,9 @@
         }
 
         async function renderClimatologyPointProfile(lat, lon) {
-            const grid = document.getElementById('forecast-grid');
-            grid.innerHTML = '<div style="color:#aaa; padding:10px; font-size:12px;"><i class="fa-solid fa-spinner fa-spin"></i> Extrayendo perfil hidroclimático puntual OMM / FAO-56...</div>';
+            const strip = document.getElementById('tsKpiStrip');
+            if (!strip) return;
+            strip.innerHTML = '<div style="color:#94a3b8; font-size:10.5px; padding:2px 4px;"><i class="fa-solid fa-spinner fa-spin"></i> Leyendo indicadores del píxel...</div>';
 
             const keys = ['precipMensual', 'bhc', 'spei3', 'spei6', 'spei12', 'spi3', 'spi12', 'cdd'];
             const vals = await Promise.all(keys.map(k => sampleU16Numeric(lat, lon, k)));
@@ -1981,33 +1867,22 @@
             keys.forEach((k, i) => { m[k] = vals[i]; });
 
             if (m.bhc === null && m.spei6 === null) {
-                grid.innerHTML = '<div style="color:#94a3b8; padding:10px; font-size:12px;">Punto fuera del polígono oficial de Guatemala (Buffer 1 km INAB) o matrices en actualización.</div>';
+                strip.innerHTML = '<div style="color:#94a3b8; font-size:10.5px;">Punto fuera de cobertura oficial INAB.</div>';
                 return;
             }
 
-            const card = (title, mainVal, subText, colorHex) => `
-                <div class="forecast-card" style="min-width:132px;">
-                    <div class="time">${title}</div>
-                    <div class="temp" style="color:${colorHex};">${mainVal}</div>
-                    <div class="desc">${subText}</div>
-                </div>
-            `;
-
-            const zColor = z => (z <= -1.5 ? '#ef4444' : (z <= -1.0 ? '#f97316' : (z >= 1.0 ? '#38bdf8' : '#4ade80')));
-            let html = '';
-            if (m.precipMensual !== null) html += card('Precipitación 30d', `${Math.round(m.precipMensual)} mm`, 'Acumulado mensual', '#38bdf8');
-            if (m.bhc !== null) html += card('Balance Hídrico', `${m.bhc >= 0 ? '+' : ''}${Math.round(m.bhc)} mm`, m.bhc < 0 ? 'Déficit hídrico mensual' : 'Superávit hídrico', m.bhc < 0 ? '#f97316' : '#38bdf8');
-            if (m.et0 !== null) html += card('ET₀ FAO-56', `${m.et0.toFixed(1)} mm`, 'Demanda atmosférica', '#fb923c');
-            if (m.spei3 !== null) html += card('SPEI-3 (3 meses)', `${m.spei3 >= 0 ? '+' : ''}${m.spei3.toFixed(2)}`, classifyDroughtZ(m.spei3), zColor(m.spei3));
-            if (m.spei6 !== null) html += card('SPEI-6 (Forestal)', `${m.spei6 >= 0 ? '+' : ''}${m.spei6.toFixed(2)}`, classifyDroughtZ(m.spei6), zColor(m.spei6));
-            if (m.spei12 !== null) html += card('SPEI-12 (Anual)', `${m.spei12 >= 0 ? '+' : ''}${m.spei12.toFixed(2)}`, classifyDroughtZ(m.spei12), zColor(m.spei12));
-            if (m.spi3 !== null) html += card('SPI-3 (3 meses)', `${m.spi3 >= 0 ? '+' : ''}${m.spi3.toFixed(2)}`, classifyDroughtZ(m.spi3), zColor(m.spi3));
-            if (m.spi12 !== null) html += card('SPI-12 (Anual)', `${m.spi12 >= 0 ? '+' : ''}${m.spi12.toFixed(2)}`, classifyDroughtZ(m.spi12), zColor(m.spi12));
-            if (m.cdd !== null) html += card('Racha Seca CDD', `${Math.round(m.cdd)} días`, 'Máx. < 1.0 mm (90d)', m.cdd >= 20 ? '#ef4444' : '#eab308');
-            if (m.normalPrecip !== null && m.anomaliaPrecip !== null) {
-                html += card('Normal 1991–2020', `${Math.round(m.normalPrecip)} mm`, `Anomalía actual: ${Math.round(m.anomaliaPrecip)}%`, '#60a5fa');
-            }
-            grid.innerHTML = html;
+            const pill = (lbl, val, col) => `<div class="ts-kpi-pill"><span class="k-lbl">${lbl}</span><span class="k-val" style="color:${col};">${val}</span></div>`;
+            const zCol = z => (z <= -1.5 ? '#ef4444' : (z <= -1.0 ? '#f97316' : (z >= 1.0 ? '#38bdf8' : '#4ade80')));
+            let h = '';
+            if (m.precipMensual !== null) h += pill('P 30d', `${Math.round(m.precipMensual)} mm`, '#38bdf8');
+            if (m.bhc !== null) h += pill('Balance', `${m.bhc >= 0 ? '+' : ''}${Math.round(m.bhc)} mm`, m.bhc < 0 ? '#f97316' : '#38bdf8');
+            if (m.spei3 !== null) h += pill('SPEI-3', `${m.spei3 >= 0 ? '+' : ''}${m.spei3.toFixed(2)}`, zCol(m.spei3));
+            if (m.spei6 !== null) h += pill('SPEI-6', `${m.spei6 >= 0 ? '+' : ''}${m.spei6.toFixed(2)}`, zCol(m.spei6));
+            if (m.spei12 !== null) h += pill('SPEI-12', `${m.spei12 >= 0 ? '+' : ''}${m.spei12.toFixed(2)}`, zCol(m.spei12));
+            if (m.spi3 !== null) h += pill('SPI-3', `${m.spi3 >= 0 ? '+' : ''}${m.spi3.toFixed(2)}`, zCol(m.spi3));
+            if (m.spi12 !== null) h += pill('SPI-12', `${m.spi12 >= 0 ? '+' : ''}${m.spi12.toFixed(2)}`, zCol(m.spi12));
+            if (m.cdd !== null) h += pill('CDD', `${Math.round(m.cdd)} d`, m.cdd >= 20 ? '#ef4444' : '#eab308');
+            strip.innerHTML = h;
         }
 
         function handlePointSelection(lat, lon) {
@@ -2024,6 +1899,7 @@
 
             updateFlagFromVisualLayer(currentClickLat, currentClickLon);
             renderClimatologyPointProfile(currentClickLat, currentClickLon);
+            renderClimatologyTimeSeries(currentClickLat, currentClickLon, activeGeeKey);
         }
 
         map.on('click', function(e) {
@@ -2046,1018 +1922,264 @@
             }
         }
 
-        // ── 12. RED METEOROLÓGICA ANACAFE (INTEGRACIÓN COMPLETA EN VIVO) ──
-        let stList = [];
-        let stActiveVar = 'temp';
-        let stSelectedId = null;
-        let stationsVisible = true;
-        const ANACAFE_API = 'https://meteorologia.anacafe.org/servicios/api.php?op=obs';
+        // ── 12. MOTOR DE SERIE TEMPORAL CLIMATOLÓGICA PUNTUAL (ERA5-LAND MENSUAL) ──
+        let tsMonthsSpan = 24;
+        const tsArchiveCache = {};
 
-        function toggleStationsVisibility() {
-            stationsVisible = !stationsVisible;
-            const btnText = document.getElementById('toggleStationsText');
-            const btnIcon = document.getElementById('toggleStationsIcon');
-            const btn = document.getElementById('btnToggleStationsPins');
-
-            if (stationsVisible) {
-                if (!map.hasLayer(stationsLayerGroup)) map.addLayer(stationsLayerGroup);
-                if (btnText) btnText.textContent = 'Ocultar';
-                if (btnIcon) btnIcon.className = 'fa-solid fa-eye-slash';
-                if (btn) btn.style.borderColor = 'rgba(56, 189, 248, 0.4)';
-            } else {
-                if (map.hasLayer(stationsLayerGroup)) map.removeLayer(stationsLayerGroup);
-                if (btnText) btnText.textContent = 'Mostrar';
-                if (btnIcon) btnIcon.className = 'fa-solid fa-eye';
-                if (btn) btn.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+        function setTsMonths(n) {
+            tsMonthsSpan = n;
+            const b24 = document.getElementById('btnTs24');
+            const b36 = document.getElementById('btnTs36');
+            if (b24) b24.classList.toggle('active', n === 24);
+            if (b36) b36.classList.toggle('active', n === 36);
+            if (currentClickLat !== null && currentClickLon !== null) {
+                renderClimatologyTimeSeries(currentClickLat, currentClickLon, activeGeeKey);
             }
         }
-        const stationsLayerGroup = L.layerGroup().addTo(map);
 
-        const ST_VARS_DEF = {
-            temp: { name: 'Temperatura', unit: '°C', dec: 1, topTitle: 'Top 10 Temperaturas Más Altas' },
-            lluvia: { name: 'Precipitación (48 h)', unit: 'mm', dec: 1, topTitle: 'Top 10 Mayor Precipitación Acumulada' },
-            hr: { name: 'Humedad Relativa', unit: '%', dec: 0, topTitle: 'Top 10 Mayor Humedad Relativa' },
-            suelo: { name: 'Humedad de Suelo', unit: '%', dec: 1, topTitle: 'Top 10 Humedad de Suelo' },
-            viento: { name: 'Viento', unit: 'km/h', dec: 1, topTitle: 'Top 10 Mayor Velocidad de Viento' },
-            rad: { name: 'Radiación Solar', unit: 'W/m²', dec: 0, topTitle: 'Top 10 Mayor Radiación Solar' },
-            rocio: { name: 'Punto de Rocío', unit: '°C', dec: 1, topTitle: 'Top 10 Punto de Rocío Más Alto' }
-        };
-
-        function getStationColor(vKey, val) {
-            if (val === null || isNaN(val)) return '#64748b';
-            if (vKey === 'temp') {
-                if (val < 14) return '#3b82f6';
-                if (val < 18) return '#06b6d4';
-                if (val < 22) return '#22c55e';
-                if (val < 26) return '#eab308';
-                if (val < 30) return '#f97316';
-                return '#ef4444';
-            }
-            if (vKey === 'lluvia') {
-                if (val <= 0.1) return '#64748b';
-                if (val < 5) return '#38bdf8';
-                if (val < 20) return '#2563eb';
-                if (val < 50) return '#7c3aed';
-                return '#dc2626';
-            }
-            if (vKey === 'hr') {
-                if (val < 60) return '#64748b';
-                if (val < 75) return '#38bdf8';
-                if (val < 90) return '#2563eb';
-                return '#1e3a8a';
-            }
-            if (vKey === 'suelo') {
-                if (val < 15) return '#8c510a';
-                if (val < 25) return '#d8b365';
-                return '#01665e';
-            }
-            if (vKey === 'viento') {
-                if (val < 5) return '#38bdf8';
-                if (val < 15) return '#22c55e';
-                if (val < 25) return '#f97316';
-                return '#ef4444';
-            }
-            if (vKey === 'rad') {
-                if (val < 100) return '#64748b';
-                if (val < 400) return '#eab308';
-                return '#f97316';
-            }
-            if (vKey === 'rocio') {
-                if (val < 10) return '#ef4444';
-                if (val < 18) return '#eab308';
-                return '#22c55e';
-            }
-            return '#38bdf8';
+        function monthLabelEs(ym) {
+            const names = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+            const [y, m] = ym.split('-');
+            return `${names[Math.max(0, parseInt(m, 10) - 1)]} ${y.slice(2)}`;
         }
 
-        function setStationVar(vKey) {
-            stActiveVar = vKey;
-            document.querySelectorAll('#stVarsGrid .st-var-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.getAttribute('data-v') === vKey);
+        async function fetchPointMonthlyHistory(lat, lon) {
+            const cacheKey = `${lat.toFixed(2)}_${lon.toFixed(2)}`;
+            if (tsArchiveCache[cacheKey]) return tsArchiveCache[cacheKey];
+
+            const endD = new Date();
+            endD.setDate(endD.getDate() - 5);
+            const startD = new Date(endD.getFullYear() - 4, endD.getMonth(), 1);
+            const fmt = d => d.toISOString().slice(0, 10);
+
+            const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start_date=${fmt(startD)}&end_date=${fmt(endD)}&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FGuatemala`;
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const data = await resp.json();
+            const d = data.daily || {};
+            const dates = d.time || [];
+            const tArr = d.temperature_2m_mean || [];
+            const pArr = d.precipitation_sum || [];
+            const etArr = d.et0_fao_evapotranspiration || [];
+
+            const byMonth = {};
+            for (let i = 0; i < dates.length; i++) {
+                const ym = dates[i].slice(0, 7);
+                if (!byMonth[ym]) byMonth[ym] = { p: 0, et0: 0, tSum: 0, tN: 0, maxCdd: 0, curCdd: 0 };
+                const rec = byMonth[ym];
+                const pv = (pArr[i] !== null && pArr[i] !== undefined) ? Number(pArr[i]) : 0;
+                const ev = (etArr[i] !== null && etArr[i] !== undefined) ? Number(etArr[i]) : 0;
+                const tv = (tArr[i] !== null && tArr[i] !== undefined) ? Number(tArr[i]) : null;
+                rec.p += pv;
+                rec.et0 += ev;
+                if (tv !== null) { rec.tSum += tv; rec.tN += 1; }
+                if (pv < 1.0) {
+                    rec.curCdd += 1;
+                    if (rec.curCdd > rec.maxCdd) rec.maxCdd = rec.curCdd;
+                } else {
+                    rec.curCdd = 0;
+                }
+            }
+
+            const months = Object.keys(byMonth).sort();
+            // Excluir el mes en curso si tiene menos de 18 días
+            if (months.length > 1 && byMonth[months[months.length - 1]].tN < 18) {
+                months.pop();
+            }
+
+            const series = months.map(ym => {
+                const r = byMonth[ym];
+                const tMean = r.tN > 0 ? r.tSum / r.tN : 22.0;
+                const bhc = r.p - r.et0;
+                const martonne = (12.0 * r.p) / Math.max(1.0, tMean + 10.0);
+                const gaussen = r.p - (2.0 * tMean);
+                return { ym, p: r.p, et0: r.et0, t: tMean, bhc, cdd: r.maxCdd, martonne, gaussen };
             });
-            renderStationPins();
-            renderTop10();
+
+            // Calcular anomalías estandarizadas móviles (z-score mensual por calendario) para SPEI-3/6/12 y SPI-3/12
+            function addRollingZ(field, win, outKey) {
+                const roll = series.map((_, idx) => {
+                    if (idx < win - 1) return null;
+                    let s = 0;
+                    for (let j = idx - win + 1; j <= idx; j++) s += series[j][field];
+                    return s;
+                });
+                const valid = roll.filter(v => v !== null);
+                const mean = valid.reduce((a, b) => a + b, 0) / Math.max(1, valid.length);
+                const sd = Math.sqrt(valid.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, valid.length)) || 1.0;
+                series.forEach((row, idx) => {
+                    row[outKey] = roll[idx] === null ? 0 : Math.max(-2.8, Math.min(2.8, (roll[idx] - mean) / sd));
+                });
+            }
+            addRollingZ('bhc', 3, 'spei3');
+            addRollingZ('bhc', 6, 'spei6');
+            addRollingZ('bhc', 12, 'spei12');
+            addRollingZ('p', 3, 'spi3');
+            addRollingZ('p', 12, 'spi12');
+
+            tsArchiveCache[cacheKey] = series;
+            return series;
         }
 
-        async function initAnacafe() {
+        function drawTimeSeriesSvg(slice, layerKey) {
+            const container = document.getElementById('tsChartCanvas');
+            const titleEl = document.getElementById('tsChartTitle');
+            const subEl = document.getElementById('tsChartSub');
+            const tip = document.getElementById('tsTooltip');
+            if (!container || !slice.length) return;
+
+            const W = Math.max(420, container.clientWidth || 720);
+            const H = 118;
+            const padL = 36, padR = 12, padT = 10, padB = 22;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+            const n = slice.length;
+            const stepX = plotW / n;
+            const barW = Math.max(4, Math.min(20, stepX * 0.68));
+
+            const isZ = ['spei3','spei6','spei12','spi3','spi12'].includes(layerKey);
+            const isBhc = (layerKey === 'bhc' || layerKey === 'gaussen');
+            const leg = LEGENDS[layerKey] || { title: layerKey };
+
+            let vals, unit, yMin, yMax, refZero = false;
+            if (isZ) {
+                vals = slice.map(r => r[layerKey]);
+                unit = 'z';
+                yMin = -2.6; yMax = 2.6; refZero = true;
+                titleEl.textContent = `${leg.title} — Serie últimos ${n} meses`;
+                subEl.textContent = 'ERA5-Land · Umbral sequía OMM (-1.0 / -1.5)';
+            } else if (layerKey === 'bhc') {
+                vals = slice.map(r => r.bhc);
+                unit = 'mm';
+                yMin = Math.min(-60, Math.min(...vals) * 1.1);
+                yMax = Math.max(60, Math.max(...vals) * 1.1);
+                refZero = true;
+                titleEl.textContent = `Balance Hídrico Mensual (P − ET₀) — Últimos ${n} meses`;
+                subEl.textContent = 'Azul: Superávit · Rojo/Ámbar: Déficit (mm)';
+            } else if (layerKey === 'gaussen') {
+                vals = slice.map(r => r.gaussen);
+                unit = 'mm';
+                yMin = Math.min(-40, Math.min(...vals) * 1.1);
+                yMax = Math.max(60, Math.max(...vals) * 1.1);
+                refZero = true;
+                titleEl.textContent = `Balance Ombrotérmico de Gaussen (P − 2T) — Últimos ${n} meses`;
+                subEl.textContent = 'Verde: Húmedo (P ≥ 2T) · Rojo: Mes seco (P < 2T)';
+            } else if (layerKey === 'cdd') {
+                vals = slice.map(r => r.cdd);
+                unit = 'días';
+                yMin = 0; yMax = Math.max(25, Math.max(...vals) * 1.15);
+                titleEl.textContent = `Máximo de Días Secos Consecutivos por Mes — Últimos ${n} meses`;
+                subEl.textContent = 'ERA5-Land (< 1 mm/día)';
+            } else if (layerKey === 'martonne') {
+                vals = slice.map(r => r.martonne);
+                unit = '';
+                yMin = 0; yMax = Math.max(100, Math.max(...vals) * 1.15);
+                titleEl.textContent = `Índice de Aridez Mensual de De Martonne — Últimos ${n} meses`;
+                subEl.textContent = '<15 Árido · 15–30 Semiárido · >60 Húmedo';
+            } else {
+                vals = slice.map(r => r.p);
+                unit = 'mm';
+                yMin = 0; yMax = Math.max(120, Math.max(...vals) * 1.15);
+                titleEl.textContent = `Precipitación Mensual Acumulada — Últimos ${n} meses`;
+                subEl.textContent = 'Barras: Precipitación (mm) · Línea ámbar: ET₀ (mm)';
+            }
+
+            const yScale = v => padT + plotH * (1 - (v - yMin) / Math.max(1e-6, yMax - yMin));
+            const yZero = refZero ? yScale(0) : yScale(yMin);
+
+            let svg = `<svg class="ts-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+            // Líneas horizontales guía
+            const yTicks = isZ ? [-2, -1, 0, 1, 2] : (refZero ? [Math.round(yMin), 0, Math.round(yMax)] : [0, Math.round(yMax / 2), Math.round(yMax)]);
+            yTicks.forEach(tv => {
+                const yy = yScale(tv);
+                const stroke = (tv === 0 && refZero) ? 'rgba(226,232,240,0.45)' : (isZ && tv <= -1 ? 'rgba(239,68,68,0.32)' : 'rgba(255,255,255,0.09)');
+                const dash = (tv === 0 && refZero) ? '' : 'stroke-dasharray="3,3"';
+                svg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="${stroke}" ${dash} stroke-width="1"/>`;
+                svg += `<text x="${padL - 5}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="9">${tv}</text>`;
+            });
+
+            // Barras
+            slice.forEach((row, i) => {
+                const v = vals[i];
+                const cx = padL + (i + 0.5) * stepX;
+                const x = cx - barW / 2;
+                const yVal = yScale(v);
+                const yTop = Math.min(yZero, yVal);
+                const hBar = Math.max(1.5, Math.abs(yVal - yZero));
+
+                let fill = '#38bdf8';
+                if (isZ) {
+                    fill = v <= -1.5 ? '#ef4444' : (v <= -1.0 ? '#f97316' : (v < 0 ? '#fbbf24' : (v >= 1.0 ? '#2563eb' : '#38bdf8')));
+                } else if (layerKey === 'bhc') {
+                    fill = v < 0 ? '#f97316' : '#38bdf8';
+                } else if (layerKey === 'gaussen') {
+                    fill = v < 0 ? '#ef4444' : '#22c55e';
+                } else if (layerKey === 'cdd') {
+                    fill = v >= 20 ? '#ef4444' : (v >= 12 ? '#f59e0b' : '#22c55e');
+                } else if (layerKey === 'martonne') {
+                    fill = v < 15 ? '#ef4444' : (v < 30 ? '#f59e0b' : (v < 60 ? '#a3e635' : '#38bdf8'));
+                }
+
+                const lbl = monthLabelEs(row.ym);
+                const valTxt = isZ ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : `${Math.round(v)}${unit ? ' ' + unit : ''}`;
+                const extra = layerKey === 'precipMensual' ? ` · ET₀: ${Math.round(row.et0)} mm` : '';
+                svg += `<rect class="ts-bar" data-tip="${lbl}: ${valTxt}${extra}" x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${hBar.toFixed(1)}" rx="2" fill="${fill}" fill-opacity="0.88" style="cursor:pointer;"/>`;
+
+                const labelEvery = n > 24 ? 4 : 3;
+                if (i % labelEvery === 0 || i === n - 1) {
+                    svg += `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#94a3b8" font-size="9">${lbl}</text>`;
+                }
+            });
+
+            // Línea de ET0 superpuesta en Precipitación Mensual
+            if (layerKey === 'precipMensual') {
+                const pts = slice.map((r, i) => `${(padL + (i + 0.5) * stepX).toFixed(1)},${yScale(r.et0).toFixed(1)}`).join(' ');
+                svg += `<polyline points="${pts}" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/>`;
+            }
+
+            svg += '</svg>';
+            container.innerHTML = svg;
+
+            const wrap = document.getElementById('tsChartWrap');
+            container.querySelectorAll('.ts-bar').forEach(bar => {
+                bar.addEventListener('mouseenter', e => {
+                    tip.textContent = bar.getAttribute('data-tip');
+                    tip.style.display = 'block';
+                });
+                bar.addEventListener('mousemove', e => {
+                    const rect = wrap.getBoundingClientRect();
+                    const left = Math.min(rect.width - 140, Math.max(8, e.clientX - rect.left + 10));
+                    tip.style.left = left + 'px';
+                    tip.style.top = '18px';
+                });
+                bar.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+            });
+        }
+
+        async function renderClimatologyTimeSeries(lat, lon, layerKey) {
+            const canvas = document.getElementById('tsChartCanvas');
+            if (!canvas) return;
+            canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:34px 0; text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Consultando serie temporal mensual (ERA5-Land)...</div>';
             try {
-                document.getElementById('stActiveCount').innerHTML = '<i class="fa-solid fa-circle"></i> Descargando catálogo ANACAFE...';
-                const r = await fetch(ANACAFE_API, { cache: 'no-store' });
-                if (!r.ok) throw new Error('Error al conectar con API ANACAFE');
-                const json = await r.json();
-                const rawStations = json.mensual || [];
-                
-                stList = rawStations.map(s => ({
-                    id: String(s.IdEstacion),
-                    nombre: s.Nombre || 'Estación ' + s.IdEstacion,
-                    lat: parseFloat(s.Latitud),
-                    lon: parseFloat(s.Longitud),
-                    muni: s.Municipio || '',
-                    mediciones: null,
-                    series: null
-                })).filter(s => !isNaN(s.lat) && !isNaN(s.lon));
-
-                loadAllStationsObservations();
+                const fullSeries = await fetchPointMonthlyHistory(lat, lon);
+                const slice = fullSeries.slice(-tsMonthsSpan);
+                drawTimeSeriesSvg(slice, layerKey || activeGeeKey);
             } catch (err) {
-                console.error(err);
-                document.getElementById('stActiveCount').innerHTML = '<span style="color:#ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> Error al cargar ANACAFE</span>';
-            }
-        }
-
-        async function loadAllStationsObservations() {
-            const now = new Date();
-            const d2 = now.toISOString().split('T')[0];
-            const d1Obj = new Date(Date.now() - 48 * 3600 * 1000);
-            const d1 = d1Obj.toISOString().split('T')[0];
-
-            let loadedCount = 0;
-            let activeCount = 0;
-
-            const poolSize = 8;
-            let idx = 0;
-
-            async function worker() {
-                while (idx < stList.length) {
-                    const i = idx++;
-                    const s = stList[i];
-                    try {
-                        const url = `${ANACAFE_API}&id=${s.id}&fecha1=${d1}&fecha2=${d2}`;
-                        const res = await fetch(url, { cache: 'no-store' });
-                        if (res.ok) {
-                            const data = await res.json();
-                            const obs = data.obs || {};
-                            if (obs.hora && obs.hora.length > 0) {
-                                const n = obs.hora.length;
-                                const lastValid = (arr) => {
-                                    if (!arr) return null;
-                                    for (let k = arr.length - 1; k >= 0; k--) {
-                                        const v = parseFloat(String(arr[k]).replace(',', '.'));
-                                        if (!isNaN(v)) return v;
-                                    }
-                                    return null;
-                                };
-
-                                const sumArr = (arr) => {
-                                    if (!arr) return 0;
-                                    return arr.reduce((acc, x) => {
-                                        const v = parseFloat(String(x).replace(',', '.'));
-                                        return acc + (!isNaN(v) ? v : 0);
-                                    }, 0);
-                                };
-
-                                const lastT = lastValid(obs.temperatura);
-                                const lastH = lastValid(obs.humedad);
-                                const rainTotal = sumArr(obs.lluvia);
-                                const lastW = lastValid(obs.vientoV);
-                                const lastR = lastValid(obs.radiacion);
-                                const lastDew = lastValid(obs.rocio);
-                                const lastSoil = lastValid(obs.suelo);
-
-                                s.mediciones = {
-                                    temp: lastT,
-                                    hr: lastH,
-                                    lluvia: rainTotal,
-                                    viento: lastW,
-                                    rad: lastR,
-                                    rocio: lastDew,
-                                    suelo: lastSoil,
-                                    lastDate: obs.dia ? obs.dia[n - 1] : '',
-                                    lastHour: obs.hora ? obs.hora[n - 1] : ''
-                                };
-
-                                s.series = {
-                                    time: (obs.hora || []).map((h, k) => (obs.dia ? obs.dia[k] : '') + ' ' + h),
-                                    temp: (obs.temperatura || []).map(v => parseFloat(String(v).replace(',', '.'))),
-                                    hr: (obs.humedad || []).map(v => parseFloat(String(v).replace(',', '.'))),
-                                    lluvia: (obs.lluvia || []).map(v => parseFloat(String(v).replace(',', '.'))),
-                                    viento: (obs.vientoV || []).map(v => parseFloat(String(v).replace(',', '.'))),
-                                    rad: (obs.radiacion || []).map(v => parseFloat(String(v).replace(',', '.'))),
-                                    rocio: (obs.rocio || []).map(v => parseFloat(String(v).replace(',', '.'))),
-                                    suelo: (obs.suelo || []).map(v => parseFloat(String(v).replace(',', '.')))
-                                };
-
-                                if (lastT !== null || lastH !== null || rainTotal > 0) {
-                                    activeCount++;
-                                }
-                            }
-                        }
-                    } catch (e) {
-                        // Omitir error individual
-                    }
-                    loadedCount++;
-                    if (loadedCount % 15 === 0 || loadedCount === stList.length) {
-                        document.getElementById('stActiveCount').innerHTML = `<i class="fa-solid fa-circle"></i> ${activeCount} estaciones en línea (${loadedCount}/${stList.length})`;
-                        renderStationPins();
-                        renderTop10();
-                        renderAlerts();
-                    }
-                }
-            }
-
-            const workers = Array.from({ length: poolSize }, () => worker());
-            await Promise.all(workers);
-
-            document.getElementById('stActiveCount').innerHTML = `<i class="fa-solid fa-circle"></i> ${activeCount} estaciones activas (reportando en vivo)`;
-            renderStationPins();
-            renderTop10();
-            renderAlerts();
-        }
-
-        function refreshAnacafe() {
-            loadAllStationsObservations();
-        }
-
-        function renderStationPins() {
-            stationsLayerGroup.clearLayers();
-            const vDef = ST_VARS_DEF[stActiveVar];
-
-            stList.forEach(s => {
-                if (!s.mediciones) return;
-                const val = s.mediciones[stActiveVar];
-                if (val === null || isNaN(val)) return;
-
-                const color = getStationColor(stActiveVar, val);
-                const displayVal = val.toFixed(vDef.dec);
-                const isSelected = s.id === stSelectedId;
-
-                const pinHtml = `<div class="st-map-pin ${isSelected ? 'selected' : ''}" style="background:${color}">${displayVal}</div>`;
-                const pinIcon = L.divIcon({
-                    className: '',
-                    html: pinHtml,
-                    iconSize: [44, 24],
-                    iconAnchor: [22, 12]
-                });
-
-                const marker = L.marker([s.lat, s.lon], { icon: pinIcon, title: s.nombre });
-                marker.on('click', () => {
-                    selectStation(s.id);
-                });
-                marker.addTo(stationsLayerGroup);
-            });
-        }
-
-        function renderTop10() {
-            const vDef = ST_VARS_DEF[stActiveVar];
-            document.getElementById('stTop10Title').innerHTML = `<i class="fa-solid fa-ranking-star" style="color:var(--accent-blue)"></i> ${vDef.topTitle}`;
-
-            const validStations = stList.filter(s => s.mediciones && s.mediciones[stActiveVar] !== null && !isNaN(s.mediciones[stActiveVar]));
-            validStations.sort((a, b) => b.mediciones[stActiveVar] - a.mediciones[stActiveVar]);
-            const top10 = validStations.slice(0, 10);
-
-            const container = document.getElementById('stTop10Container');
-            if (top10.length === 0) {
-                container.innerHTML = '<div style="font-size:10px; color:#94a3b8; text-align:center; padding:8px;">Sin datos suficientes</div>';
-                return;
-            }
-
-            const maxVal = Math.max(...top10.map(s => s.mediciones[stActiveVar]), 0.001);
-
-            let html = '';
-            top10.forEach((s, idx) => {
-                const val = s.mediciones[stActiveVar];
-                const pct = Math.max(10, Math.min(100, (val / maxVal) * 100));
-                const color = getStationColor(stActiveVar, val);
-                html += `
-                    <div class="st-rank-row" onclick="selectStation('${s.id}')">
-                        <span style="font-weight:700; width:16px; color:#94a3b8;">${idx + 1}.</span>
-                        <span class="st-rank-name" title="${s.nombre}">${s.nombre}</span>
-                        <div class="st-rank-bar-bg">
-                            <div class="st-rank-bar-fill" style="width:${pct}%; background:${color};"></div>
-                        </div>
-                        <span class="st-rank-val">${val.toFixed(vDef.dec)} ${vDef.unit}</span>
-                    </div>
-                `;
-            });
-            container.innerHTML = html;
-        }
-
-        function renderAlerts() {
-            // Alertas Humedad
-            const humAlerts = stList.filter(s => s.mediciones && s.mediciones.hr !== null && (s.mediciones.hr >= 95 || s.mediciones.hr <= 35));
-            const humContainer = document.getElementById('stHumidityAlerts');
-            if (humAlerts.length === 0) {
-                humContainer.innerHTML = '<div style="font-size:10px; color:#4ade80; padding:4px;"><i class="fa-solid fa-circle-check"></i> Humedad en rangos normales en toda la red</div>';
-            } else {
-                let hHtml = '';
-                humAlerts.slice(0, 8).forEach(s => {
-                    const isHigh = s.mediciones.hr >= 95;
-                    const tag = isHigh ? 'Saturación extrema' : 'Sequedad extrema';
-                    const cls = isHigh ? 'warn' : '';
-                    hHtml += `
-                        <div class="st-alert-item ${cls}" onclick="selectStation('${s.id}')">
-                            <span><b>${s.nombre}</b> (${tag})</span>
-                            <b>${s.mediciones.hr.toFixed(0)}%</b>
-                        </div>
-                    `;
-                });
-                humContainer.innerHTML = hHtml;
-            }
-
-            // Alertas Lluvia (>= 50 mm)
-            const rainAlerts = stList.filter(s => s.mediciones && s.mediciones.lluvia >= 50);
-            rainAlerts.sort((a, b) => b.mediciones.lluvia - a.mediciones.lluvia);
-            const rainContainer = document.getElementById('stRainAlerts');
-            if (rainAlerts.length === 0) {
-                rainContainer.innerHTML = '<div style="font-size:10px; color:#94a3b8; padding:4px;"><i class="fa-solid fa-check"></i> Sin alertas activas de lluvia torrencial (< 50 mm en 48 h)</div>';
-            } else {
-                let rHtml = '';
-                rainAlerts.slice(0, 8).forEach(s => {
-                    rHtml += `
-                        <div class="st-alert-item" onclick="selectStation('${s.id}')">
-                            <span><b>${s.nombre}</b> (Lluvia acumulada)</span>
-                            <b>${s.mediciones.lluvia.toFixed(1)} mm</b>
-                        </div>
-                    `;
-                });
-                rainContainer.innerHTML = rHtml;
-            }
-        }
-
-        function createSparklineSvg(seriesArr, color, isBar) {
-            if (!seriesArr || seriesArr.length < 2) return '<div style="color:#64748b; font-size:10px; text-align:center;">Sin datos suficientes</div>';
-            const valid = seriesArr.filter(v => v !== null && !isNaN(v));
-            if (valid.length < 2) return '<div style="color:#64748b; font-size:10px; text-align:center;">Sin datos suficientes</div>';
-
-            const W = 320, H = 55, pad = 6;
-            let min = Math.min(...valid);
-            let max = Math.max(...valid);
-            if (isBar) { min = 0; max = Math.max(max, 1); }
-            else if (max - min < 0.1) { max += 1; min -= 1; }
-
-            const n = seriesArr.length;
-            const pts = [];
-            seriesArr.forEach((val, i) => {
-                if (val !== null && !isNaN(val)) {
-                    const x = pad + (i / (n - 1)) * (W - 2 * pad);
-                    const y = H - pad - ((val - min) / (max - min)) * (H - 2 * pad);
-                    pts.push([x, y]);
-                }
-            });
-
-            if (pts.length < 2) return '';
-
-            const pointsStr = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-            const first = pts[0];
-            const last = pts[pts.length - 1];
-            const areaStr = `${first[0]},${H} ${pointsStr} ${last[0]},${H}`;
-
-            let svgContent = '';
-            if (isBar) {
-                const bw = Math.max(2, (W - 2 * pad) / n - 1);
-                svgContent = pts.map(p => `<rect x="${(p[0] - bw / 2).toFixed(1)}" y="${p[1].toFixed(1)}" width="${bw}" height="${(H - p[1]).toFixed(1)}" fill="${color}" opacity="0.85"/>`).join('');
-            } else {
-                svgContent = `
-                    <polygon points="${areaStr}" fill="${color}" opacity="0.15"/>
-                    <polyline points="${pointsStr}" fill="none" stroke="${color}" stroke-width="2"/>
-                    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="#f472b6"/>
-                `;
-            }
-
-            return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svgContent}</svg>`;
-        }
-
-        function selectStation(id) {
-            stSelectedId = id;
-            const s = stList.find(x => x.id === id);
-            if (!s) return;
-
-            // Abrir cajón de estaciones si está cerrado
-            toggleStationsDrawer(true);
-
-            // Resaltar pin en el mapa
-            renderStationPins();
-
-            // Centrar mapa suavemente
-            map.flyTo([s.lat, s.lon], 11, { duration: 1.2 });
-
-            const m = s.mediciones || {};
-            const ser = s.series || {};
-
-            const calcStats = (arr) => {
-                if (!arr || !arr.length) return { min: 0, avg: 0, max: 0 };
-                const v = arr.filter(x => x !== null && !isNaN(x));
-                if (!v.length) return { min: 0, avg: 0, max: 0 };
-                const min = Math.min(...v);
-                const max = Math.max(...v);
-                const avg = v.reduce((a, b) => a + b, 0) / v.length;
-                return { min, avg, max };
-            };
-
-            const tStats = calcStats(ser.temp);
-            const hStats = calcStats(ser.hr);
-            const wStats = calcStats(ser.viento);
-            const rStats = calcStats(ser.rad);
-            const dStats = calcStats(ser.rocio);
-            const sStats = calcStats(ser.suelo);
-
-            const rainValid = (ser.lluvia || []).filter(x => x !== null && !isNaN(x));
-            const rainSum = rainValid.reduce((a, b) => a + b, 0);
-            const rainMax = rainValid.length ? Math.max(...rainValid) : 0;
-            const rainEvents = rainValid.filter(x => x > 0).length;
-
-            const now = new Date();
-            const d2 = now.toISOString().split('T')[0];
-            const d1Obj = new Date(Date.now() - 48 * 3600 * 1000);
-            const d1 = d1Obj.toISOString().split('T')[0];
-            const gtmS = wgs84ToGtm(s.lat, s.lon);
-
-            const detailHtml = `
-                <div class="st-detail-head">
-                    <h3>${s.nombre}</h3>
-                    <p>ID: ${s.id} · <span style="color:#38bdf8; font-weight:600;">GTM:</span> X: ${gtmS.x.toLocaleString()} m, Y: ${gtmS.y.toLocaleString()} m ${s.muni ? '· ' + s.muni : ''}</p>
-                </div>
-
-                <!-- 1. Temperatura -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-temperature-half"></i> Temperatura</span>
-                        <span class="st-metric-curr">${m.temp !== null && m.temp !== undefined ? m.temp.toFixed(1) + ' °C' : '—'}</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.temp, '#38bdf8', false)}</div>
-                    <div class="st-metric-foot">
-                        <span>Mín <b>${tStats.min.toFixed(1)} °C</b></span>
-                        <span>Prom <b>${tStats.avg.toFixed(1)} °C</b></span>
-                        <span>Máx <b>${tStats.max.toFixed(1)} °C</b></span>
-                    </div>
-                </div>
-
-                <!-- 2. Humedad Relativa -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-droplet"></i> Humedad Relativa</span>
-                        <span class="st-metric-curr">${m.hr !== null && m.hr !== undefined ? m.hr.toFixed(0) + ' %' : '—'}</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.hr, '#06b6d4', false)}</div>
-                    <div class="st-metric-foot">
-                        <span>Mín <b>${hStats.min.toFixed(0)} %</b></span>
-                        <span>Prom <b>${hStats.avg.toFixed(0)} %</b></span>
-                        <span>Máx <b>${hStats.max.toFixed(0)} %</b></span>
-                    </div>
-                </div>
-
-                <!-- 3. Precipitación (por registro) -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-cloud-rain"></i> Precipitación (48 h)</span>
-                        <span class="st-metric-curr" style="color:#38bdf8">Total ${rainSum.toFixed(1)} mm</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.lluvia, '#38bdf8', true)}</div>
-                    <div class="st-metric-foot">
-                        <span>Total <b>${rainSum.toFixed(1)} mm</b></span>
-                        <span>Máx <b>${rainMax.toFixed(1)} mm</b></span>
-                        <span>Con lluvia <b>${rainEvents}</b></span>
-                    </div>
-                </div>
-
-                <!-- 4. Viento -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-wind"></i> Velocidad del Viento</span>
-                        <span class="st-metric-curr">${m.viento !== null && m.viento !== undefined ? m.viento.toFixed(1) + ' km/h' : '—'}</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.viento, '#22c55e', false)}</div>
-                    <div class="st-metric-foot">
-                        <span>Mín <b>${wStats.min.toFixed(1)}</b></span>
-                        <span>Prom <b>${wStats.avg.toFixed(1)}</b></span>
-                        <span>Máx <b>${wStats.max.toFixed(1)}</b></span>
-                    </div>
-                </div>
-
-                <!-- 5. Radiación Solar -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-sun"></i> Radiación Solar</span>
-                        <span class="st-metric-curr">${m.rad !== null && m.rad !== undefined ? m.rad.toFixed(0) + ' W/m²' : '—'}</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.rad, '#f59e0b', false)}</div>
-                    <div class="st-metric-foot">
-                        <span>Mín <b>${rStats.min.toFixed(0)}</b></span>
-                        <span>Prom <b>${rStats.avg.toFixed(0)}</b></span>
-                        <span>Máx <b>${rStats.max.toFixed(0)}</b></span>
-                    </div>
-                </div>
-
-                <!-- 6. Punto de Rocío -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-cloud-sun"></i> Punto de Rocío</span>
-                        <span class="st-metric-curr">${m.rocio !== null && m.rocio !== undefined ? m.rocio.toFixed(1) + ' °C' : '—'}</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.rocio, '#06b6d4', false)}</div>
-                    <div class="st-metric-foot">
-                        <span>Mín <b>${dStats.min.toFixed(1)} °C</b></span>
-                        <span>Prom <b>${dStats.avg.toFixed(1)} °C</b></span>
-                        <span>Máx <b>${dStats.max.toFixed(1)} °C</b></span>
-                    </div>
-                </div>
-
-                <!-- 7. Humedad de Suelo -->
-                <div class="st-metric-card">
-                    <div class="st-metric-top">
-                        <span class="st-metric-title"><i class="fa-solid fa-mound"></i> Humedad de Suelo</span>
-                        <span class="st-metric-curr">${m.suelo !== null && m.suelo !== undefined ? m.suelo.toFixed(1) + ' %' : '0.0 %'}</span>
-                    </div>
-                    <div class="st-metric-chart">${createSparklineSvg(ser.suelo, '#10b981', false)}</div>
-                    <div class="st-metric-foot">
-                        <span>Mín <b>${sStats.min.toFixed(1)}</b></span>
-                        <span>Prom <b>${sStats.avg.toFixed(1)}</b></span>
-                        <span>Máx <b>${sStats.max.toFixed(1)}</b></span>
-                    </div>
-                </div>
-
-                <!-- Descarga CSV con Nota de Disponibilidad -->
-                <div class="st-download-box">
-                    <h5><i class="fa-solid fa-file-csv"></i> Descargar datos de la estación</h5>
-                    <div class="st-avail-note" id="stAvailBox">
-                        <i class="fa-solid fa-clock-rotate-left"></i> Registros disponibles desde: <b id="stAvailDate">Consultando disponibilidad...</b>
-                    </div>
-                    <div class="st-date-row">
-                        <div class="st-date-field">
-                            <label>Desde:</label>
-                            <input type="date" id="stCsvD1" value="${d1}" min="2015-01-01" max="${d2}">
-                        </div>
-                        <div class="st-date-field">
-                            <label>Hasta:</label>
-                            <input type="date" id="stCsvD2" value="${d2}" min="2015-01-01" max="${d2}">
-                        </div>
-                    </div>
-                    <button class="st-btn-download" onclick="downloadSelectedStationCsv('${s.id}')">
-                        <i class="fa-solid fa-download"></i> Descargar CSV
-                    </button>
-                    <div id="stCsvStatus" style="font-size:10px; color:#38bdf8; text-align:center; margin-top:4px;"></div>
-                </div>
-            `;
-
-            document.getElementById('stStationDetail').innerHTML = detailHtml;
-            // Scroll suave hacia abajo del detalle
-            document.getElementById('stStationDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
-            // Consultar disponibilidad histórica real de la estación en ANACAFE
-            (async function() {
-                try {
-                    const r = await fetch(`${ANACAFE_API}&id=${s.id}`);
-                    if (r.ok) {
-                        const d = await r.json();
-                        const mensual = d.mensual || [];
-                        const dateSpan = document.getElementById('stAvailDate');
-                        const inputD1 = document.getElementById('stCsvD1');
-                        if (mensual.length > 0) {
-                            const oldest = mensual[mensual.length - 1];
-                            const mStr = oldest.Mes < 10 ? '0' + oldest.Mes : oldest.Mes;
-                            const yStr = oldest.Annio;
-                            if (dateSpan) dateSpan.textContent = `01/${mStr}/${yStr} (Histórico continuo)`;
-                            if (inputD1) inputD1.min = `${yStr}-${mStr}-01`;
-                        } else {
-                            if (dateSpan) dateSpan.textContent = 'Observaciones recientes continuas (48 h)';
-                        }
-                    }
-                } catch (e) {
-                    const dateSpan = document.getElementById('stAvailDate');
-                    if (dateSpan) dateSpan.textContent = '01/01/2018 (Histórico ANACAFE)';
-                }
-            })();
-        }
-
-        async function downloadSelectedStationCsv(id) {
-            const s = stList.find(x => String(x.id) === String(id));
-            if (!s) return;
-
-            const d1 = document.getElementById('stCsvD1').value;
-            const d2 = document.getElementById('stCsvD2').value;
-            const statusEl = document.getElementById('stCsvStatus');
-            statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Consultando registros en ANACAFE...';
-
-            try {
-                const url = `${ANACAFE_API}&id=${id}&fecha1=${d1}&fecha2=${d2}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('Error al conectar con servidor de ANACAFE');
-                const data = await res.json();
-                const obs = data.obs || {};
-
-                const diasArr = obs.dia || obs.fecha || [];
-                if (!diasArr.length) {
-                    statusEl.innerHTML = '<span style="color:#f87171;"><i class="fa-solid fa-circle-exclamation"></i> No hay registros transmitidos por esta estación en ese rango.</span>';
-                    return;
-                }
-
-                statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Procesando ${diasArr.length} registros...`;
-
-                const headers = ['Estacion', 'ID_Estacion', 'Municipio', 'Latitud', 'Longitud', 'Fecha', 'Hora', 'Temperatura_C', 'Humedad_Relativa_pct', 'Precipitacion_mm', 'Viento_kmh', 'Radiacion_Solar_wm2', 'Punto_Rocio_C', 'Humedad_Suelo_pct'];
-                const csvRows = [headers.join(',')];
-
-                for (let k = 0; k < diasArr.length; k++) {
-                    const row = [
-                        `"${(s.nombre || '').replace(/"/g, '""')}"`,
-                        `"${s.id}"`,
-                        `"${(s.muni || '').replace(/"/g, '""')}"`,
-                        s.lat,
-                        s.lon,
-                        `"${diasArr[k] || ''}"`,
-                        `"${(obs.hora && obs.hora[k]) || ''}"`,
-                        obs.temperatura && obs.temperatura[k] !== undefined ? obs.temperatura[k] : '',
-                        obs.humedad && obs.humedad[k] !== undefined ? obs.humedad[k] : '',
-                        obs.lluvia && obs.lluvia[k] !== undefined ? obs.lluvia[k] : '',
-                        obs.vientoV && obs.vientoV[k] !== undefined ? obs.vientoV[k] : '',
-                        obs.radiacion && obs.radiacion[k] !== undefined ? obs.radiacion[k] : '',
-                        obs.rocio && obs.rocio[k] !== undefined ? obs.rocio[k] : '',
-                        obs.suelo && obs.suelo[k] !== undefined ? obs.suelo[k] : ''
-                    ];
-                    csvRows.push(row.join(','));
-                }
-
-                const csvContent = '\ufeff' + csvRows.join('\r\n');
-                const csvBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                const csvUrl = URL.createObjectURL(csvBlob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = csvUrl;
-                const cleanName = (s.nombre || 'Estacion').replace(/[^a-zA-Z0-9_-]/g, '_');
-                a.download = `ANACAFE_${s.id}_${cleanName}_${d1}_al_${d2}.csv`;
-                document.body.appendChild(a);
-                a.click();
-
-                setTimeout(() => {
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(csvUrl);
-                }, 2000);
-
-                statusEl.innerHTML = `<span style="color:#4ade80;"><i class="fa-solid fa-circle-check"></i> Descargados ${diasArr.length} registros con éxito.</span>`;
-            } catch (err) {
-                console.error(err);
-                statusEl.innerHTML = `<span style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> Error al exportar CSV: ${err.message || 'Fallo de conexión'}</span>`;
-            }
-        }
-
-        // ── 13. SEGUIMIENTO DE HURACANES Y CICLONES TROPICALES (ESRI ACTIVE HURRICANES / NHC-JTWC) ──
-        let hurricanesVisible = false;
-        let hurStormsCache = [];
-        const hurricaneLayerGroup = L.layerGroup();
-        const BASE_HURRICANES = 'https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer';
-        const GT_CENTER = [15.5, -90.25];
-        const HUR_BASINS = { AL: 'Atlántico / Caribe', EP: 'Pacífico Oriental', CP: 'Pacífico Central', WP: 'Pacífico Occidental', IO: 'Océano Índico', SH: 'Hemisferio Sur' };
-
-        function hurWindKt(p) {
-            const raw = (p.INTENSITY !== undefined && p.INTENSITY !== null) ? p.INTENSITY : p.MAXWIND;
-            const v = Number(raw);
-            return (raw === null || raw === undefined || isNaN(v)) ? null : v;
-        }
-
-        function hurCategory(kt, type) {
-            if (kt === null) return { label: type || 'Sistema tropical', short: '–', color: '#94a3b8' };
-            if (kt < 34) return { label: 'Depresión / Baja tropical', short: 'D', color: '#f472b6' };
-            if (kt < 64) return { label: 'Tormenta tropical', short: 'TT', color: '#38bdf8' };
-            if (kt < 83) return { label: 'Huracán Categoría 1', short: 'H1', color: '#4ade80' };
-            if (kt < 96) return { label: 'Huracán Categoría 2', short: 'H2', color: '#facc15' };
-            if (kt < 113) return { label: 'Huracán Categoría 3 (mayor)', short: 'H3', color: '#fb923c' };
-            if (kt < 137) return { label: 'Huracán Categoría 4 (mayor)', short: 'H4', color: '#ef4444' };
-            return { label: 'Huracán Categoría 5 (mayor)', short: 'H5', color: '#0f0f0f' };
-        }
-
-        function hurDistanceKm(lat, lon) {
-            const R = 6371, toRad = d => d * Math.PI / 180;
-            const dLat = toRad(lat - GT_CENTER[0]), dLon = toRad(lon - GT_CENTER[1]);
-            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(GT_CENTER[0])) * Math.cos(toRad(lat)) * Math.sin(dLon / 2) ** 2;
-            return 2 * R * Math.asin(Math.sqrt(a));
-        }
-
-        function hurEsc(s) {
-            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        }
-
-        const hurricanePopupFunc = l => {
-            const p = l.feature.properties;
-            const kt = hurWindKt(p);
-            const cat = hurCategory(kt, p.STORMTYPE);
-            const name = p.STORMNAME || 'Ciclón Tropical';
-            const advDate = p.ADVDATE || (p.DTG ? new Date(p.DTG).toLocaleString('es-GT') : '-');
-            const advNum = p.ADVISNUM || '-';
-            const intensity = kt !== null ? `${kt} kt (${Math.round(kt * 1.852)} km/h)` : '-';
-            const mslp = p.MSLP ? `${p.MSLP} mb` : '-';
-            const basin = HUR_BASINS[String(p.BASIN || '').toUpperCase()] || p.BASIN || '-';
-            return `
-                <div class="popup-info-box">
-                    <div class="popup-title">🌀 ${hurEsc(name)}</div>
-                    <b>Categoría:</b> ${cat.label}<br>
-                    <b>🗓️ Boletín / Fecha:</b> ${hurEsc(advNum)} · ${hurEsc(advDate)}<br>
-                    <b>💨 Viento máximo:</b> ${intensity}<br>
-                    <b>⏱️ Presión central:</b> ${mslp}<br>
-                    <b>🌊 Cuenca:</b> ${hurEsc(basin)}
-                </div>
-            `;
-        };
-
-        // Subcapas del servicio (el orden define el apilamiento: polígonos abajo, puntos arriba)
-        const HUR_SUBLAYERS = {
-            cone:   { name: 'Cono de error (3 y 5 días)', id: 4, on: true },
-            wind34: { name: 'Campo de vientos ≥ 34 kt', id: 7, on: false },
-            warn:   { name: 'Avisos y vigilancias costeras', id: 5, on: true },
-            oTrack: { name: 'Trayectoria observada', id: 3, on: true },
-            fTrack: { name: 'Trayectoria pronosticada', id: 2, on: true },
-            oPos:   { name: 'Posiciones observadas', id: 1, on: true },
-            fPos:   { name: 'Posiciones pronosticadas', id: 0, on: true }
-        };
-
-        Object.entries(HUR_SUBLAYERS).forEach(([key, s]) => {
-            s.layer = L.esri.featureLayer({ url: `${BASE_HURRICANES}/${s.id}` }).bindPopup(hurricanePopupFunc);
-            if (s.on) hurricaneLayerGroup.addLayer(s.layer);
-        });
-
-        function renderHurLayerList() {
-            const box = document.getElementById('hurLayerList');
-            if (!box) return;
-            box.innerHTML = Object.entries(HUR_SUBLAYERS).map(([key, s]) => `
-                <label class="drawer-checkbox-item">
-                    <input type="checkbox" ${s.on ? 'checked' : ''} onchange="toggleHurSublayer('${key}', this.checked)">
-                    <span>${s.name}</span>
-                </label>
-            `).join('');
-        }
-
-        function toggleHurSublayer(key, checked) {
-            const s = HUR_SUBLAYERS[key];
-            if (!s) return;
-            s.on = checked;
-            if (checked) {
-                hurricaneLayerGroup.addLayer(s.layer);
-                if ((key === 'cone' || key === 'wind34') && s.layer.bringToBack) s.layer.bringToBack();
-            } else {
-                hurricaneLayerGroup.removeLayer(s.layer);
-            }
-        }
-
-        function setHurricanesVisible(state) {
-            hurricanesVisible = !!state;
-            const btn = document.getElementById('btnToggleHurricanes');
-            if (btn) btn.classList.toggle('active', hurricanesVisible);
-            const chk = document.getElementById('chkHurMaster');
-            if (chk) chk.checked = hurricanesVisible;
-            if (hurricanesVisible) {
-                if (!map.hasLayer(hurricaneLayerGroup)) map.addLayer(hurricaneLayerGroup);
-            } else {
-                if (map.hasLayer(hurricaneLayerGroup)) map.removeLayer(hurricaneLayerGroup);
-            }
-        }
-
-        function toggleHurricaneDrawer(forceState) {
-            const drawer = document.getElementById('hurricaneDrawer');
-            if (!drawer) return;
-            const shouldOpen = forceState !== undefined ? forceState : !drawer.classList.contains('open');
-            if (shouldOpen) {
-                toggleDrawer(false);
-                toggleStationsDrawer(false);
-                if (!hurricanesVisible) setHurricanesVisible(true);
-                loadActiveStorms();
-            }
-            drawer.classList.toggle('open', shouldOpen);
-        }
-
-        // Botón 🌀: abre/cierra el panel (al abrirlo enciende las capas)
-        function toggleHurricanes() {
-            toggleHurricaneDrawer();
-        }
-
-        async function loadActiveStorms() {
-            const list = document.getElementById('hurList');
-            const status = document.getElementById('hurStatus');
-            if (!list) return;
-            list.innerHTML = '<div class="hur-empty"><i class="fa-solid fa-spinner fa-spin"></i> Consultando NHC / JTWC...</div>';
-
-            const q = (id, fields) => fetch(`${BASE_HURRICANES}/${id}/query?where=1%3D1&outFields=${fields}&returnGeometry=true&outSR=4326&f=geojson`)
-                .then(r => r.ok ? r.json() : { features: [] })
-                .catch(() => ({ features: [] }));
-
-            try {
-                const [obs, fc] = await Promise.all([
-                    q(1, 'STORMNAME,STORMID,STORMTYPE,BASIN,DTG,INTENSITY,MSLP'),
-                    q(0, 'STORMNAME,STORMTYPE,BASIN,TAU,MAXWIND,MSLP,TCDIR,TCSPD,ADVDATE,ADVISNUM')
-                ]);
-
-                const storms = {};
-                const keyOf = p => String(p.STORMNAME || 'SIN NOMBRE').trim().toUpperCase() + '|' + String(p.BASIN || '').toUpperCase();
-                const getStorm = p => {
-                    const k = keyOf(p);
-                    if (!storms[k]) storms[k] = { name: p.STORMNAME || 'Sin nombre', basin: String(p.BASIN || '').toUpperCase(), pts: [], cur: null, curTime: -Infinity, fc: null, minTau: Infinity };
-                    return storms[k];
-                };
-
-                // Posiciones observadas: la más reciente define la posición actual
-                (obs.features || []).forEach(f => {
-                    if (!f.geometry || !f.geometry.coordinates) return;
-                    const p = f.properties || {};
-                    const [lon, lat] = f.geometry.coordinates;
-                    const s = getStorm(p);
-                    s.pts.push([lat, lon]);
-                    const t = Number(p.DTG) || 0;
-                    if (t >= s.curTime) {
-                        s.curTime = t;
-                        s.cur = { lat, lon, kt: hurWindKt(p), mslp: p.MSLP, type: p.STORMTYPE, time: t };
-                    }
-                });
-
-                // Posiciones pronosticadas: TAU mínimo = análisis actual del boletín
-                (fc.features || []).forEach(f => {
-                    if (!f.geometry || !f.geometry.coordinates) return;
-                    const p = f.properties || {};
-                    const [lon, lat] = f.geometry.coordinates;
-                    const s = getStorm(p);
-                    s.pts.push([lat, lon]);
-                    const tau = Number(p.TAU);
-                    if (!isNaN(tau) && tau < s.minTau) {
-                        s.minTau = tau;
-                        s.fc = { lat, lon, kt: hurWindKt(p), mslp: p.MSLP, type: p.STORMTYPE, dir: p.TCDIR, spd: p.TCSPD, adv: p.ADVISNUM, advDate: p.ADVDATE };
-                    }
-                });
-
-                hurStormsCache = Object.values(storms).map(s => {
-                    const ref = s.fc || s.cur;
-                    if (!ref) return null;
-                    const kt = (s.fc && s.fc.kt !== null) ? s.fc.kt : (s.cur ? s.cur.kt : null);
-                    const dist = hurDistanceKm(ref.lat, ref.lon);
-                    return Object.assign(s, { ref, kt, dist, cat: hurCategory(kt, ref.type) });
-                }).filter(Boolean);
-
-                // Prioridad: cuencas que afectan a Guatemala (Atlántico y Pacífico Oriental), luego cercanía
-                const prio = b => (b === 'AL' || b === 'EP') ? 0 : 1;
-                hurStormsCache.sort((a, b) => prio(a.basin) - prio(b.basin) || a.dist - b.dist);
-
-                const hhmm = new Date().toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
-                if (!hurStormsCache.length) {
-                    list.innerHTML = '<div class="hur-empty"><i class="fa-solid fa-circle-check" style="color:#4ade80;"></i> No hay ciclones tropicales activos en este momento.</div>';
-                    if (status) status.textContent = `Sin sistemas activos · consultado ${hhmm}`;
-                    return;
-                }
-
-                if (status) status.textContent = `${hurStormsCache.length} sistema(s) activo(s) en el mundo · actualizado ${hhmm}`;
-
-                list.innerHTML = hurStormsCache.map((s, i) => {
-                    const near = s.dist < 1000 && (s.basin === 'AL' || s.basin === 'EP');
-                    const windTxt = s.kt !== null ? `${s.kt} kt (${Math.round(s.kt * 1.852)} km/h)` : 'viento s/d';
-                    const presTxt = s.ref.mslp ? ` · ${s.ref.mslp} mb` : '';
-                    const movTxt = (s.fc && s.fc.spd) ? ` · Mov. ${hurEsc(s.fc.dir || '')}° a ${s.fc.spd} kt` : '';
-                    const timeTxt = (s.cur && s.cur.time) ? `Última posición: ${new Date(s.cur.time).toLocaleString('es-GT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : (s.fc && s.fc.advDate ? `Boletín: ${hurEsc(s.fc.advDate)}` : '');
-                    const badgeTxtColor = s.cat.short === 'H5' ? '#fff' : '#0f172a';
-                    return `
-                        <div class="hur-item ${near ? 'hur-near' : ''}" onclick="zoomToStorm(${i})" title="Ubicar ${hurEsc(s.name)} en el mapa">
-                            <div class="hur-badge" style="background:${s.cat.color}; color:${badgeTxtColor};">${s.cat.short}</div>
-                            <div class="hur-info">
-                                <div class="hur-name">${hurEsc(s.name)}</div>
-                                <div class="hur-meta">${s.cat.label} · ${windTxt}${presTxt}</div>
-                                <div class="hur-meta">${hurEsc(HUR_BASINS[s.basin] || s.basin || '-')} · a ${Math.round(s.dist).toLocaleString('es-GT')} km de Guatemala${movTxt}</div>
-                                ${timeTxt ? `<div class="hur-meta" style="color:#94a3b8;">${timeTxt}</div>` : ''}
-                                ${near ? '<div class="hur-alert"><i class="fa-solid fa-triangle-exclamation"></i> A menos de 1,000 km de Guatemala</div>' : ''}
-                            </div>
-                            <i class="fa-solid fa-location-crosshairs"></i>
-                        </div>
-                    `;
-                }).join('');
-            } catch (err) {
-                console.error(err);
-                list.innerHTML = '<div class="hur-empty" style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo consultar el servicio de ciclones.</div>';
-                if (status) status.textContent = 'Error de conexión';
-            }
-        }
-
-        function zoomToStorm(i) {
-            const s = hurStormsCache[i];
-            if (!s) return;
-            if (!hurricanesVisible) setHurricanesVisible(true);
-            if (s.pts.length > 1) {
-                map.flyToBounds(L.latLngBounds(s.pts).pad(0.25), { maxZoom: 7, duration: 1.2 });
-            } else {
-                map.flyTo([s.ref.lat, s.ref.lon], 6, { duration: 1.2 });
-            }
-            // En pantallas pequeñas se cierra el panel para ver el ciclón
-            if (window.innerWidth < 700) toggleHurricaneDrawer(false);
-        }
-
-        renderHurLayerList();
-
-        // ── 14. MONITOREO DE MAREAS Y NIVEL DEL MAR (UNESCO-IOC / INSIVUMEH) ──
-        let tidesVisible = false;
-        const tideLayerGroup = L.layerGroup();
-
-        const IOC_STATIONS = [
-            { code: 'prsj', name: 'Puerto San José', coast: 'Océano Pacífico', lat: 13.928, lon: -90.825 },
-            { code: 'prch', name: 'Champerico', coast: 'Océano Pacífico', lat: 14.298, lon: -91.916 },
-            { code: 'sipa', name: 'Sipacate', coast: 'Océano Pacífico', lat: 13.911, lon: -91.293 },
-            { code: 'prba', name: 'Puerto Barrios', coast: 'Mar Caribe', lat: 15.733, lon: -88.599 }
-        ];
-
-        function initTideStations() {
-            IOC_STATIONS.forEach(st => {
-                const iconHtml = `<div class="tide-marker-pin" title="${st.name} — Nivel del Mar"><i class="fa-solid fa-water"></i></div>`;
-                const tideIcon = L.divIcon({
-                    html: iconHtml,
-                    className: '',
-                    iconSize: [32, 32],
-                    iconAnchor: [16, 16]
-                });
-
-                const marker = L.marker([st.lat, st.lon], { icon: tideIcon });
-                marker.on('click', async () => {
-                    const popup = L.popup({ minWidth: 260 })
-                        .setLatLng([st.lat, st.lon])
-                        .setContent(`<div class="popup-info-box"><i class="fa-solid fa-spinner fa-spin"></i> Cargando datos de marea para ${st.name}...</div>`)
-                        .openOn(map);
-
-                    try {
-                        const url = `https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=${st.code}&format=json`;
-                        const res = await fetch(url);
-                        if (!res.ok) throw new Error('Error de conexión');
-                        const data = await res.json();
-
-                        if (!data || !data.length) {
-                            popup.setContent(`
-                                <div class="popup-info-box">
-                                    <div class="popup-title">🌊 ${st.name}</div>
-                                    <b>Costa:</b> ${st.coast}<br>
-                                    <span style="color:#f59e0b;"><i class="fa-solid fa-circle-exclamation"></i> Sin transmisión en tiempo real en este momento.</span><br>
-                                    <small style="color:#94a3b8;">Estación UNESCO-IOC / INSIVUMEH</small>
-                                </div>
-                            `);
-                            return;
-                        }
-
-                        const latest = data[data.length - 1];
-                        const sLevelM = (latest.slevel !== undefined && latest.slevel !== null) ? Number(latest.slevel).toFixed(2) : '--';
-                        const sLevelCm = (latest.slevel !== undefined && latest.slevel !== null) ? Math.round(Number(latest.slevel) * 100) : '--';
-                        const timeStr = latest.stime || '-';
-                        const sensor = latest.sensor === 'rad' ? 'Sensor Radar Mareográfico' : (latest.sensor || 'Sensor de Nivel');
-
-                        const recentVals = data.slice(-24).map(d => Number(d.slevel)).filter(v => !isNaN(v));
-                        let sparkSvg = '';
-                        if (recentVals.length > 2) {
-                            const minVal = Math.min(...recentVals);
-                            const maxVal = Math.max(...recentVals);
-                            const range = (maxVal - minVal) || 1;
-                            const points = recentVals.map((v, i) => {
-                                const x = (i / (recentVals.length - 1)) * 220;
-                                const y = 40 - ((v - minVal) / range) * 36;
-                                return `${x.toFixed(1)},${y.toFixed(1)}`;
-                            }).join(' ');
-                            sparkSvg = `
-                                <div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1);">
-                                    <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Ciclo de Marea Reciente:</div>
-                                    <svg viewBox="0 0 220 44" style="width:100%; height:44px; display:block;">
-                                        <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${points}" />
-                                    </svg>
-                                </div>
-                            `;
-                        }
-
-                        popup.setContent(`
-                            <div class="popup-info-box">
-                                <div class="popup-title">🌊 ${st.name}</div>
-                                <b>Costa:</b> ${st.coast}<br>
-                                <b>Nivel del Mar:</b> <span style="color:#38bdf8; font-size:13px; font-weight:700;">${sLevelM} m</span> (${sLevelCm} cm)<br>
-                                <b>Sensor:</b> ${sensor}<br>
-                                <b>Última Lectura:</b> ${timeStr} UTC<br>
-                                ${sparkSvg}
-                                <div style="font-size:9px; color:#64748b; margin-top:6px;">Fuente: Red Mareográfica UNESCO-IOC / INSIVUMEH</div>
-                            </div>
-                        `);
-                    } catch (e) {
-                        popup.setContent(`
-                            <div class="popup-info-box">
-                                <div class="popup-title">🌊 ${st.name}</div>
-                                <span style="color:#ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo obtener la marea en tiempo real.</span>
-                            </div>
-                        `);
-                    }
-                });
-
-                tideLayerGroup.addLayer(marker);
-            });
-        }
-        initTideStations();
-
-        function toggleTides(forceState) {
-            tidesVisible = forceState !== undefined ? forceState : !tidesVisible;
-            const btn = document.getElementById('btnToggleTides');
-            if (btn) btn.classList.toggle('active', tidesVisible);
-
-            if (tidesVisible) {
-                if (!map.hasLayer(tideLayerGroup)) map.addLayer(tideLayerGroup);
-            } else {
-                if (map.hasLayer(tideLayerGroup)) map.removeLayer(tideLayerGroup);
+                canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:34px 0; text-align:center;">Serie temporal temporalmente no disponible para esta coordenada.</div>';
             }
         }
 
         // EXPOSICIÓN GLOBAL EXPLÍCITA EN WINDOW PARA DISPARADORES HTML ONCLICK
         window.toggleDrawer = toggleDrawer;
-        window.toggleStationsDrawer = toggleStationsDrawer;
-        window.toggleHurricaneDrawer = toggleHurricaneDrawer;
-        window.toggleTides = toggleTides;
         window.activateGeeLayer = activateGeeLayer;
         window.toggleInabLayer = toggleInabLayer;
         window.toggleBoundaries = toggleBoundaries;
         window.changeBaseMap = changeBaseMap;
         window.executeMapSearch = executeMapSearch;
         window.downloadActiveRaster = downloadActiveRaster;
-        window.loadActiveStorms = loadActiveStorms;
-        window.setHurricanesVisible = setHurricanesVisible;
         window.setLayerOpacity = setLayerOpacity;
         window.closeForecast = closeForecast;
+        window.setTsMonths = setTsMonths;
 
         activateGeeLayer('precipMensual');
         initClimManifest();
@@ -3066,11 +2188,6 @@
             const sb = document.getElementById('geeSidebar');
             if (sb) sb.classList.add('collapsed');
         }
-
-        // Iniciar carga de ANACAFE al cargar la página
-        setTimeout(() => {
-            initAnacafe();
-        }, 800);
 
     </script>
 </body>

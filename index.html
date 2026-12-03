@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Monitoreo Climático Forestal — INAB</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M32 10 L48 34 H38 L46 48 H18 L26 34 H16 Z' fill='%2310b981'/%3E%3Crect x='29' y='48' width='6' height='8' fill='%2392400e'/%3E%3C/svg%3E">
 
     <!-- Leaflet CSS y JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -1284,7 +1285,7 @@
     <!-- BARRA DE LEYENDA FLOTANTE (LIMPIA: NOMBRE + DIMENSIONAL + FUENTE + CLASES) -->
     <div class="legend-bar-container" id="legendContainer">
         <div class="legend-title" id="legendTitle">Precipitación (mm)</div>
-        <div class="legend-source" id="legendSource">Fuente: CHIRPS / ECMWF IFS</div>
+        <div class="legend-source" id="legendSource">CHIRPS / ECMWF IFS</div>
         <div class="legend-gradient-bar" id="legendGradient"></div>
         <div class="legend-ticks" id="legendTicks"></div>
         <div class="horizon-pills" id="horizonBar">
@@ -1335,7 +1336,7 @@
             </div>
             <div class="forecast-tabs">
                 <button class="tab-btn active" id="tabIfs72h" onclick="switchForecastTab('ifs72h', this)">
-                    <i class="fa-solid fa-clock"></i> Turnos 0–72h (ECMWF)
+                    <i class="fa-solid fa-clock"></i> Pronóstico 0–72h (ECMWF)
                 </button>
                 <button class="tab-btn" id="tabOm7d" onclick="switchForecastTab('om7d', this)">
                     <i class="fa-solid fa-calendar-week"></i> Extendido 7 Días
@@ -1767,6 +1768,13 @@
             }
         }
 
+        function getEffectiveLayerKey(key, horizon) {
+            if (horizon && horizon !== 'obs' && FORECAST_CAPABLE_KEYS.has(key)) {
+                return `${key}_${horizon}`;
+            }
+            return key;
+        }
+
         function downloadActiveRaster() {
             const effKey = getEffectiveLayerKey(activeGeeKey, activeHorizon);
             const tifUrl = `${RELEASE_TIF_BASE}/${effKey}_30m.tif`;
@@ -1952,7 +1960,7 @@
             const hzSuffix = (FORECAST_CAPABLE_KEYS.has(key) && activeHorizon !== 'obs') ? ` (+${activeHorizon})` : '';
             document.getElementById('legendTitle').textContent = leg.title + hzSuffix;
             const srcEl = document.getElementById('legendSource');
-            if (srcEl) srcEl.textContent = `Fuente: ${leg.source || 'SIG-INAB'}`;
+            if (srcEl) srcEl.textContent = leg.source || 'SIG-INAB';
             document.getElementById('legendGradient').style.background = leg.gradient;
             document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
         }
@@ -2229,17 +2237,17 @@
                             <div class="rain"><i class="fa-solid fa-droplet"></i> ${rain} mm (24h)</div>
                             <div class="desc">${desc} · ECMWF IFS 30m</div>
                             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; font-size:9px; border-top:1px solid rgba(255,255,255,0.1); padding-top:5px; margin-top:4px;">
-                                <div title="Turno Mañana (08:00 GT)" style="background:rgba(255,255,255,0.05); border-radius:5px; padding:3px 2px;">
+                                <div title="Mañana (08:00 GT)" style="background:rgba(255,255,255,0.05); border-radius:5px; padding:3px 2px;">
                                     <div style="color:#94a3b8; font-size:8px;">Mañana</div>
                                     <div style="color:#fdba74; font-weight:700;">${tM}°C</div>
                                     <div style="color:#38bdf8; font-size:8px;">${rM} mm</div>
                                 </div>
-                                <div title="Turno Tarde (14:00 GT)" style="background:rgba(255,255,255,0.05); border-radius:5px; padding:3px 2px;">
+                                <div title="Tarde (14:00 GT)" style="background:rgba(255,255,255,0.05); border-radius:5px; padding:3px 2px;">
                                     <div style="color:#94a3b8; font-size:8px;">Tarde</div>
                                     <div style="color:#fb923c; font-weight:700;">${tT}°C</div>
                                     <div style="color:#38bdf8; font-size:8px;">${rT} mm</div>
                                 </div>
-                                <div title="Turno Noche (20:00 GT)" style="background:rgba(255,255,255,0.05); border-radius:5px; padding:3px 2px;">
+                                <div title="Noche (20:00 GT)" style="background:rgba(255,255,255,0.05); border-radius:5px; padding:3px 2px;">
                                     <div style="color:#94a3b8; font-size:8px;">Noche</div>
                                     <div style="color:#93c5fd; font-weight:700;">${tN}°C</div>
                                     <div style="color:#38bdf8; font-size:8px;">${rN} mm</div>
@@ -2250,7 +2258,7 @@
                 });
                 grid.innerHTML = cards;
             } catch (err) {
-                grid.innerHTML = '<div style="color:#94a3b8; padding:10px; font-size:12px;">Turnos ECMWF IFS 0–72h en proceso de actualización; puedes consultar la pestaña Extendido 7 Días.</div>';
+                grid.innerHTML = '<div style="color:#94a3b8; padding:10px; font-size:12px;">Pronóstico ECMWF IFS 0–72h en proceso de actualización; puedes consultar la pestaña Extendido 7 Días.</div>';
             }
         }
 
