@@ -1,5 +1,5 @@
 {
-  "validated_at_utc": "2026-12-03T16:32:50Z",
+  "validated_at_utc": "2026-12-03T16:47:13Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
