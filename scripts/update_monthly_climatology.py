@@ -235,7 +235,7 @@ CLIM_LAYER_SPECS = {
         "ticks": ["-40 (Seco P<2T)", "0 (Umbral)", "+120", "+260"],
     },
     "martonne": {
-        "title": "Índice de Aridez Mensual de De Martonne (Referencia Comparativa)",
+        "title": "Índice de Aridez Mensual De Martonne (Referencia Comparativa)",
         "labelName": "De Martonne (Comp.)",
         "unit": "idx",
         "native_res": "~5 km (Referencia Secundaria)",
@@ -244,6 +244,17 @@ CLIM_LAYER_SPECS = {
         "u16_min": 0.0, "u16_max": 350.0,
         "palette": ["#d7191c", "#fdae61", "#ffffbf", "#a6d96a", "#38bdf8", "#1d4ed8", "#1e3a8a"],
         "ticks": ["<15 (Árido)", "30 (Semiárido)", "60 (Húmedo)", "120+ (Perhúmedo)"],
+    },
+    "anomaliaLst": {
+        "title": "Anomalía Térmica Terrestre LST (°C)",
+        "labelName": "Anomalía LST",
+        "unit": "°C",
+        "native_res": "ERA5-Land / OMM 1991-2020",
+        "provenance": PROVENANCE_NOTE,
+        "vis_min": -2.5, "vis_max": 2.5,
+        "u16_min": -5.0, "u16_max": 5.0,
+        "palette": ["#08306b", "#2171b5", "#6baed6", "#f7f7f7", "#fc9272", "#de2d26", "#67000d"],
+        "ticks": ["-2.5° Frío", "-1.0°", "0° Normal", "+1.0°", "+2.5° Cálido"],
     },
 }
 
@@ -990,6 +1001,9 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
         et0_cur_5km = et0_series[-1]
         bhc_cur_5km = bhc_series[-1]
         tmean_cur_5km = 0.5 * (cube["tmax"][-1] + cube["tmin"][-1])
+        tmean_hist_5km = 0.5 * (cube["tmax"] + cube["tmin"])
+        normal_t_9120_5km = np.mean(tmean_hist_5km[mask_9120], axis=0).astype(np.float32) if np.any(mask_9120) else np.mean(tmean_hist_5km, axis=0).astype(np.float32)
+        anomalia_lst_5km = np.clip(tmean_cur_5km - normal_t_9120_5km, -4.5, 4.5).astype(np.float32)
 
         anomalia_p_5km = np.clip((p_cur_5km / np.maximum(normal_p_9120_5km, 5.0)) * 100.0, 0.0, 400.0).astype(np.float32)
         gaussen_5km = (p_cur_5km - 2.0 * tmean_cur_5km).astype(np.float32)
@@ -1009,6 +1023,7 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
             "anomaliaPrecip": anomalia_p_5km,
             "gaussen": gaussen_5km,
             "martonne": martonne_5km,
+            "anomaliaLst": anomalia_lst_5km,
         }
 
         if release_tif_dir:
@@ -1046,6 +1061,9 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
                 arr_30m = np.clip(smooth_30m + 0.013 * delta_elev_30m, -150.0, 900.0)
             elif key == "martonne":
                 arr_30m = np.clip(smooth_30m * oro_mod, 0.0, 350.0)
+            elif key == "anomaliaLst":
+                elev_therm = np.clip(1.0 + 0.00015 * delta_elev_30m, 0.82, 1.22)
+                arr_30m = np.clip(smooth_30m * elev_therm, -5.0, 5.0)
             else:
                 arr_30m = smooth_30m
 

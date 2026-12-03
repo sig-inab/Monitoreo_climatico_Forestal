@@ -1286,7 +1286,7 @@
         <button class="gee-btn" data-gee="cdd" onclick="activateGeeLayer('cdd')"><i class="fa-solid fa-fire-flame-curved"></i> Días Secos CDD (días)</button>
         <button class="gee-btn" data-gee="martonne" onclick="activateGeeLayer('martonne')"><i class="fa-solid fa-compass-drafting"></i> Aridez Martonne</button>
         <button class="gee-btn" data-gee="ensoGlobal" onclick="activateGeeLayer('ensoGlobal')"><i class="fa-solid fa-water"></i> SSTA NOAA (°C)</button>
-        <button class="gee-btn" data-gee="lstGlobal" onclick="activateGeeLayer('lstGlobal')"><i class="fa-solid fa-temperature-three-quarters"></i> LST Terrestre (°C)</button>
+        <button class="gee-btn" data-gee="anomaliaLst" onclick="activateGeeLayer('anomaliaLst')"><i class="fa-solid fa-temperature-three-quarters"></i> Anomalía LST (°C)</button>
         <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar paquete ZIP (GeoTIFF + README)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
     </div>
 
@@ -1348,7 +1348,7 @@
             martonne: { title: 'Índice de Aridez De Martonne', source: 'CHIRPS / ERA5-Land', min: 10, max: 130, u16_min: 0.0, u16_max: 350.0, gradient: 'linear-gradient(to right, #d7191c, #fdae61, #ffffbf, #a6d96a, #38bdf8, #1d4ed8, #1e3a8a)', ticks: ["<15 Árido", "30 Semiárido", "60 Húmedo", "120+ Perhúmedo"], labelName: 'De Martonne' },
             gaussen: { title: 'Balance Ombrotérmico de Gaussen (mm)', source: 'CHIRPS / ERA5-Land', min: -40, max: 260, u16_min: -150.0, u16_max: 900.0, gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #a7f3d0, #38bdf8, #0284c7, #1e3a8a)', ticks: ["-40 Seco", "0 Equilibrio", "+120", "+260 Húmedo"], labelName: 'Gaussen' },
             ensoGlobal: { title: 'SSTA NOAA (°C)', source: 'NOAA / NASA GHRSST MUR', customRes: '(1km)', min: -3, max: 3, u16_min: -5.0, u16_max: 5.0, gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #f7f7f7, #fc9272, #de2d26, #67000d)', ticks: ["-3° La Niña", "-1°", "0° Normal", "+1°", "+3° El Niño"], labelName: 'SSTA NOAA' },
-            lstGlobal: { title: 'LST — Temperatura Superficial Terrestre (°C)', source: 'NASA MODIS Terra (MOD11A2 · 8 días)', customRes: '(1km)', min: 5, max: 45, u16_min: -10.0, u16_max: 55.0, gradient: 'linear-gradient(to right, #1e3a8a, #38bdf8, #4ade80, #facc15, #f97316, #dc2626, #7f1d1d)', ticks: ["5°", "15°", "25°", "35°", "45°C"], labelName: 'LST Terrestre' }
+            anomaliaLst: { title: 'Anomalía Térmica Terrestre LST (°C)', source: 'ERA5-Land / OMM 1991–2020', min: -2.5, max: 2.5, u16_min: -5.0, u16_max: 5.0, gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #f7f7f7, #fc9272, #de2d26, #67000d)', ticks: ["-2.5° Frío", "-1.0°", "0° Normal", "+1.0°", "+2.5° Cálido"], labelName: 'Anomalía LST' }
         };
 
         // 2. INICIALIZAR MAPA Y UBICAR CONTROLES ZOOM A LA DERECHA ABAJO (SIN SOLAPAR)
@@ -1738,10 +1738,6 @@
                 window.open('https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1', '_blank', 'noopener');
                 return;
             }
-            if (activeGeeKey === 'lstGlobal') {
-                window.open('https://lpdaac.usgs.gov/products/mod11a2v061/', '_blank', 'noopener');
-                return;
-            }
             const zipUrl = `${RELEASE_TIF_BASE}/${activeGeeKey}_250m.zip`;
             const a = document.createElement('a');
             a.href = zipUrl;
@@ -1833,6 +1829,10 @@
                 const lbl = v < 15 ? 'Árido' : (v < 30 ? 'Semiárido' : (v < 60 ? 'Subhúmedo/Húmedo' : 'Perhúmedo'));
                 return `${Math.round(v)} (${lbl})`;
             }
+            if (key === 'anomaliaLst') {
+                const lbl = v >= 0.5 ? 'Más cálido' : (v <= -0.5 ? 'Más frío' : 'Normal');
+                return `${v >= 0 ? '+' : ''}${v.toFixed(1)} °C (${lbl})`;
+            }
             return v.toFixed(2);
         }
 
@@ -1880,21 +1880,6 @@
                         maxZoom: 18,
                         crossOrigin: 'anonymous',
                         attribution: 'NOAA / NASA GIBS GHRSST MUR'
-                    }
-                ).addTo(map);
-                return;
-            }
-            if (key === 'lstGlobal') {
-                // Capa global cruda oficial NASA MODIS Terra L3 Land Surface Temperature 8 días Diurna (1 km, Level7)
-                currentGeeLayer = L.tileLayer(
-                    'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_L3_Land_Surface_Temp_8Day_Day/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
-                    {
-                        opacity: currentLayerOpacity,
-                        pane: 'climateRasterPane',
-                        maxNativeZoom: 7,
-                        maxZoom: 18,
-                        crossOrigin: 'anonymous',
-                        attribution: 'NASA GIBS MODIS Terra LST (1 km)'
                     }
                 ).addTo(map);
                 return;
@@ -2225,6 +2210,27 @@
                     { v: 0, lbl: '0', col: '#94a3b8', dash: false },
                 ];
                 titleEl.textContent = `Índice de Aridez Mensual De Martonne — Últimos ${n} meses`;
+            } else if (layerKey === 'anomaliaLst') {
+                // Anomalía mensual respecto a la media de cada mes calendario en la serie
+                const byCal = {};
+                slice.forEach(r => { const mm = r.ym.slice(5, 7); (byCal[mm] = byCal[mm] || []).push(r.t); });
+                vals = slice.map(r => {
+                    const arrM = byCal[r.ym.slice(5, 7)];
+                    const mCal = arrM.reduce((a, b) => a + b, 0) / arrM.length;
+                    return r.t - mCal;
+                });
+                unit = ' °C';
+                baseVal = 0; hiThr = 0.5; loThr = -0.5;
+                hiCol = '#dc2626'; loCol = '#2563eb';
+                yMin = -2.5; yMax = 2.5;
+                yTicks = [
+                    { v: 2, lbl: '+2°C', col: '#f87171', dash: true },
+                    { v: 0.5, lbl: '+0.5°C', col: '#f87171', dash: true },
+                    { v: 0, lbl: '0°C', col: '#94a3b8', dash: false },
+                    { v: -0.5, lbl: '-0.5°C', col: '#60a5fa', dash: true },
+                    { v: -2, lbl: '-2°C', col: '#60a5fa', dash: true },
+                ];
+                titleEl.textContent = `Anomalía Térmica Terrestre Mensual (ΔT °C) — Últimos ${n} meses`;
             } else {
                 vals = slice.map(r => r.p);
                 unit = ' mm';
