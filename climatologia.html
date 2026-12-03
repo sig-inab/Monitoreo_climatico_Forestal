@@ -1993,18 +1993,42 @@
             return `${names[Math.max(0, parseInt(m, 10) - 1)]} ${y.slice(2)}`;
         }
 
-        async function fetchPointMonthlyHistory(lat, lon) {
-            const cacheKey = `${lat.toFixed(2)}_${lon.toFixed(2)}`;
-            if (tsArchiveCache[cacheKey]) return tsArchiveCache[cacheKey];
+        let tsAbortCtrl = null;
+
+        async function fetchPointMonthlyHistory(lat, lon, minMonths = 24) {
+            // ERA5-Land tiene resolución nativa ~0.1° (~9 km): agrupar a 0.1° maximiza aciertos de caché
+            const yearsNeeded = minMonths > 36 ? 6 : 3;
+            const cellKey = `${lat.toFixed(1)}_${lon.toFixed(1)}_${yearsNeeded}y`;
+            const lsKey = 'inab_ts_' + cellKey;
+
+            if (tsArchiveCache[cellKey]) return tsArchiveCache[cellKey];
+            // También reutilizar si ya existe caché de 6 años para esta misma celda
+            const fullKey = `${lat.toFixed(1)}_${lon.toFixed(1)}_6y`;
+            if (tsArchiveCache[fullKey]) return tsArchiveCache[fullKey];
+
+            try {
+                const saved = localStorage.getItem(lsKey) || localStorage.getItem('inab_ts_' + fullKey);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.ts && (Date.now() - parsed.ts) < 86400000 && Array.isArray(parsed.series)) {
+                        tsArchiveCache[cellKey] = parsed.series;
+                        return parsed.series;
+                    }
+                }
+            } catch (e) {}
+
+            if (tsAbortCtrl) {
+                try { tsAbortCtrl.abort(); } catch (e) {}
+            }
+            tsAbortCtrl = new AbortController();
 
             const endD = new Date();
             endD.setDate(endD.getDate() - 5);
-            // 6 años de historia para soportar 24m, 36m y 5 años (60m) con ventana SPEI-12 completa
-            const startD = new Date(endD.getFullYear() - 6, endD.getMonth(), 1);
+            const startD = new Date(endD.getFullYear() - yearsNeeded, endD.getMonth(), 1);
             const fmt = d => d.toISOString().slice(0, 10);
 
-            const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start_date=${fmt(startD)}&end_date=${fmt(endD)}&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FGuatemala`;
-            const resp = await fetch(url);
+            const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&start_date=${fmt(startD)}&end_date=${fmt(endD)}&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FGuatemala`;
+            const resp = await fetch(url, { signal: tsAbortCtrl.signal });
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
             const data = await resp.json();
             const d = data.daily || {};
@@ -2066,7 +2090,10 @@
             addRollingZ('p', 3, 'spi3');
             addRollingZ('p', 12, 'spi12');
 
-            tsArchiveCache[cacheKey] = series;
+            tsArchiveCache[cellKey] = series;
+            try {
+                localStorage.setItem(lsKey, JSON.stringify({ ts: Date.now(), series }));
+            } catch (e) {}
             return series;
         }
 
@@ -2280,10 +2307,11 @@
             if (!canvas) return;
             canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:42px 0; text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Consultando serie temporal mensual (ERA5-Land)...</div>';
             try {
-                const fullSeries = await fetchPointMonthlyHistory(lat, lon);
+                const fullSeries = await fetchPointMonthlyHistory(lat, lon, tsMonthsSpan);
                 const slice = fullSeries.slice(-tsMonthsSpan);
                 drawTimeSeriesSvg(slice, layerKey || activeGeeKey);
             } catch (err) {
+                if (err && err.name === 'AbortError') return;
                 canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:42px 0; text-align:center;">Serie temporal temporalmente no disponible para esta coordenada.</div>';
             }
         }
