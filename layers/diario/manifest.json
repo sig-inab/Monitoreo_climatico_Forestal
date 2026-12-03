@@ -1,10 +1,10 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-03T16:25:54Z",
+  "updated_at_utc": "2026-12-03T16:32:27Z",
   "ifs_cycle_utc": "2026-12-03T00:00:00Z",
   "chirps_latest_date": "2026-12-03 (IFS)",
   "cams_source": "Copernicus CAMS Global",
-  "ndvi_source": "Índice Biofísico Fenológico (TypeError:'<' not supported between instances of 'NoneType' and 'NoneT)",
+  "ndvi_source": "Índice Biofísico Fenológico (tiles=0,cov=0.00,errs=RasterioIOError:HTTP response code: 403;RasterioIOError:HTTP response code: 403)",
   "cartographic_deployment_resolution": "250 m/pix (DEM_Guatemala_20m INAB/IGN + MODIS MOD13Q1)",
   "bbox": [
     -92.3,
