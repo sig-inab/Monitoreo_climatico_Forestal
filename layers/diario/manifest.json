@@ -1,6 +1,6 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-03T16:47:09Z",
+  "updated_at_utc": "2026-12-03T19:10:26Z",
   "ifs_cycle_utc": "2026-12-03T00:00:00Z",
   "chirps_latest_date": "2026-12-03 (IFS)",
   "cams_source": "Copernicus CAMS Global",
@@ -148,7 +148,7 @@
       "title": "Punto de Rocío 2m Calibrado (°C)",
       "labelName": "Punto Rocío",
       "unit": "°C",
-      "native_res": "ECMWF IFS + DEM 30 m",
+      "native_res": "ECMWF IFS + DEM 20 m",
       "vis_min": 5.0,
       "vis_max": 25.0,
       "u16_min": -15.0,
@@ -167,6 +167,32 @@
         "15°",
         "20°",
         "25°C"
+      ]
+    },
+    "radiacion": {
+      "title": "Radiación Solar Incidente (MJ/m²/día)",
+      "labelName": "Radiación Solar",
+      "unit": "MJ/m²/d",
+      "native_res": "ECMWF IFS + DEM 20 m",
+      "vis_min": 8.0,
+      "vis_max": 26.0,
+      "u16_min": 0.0,
+      "u16_max": 35.0,
+      "palette": [
+        "#1e3a8a",
+        "#2563eb",
+        "#38bdf8",
+        "#fef08a",
+        "#facc15",
+        "#f97316",
+        "#dc2626"
+      ],
+      "ticks": [
+        "8",
+        "13",
+        "17",
+        "21",
+        "26+ MJ/m²/d"
       ]
     },
     "precipMensual": {
