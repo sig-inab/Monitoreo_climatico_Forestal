@@ -1,6 +1,6 @@
 {
   "target_period": "2026-11",
-  "updated_at_utc": "2026-12-03T14:41:05Z",
+  "updated_at_utc": "2026-12-03T16:08:08Z",
   "wmo_normals": {
     "standard_normal": "1991-2020 (OMM-No. 1203)",
     "historical_reference_normal": "1961-1990 (OMM-No. 1203)",
@@ -9,11 +9,11 @@
   "national_means_5km": {
     "precip_mm": 142.0,
     "et0_fao56_mm": 150.7,
-    "bhc_mm": -8.7,
+    "bhc_mm": -8.6,
     "spei3_mean": 0.31,
     "spei6_mean": -0.39,
     "spei12_mean": -0.78,
     "cdd_90d_mean_days": 4.8
   },
-  "provenance": "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m"
+  "provenance": "Resolución nativa de cálculo: ~5 km | Malla de salida: 250 m/pix (DEM_Guatemala_20m)"
 }
