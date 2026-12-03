@@ -453,8 +453,20 @@ def fetch_open_meteo_ifs_fallback(raw_dir: str = None):
         "&hourly=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,precipitation,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm"
         "&forecast_days=4&timezone=UTC"
     )
-    resp = requests.get(url, timeout=30)
-    resp.raise_for_status()
+    resp = None
+    last_exc = None
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=30)
+            if r.status_code == 200:
+                resp = r
+                break
+            last_exc = RuntimeError(f"HTTP {r.status_code}")
+        except Exception as exc:
+            last_exc = exc
+        time.sleep(4 * (attempt + 1))
+    if resp is None:
+        raise last_exc
     items = resp.json()
     if not isinstance(items, list) or len(items) != 81:
         raise RuntimeError("Respuesta inesperada de ECMWF IFS 0.25° regional")
