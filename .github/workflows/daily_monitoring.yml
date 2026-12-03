@@ -49,20 +49,21 @@ jobs:
           OWNCLOUD_PASSWORD: ${{ secrets.OWNCLOUD_PASSWORD }}
           COPERNICUSLAC_STAC_URL: ${{ secrets.COPERNICUSLAC_STAC_URL }}
           COPERNICUSLAC_TOKEN: ${{ secrets.COPERNICUSLAC_TOKEN }}
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
         run: |
           python scripts/update_daily_monitoring.py --release-tif-dir release_tifs
 
-      - name: Publicar Rásters GeoTIFF Georreferenciados en GitHub Releases (latest-diario)
+      - name: Publicar Rásters GeoTIFF + README (.zip) en GitHub Releases (latest-diario)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -d release_tifs ] && ls release_tifs/*.tif >/dev/null 2>&1; then
+          if [ -d release_tifs ] && ls release_tifs/*.zip >/dev/null 2>&1; then
             if ! gh release view latest-diario >/dev/null 2>&1; then
               gh release create latest-diario \
-                --title "Rásters GeoTIFF — Monitoreo Diario (SIG-INAB)" \
-                --notes "Capas climáticas georreferenciadas (EPSG:4326, GeoTIFF comprimido DEFLATE) actualizadas automáticamente."
+                --title "Rásters GeoTIFF + Documentación — Monitoreo Diario (SIG-INAB)" \
+                --notes "Paquetes ZIP con GeoTIFF calibrado (EPSG:4326, 250 m/pix) y README individual con ficha técnica y cita."
             fi
-            gh release upload latest-diario release_tifs/*.tif --clobber
+            gh release upload latest-diario release_tifs/*.zip --clobber
           fi
           rm -rf release_tifs
 

@@ -1,0 +1,246 @@
+{
+  "_meta": {
+    "sistema": "Sistema de Monitoreo Climático Forestal — Instituto Nacional de Bosques (INAB)",
+    "pais": "República de Guatemala",
+    "proyeccion_geotiff": "WGS 84 (EPSG:4326)",
+    "resolucion_salida": "250 m/pix (malla nacional 1840×1840, DEM_Guatemala_20m INAB/IGN)",
+    "licencia_uso": "Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias.",
+    "nota_edicion": "Catálogo maestro de documentación por capa. Cada archivo ZIP descargable extrae únicamente la ficha correspondiente a la capa seleccionada."
+  },
+  "layers": {
+    "precip": {
+      "nombre": "Precipitación Diaria",
+      "unidad": "mm",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "CHIRPS v2.0 (UCSB) / ECMWF IFS 0.25° + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Precipitación diaria acumulada (24 h) desagregada topoclimáticamente con factor orográfico sobre la malla nacional de 250 m/pix.",
+      "metodologia": "Fusión de precipitación observada satelital-pluviométrica CHIRPS v2.0 (0.05°) con respaldo continuo ECMWF IFS y ajuste orográfico derivado de elevación y pendiente del DEM oficial INAB (20 m).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Precipitación Diaria Calibrada (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes primarias: CHIRPS v2.0 (UCSB) y ECMWF IFS."
+    },
+    "temp": {
+      "nombre": "Temperatura Superficial (2 m)",
+      "unidad": "°C",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS 0.25° + Red Meteorológica ANACAFE + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Temperatura media diaria del aire a 2 metros sobre el suelo calibrada con estaciones locales y gradiente térmico adiabático.",
+      "metodologia": "Desagregación topoclimática física (-0.0065 °C/m) con DEM_Guatemala_20m y corrección híbrida de residuales mediante estaciones meteorológicas activas de ANACAFE (validación cruzada LOOCV).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Temperatura Superficial Calibrada 2 m (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes primarias: ECMWF IFS y Red ANACAFE."
+    },
+    "wind": {
+      "nombre": "Velocidad del Viento (10 m)",
+      "unidad": "kt (nudos)",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS 0.25° + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Magnitud de la velocidad del viento a 10 m sobre el terreno con ajuste topográfico por exposición y pendiente.",
+      "metodologia": "Cálculo vectorial a partir de componentes u10/v10 de ECMWF IFS convertidos a nudos y ajustados por relieve local.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Velocidad del Viento 10 m (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: ECMWF IFS Open Data."
+    },
+    "soil": {
+      "nombre": "Humedad del Suelo Superficial (0–7 cm)",
+      "unidad": "% volumétrico",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS (Capa Edáfica 1) + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Contenido volumétrico de agua en los primeros 7 cm del perfil del suelo.",
+      "metodologia": "Desagregación topográfica de la humedad volumétrica superficial (swvl1) considerando drenaje por pendiente y gradiente altitudinal.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Humedad del Suelo Superficial 0–7 cm (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: ECMWF IFS."
+    },
+    "soilRoot": {
+      "nombre": "Humedad del Suelo Radicular (7–28 cm)",
+      "unidad": "% volumétrico",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS (Capa Edáfica 2) + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Contenido volumétrico de agua disponible en la zona radicular (7–28 cm), crítico para plantaciones y bosques naturales.",
+      "metodologia": "Desagregación topográfica de la humedad volumétrica radicular (swvl2) ajustada con pendiente y relieve del DEM oficial.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Humedad del Suelo Radicular 7–28 cm (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: ECMWF IFS."
+    },
+    "dew": {
+      "nombre": "Punto de Rocío (2 m)",
+      "unidad": "°C",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS 0.25° + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Temperatura de condensación del vapor de agua atmosférico a 2 metros sobre el suelo.",
+      "metodologia": "Desagregación física de d2m con gradiente vertical de punto de rocío (-0.0045 °C/m) sobre DEM_Guatemala_20m.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Punto de Rocío 2 m (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: ECMWF IFS."
+    },
+    "radiacion": {
+      "nombre": "Radiación Solar Incidente",
+      "unidad": "MJ/m²/día",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS (shortwave_radiation) + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Radiación solar de onda corta acumulada diaria incidente en superficie, variable clave para fotosíntesis forestal y demanda evaporativa.",
+      "metodologia": "Integración diaria (24 h) de radiación solar de onda corta ECMWF IFS ajustada por transmitancia atmosférica altitudinal según FAO-56 y DEM_Guatemala_20m.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Radiación Solar Incidente (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: ECMWF IFS."
+    },
+    "etReal": {
+      "nombre": "Evapotranspiración Real (ETa)",
+      "unidad": "mm/día",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "FAO-56 Penman-Monteith / ECMWF IFS / MODIS MOD13Q1 (NASA)",
+      "descripcion": "Pérdida real de agua desde el suelo y el dosel forestal hacia la atmósfera restringida por cobertura vegetal y humedad radicular.",
+      "metodologia": "Estimación diaria mediante ETa = ET0 × Kc(NDVI MODIS 250 m) × Ks(humedad radicular).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Evapotranspiración Real Diaria ETa (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes: ECMWF IFS, MODIS MOD13Q1 y FAO-56."
+    },
+    "etPot": {
+      "nombre": "Evapotranspiración Potencial (ET0 FAO-56)",
+      "unidad": "mm/día",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "FAO-56 Penman-Monteith / ECMWF IFS + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Demanda evaporativa atmosférica diaria de referencia calculada con la ecuación física FAO-56 Penman-Monteith.",
+      "metodologia": "Ecuación completa FAO-56 Penman-Monteith usando temperatura calibrada, punto de rocío, viento a 2 m, radiación solar neta y presión barométrica derivada del DEM.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Evapotranspiración Potencial Diaria ET0 FAO-56 (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
+    },
+    "ndvi": {
+      "nombre": "Índice de Vegetación de Diferencia Normalizada (NDVI)",
+      "unidad": "adimensional (0.0 a 1.0)",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "NASA MODIS MOD13Q1 v6.1 (250 m, compuesto 16 días)",
+      "descripcion": "Indicador satelital directo de vigor fotosintético y densidad de cobertura forestal.",
+      "metodologia": "Compuesto satelital de 16 días libre de nubes MODIS Terra MOD13Q1 (250 m nativos), escalado por 0.0001 y reproyectado a la malla nacional INAB.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). NDVI Satelital MODIS MOD13Q1 (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: NASA LP DAAC / Planetary Computer."
+    },
+    "estres": {
+      "nombre": "Estrés Hídrico Foliar",
+      "unidad": "índice (0 a 8)",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS (Humedad Superficial y Radicular) / INAB",
+      "descripcion": "Indicador operativo de déficit hídrico en el perfil edáfico aprovechable por el dosel forestal.",
+      "metodologia": "Cálculo continuo a partir del déficit combinado de humedad del suelo superficial (0–7 cm) y radicular (7–28 cm).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice de Estrés Hídrico Foliar (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
+    },
+    "suscSequia": {
+      "nombre": "Susceptibilidad a Sequía Forestal (CDI)",
+      "unidad": "índice compuesto (0 a 1)",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "CHIRPS v2.0 / ECMWF IFS / MODIS MOD13Q1 (NASA)",
+      "descripcion": "Índice Combinado de Sequía (CDI) que integra déficit de precipitación acumulada (30 días), déficit de humedad radicular y respuesta del dosel (NDVI).",
+      "metodologia": "Ponderación biofísica CDI = 0.40(déficit suelo) + 0.35(déficit lluvia 30d) + 0.25(déficit NDVI MODIS).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Sequía Forestal CDI (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
+    },
+    "suscHelada": {
+      "nombre": "Susceptibilidad a Heladas (Tmin)",
+      "unidad": "°C",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "ECMWF IFS 0.25° + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Temperatura mínima diaria estimada para alertas tempranas de heladas en bosques y viveros de tierras altas.",
+      "metodologia": "Desagregación altitudinal de la temperatura mínima diaria de ECMWF IFS (-0.0065 °C/m) sobre DEM_Guatemala_20m.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Heladas Tmin (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
+    },
+    "suscDeslizamiento": {
+      "nombre": "Susceptibilidad a Deslizamientos Forestales",
+      "unidad": "índice compuesto (0 a 1)",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "DEM_Guatemala_20m (INAB/IGN) / CHIRPS v2.0 / ECMWF IFS / MODIS MOD13Q1",
+      "descripcion": "Índice espacial de susceptibilidad a movimientos de ladera en áreas forestales considerando pendiente, saturación del suelo, lluvia 30d y protección del dosel.",
+      "metodologia": "Modelo ponderado con pendiente real calculada desde DEM_Guatemala_20m, saturación superficial, lluvia acumulada 30 días y factor de amortiguamiento radicular por NDVI.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Deslizamientos Forestales (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
+    },
+    "calidadAire": {
+      "nombre": "Calidad del Aire (PM2.5)",
+      "unidad": "µg/m³",
+      "dashboard": "Monitoreo Diario",
+      "fuentes": "Copernicus CAMS Global + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Concentración superficial estimada de material particulado fino (PM2.5), útil para vigilancia de humo por incendios forestales.",
+      "metodologia": "Reanálisis/pronóstico atmosférico Copernicus CAMS ajustado por escala barométrica altitudinal derivada del DEM oficial.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Calidad del Aire PM2.5 (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: Copernicus CAMS."
+    },
+    "precipMensual": {
+      "nombre": "Precipitación Acumulada Mensual (30 días)",
+      "unidad": "mm",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 / ERA5-Land + DEM_Guatemala_20m (INAB/IGN)",
+      "descripcion": "Precipitación total acumulada del mes de referencia en el territorio nacional.",
+      "metodologia": "Acumulado mensual de precipitación CHIRPS v2.0 / ERA5-Land con ajuste orográfico fino.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Precipitación Acumulada Mensual (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
+    },
+    "bhc": {
+      "nombre": "Balance Hídrico Climático Mensual (P − ET0)",
+      "unidad": "mm",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 / ERA5-Land (FAO-56 Penman-Monteith)",
+      "descripcion": "Diferencia mensual entre precipitación (P) y evapotranspiración de referencia (ET0 FAO-56), indicando superávit (>0) o déficit (<0) hídrico.",
+      "metodologia": "Cálculo mensual BHC = P − ET0 (FAO-56 Penman-Monteith) sobre malla climática regional desagregada a 250 m/pix.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Balance Hídrico Climático Mensual FAO-56 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
+    },
+    "gaussen": {
+      "nombre": "Balance Ombrotérmico de Gaussen (P − 2T)",
+      "unidad": "mm",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 / ERA5-Land",
+      "descripcion": "Índice ombrotérmico mensual que identifica meses ecológicamente secos (P < 2T) frente a meses húmedos (P ≥ 2T).",
+      "metodologia": "Cálculo directo Gaussen = P_mensual − 2 × T_media_mensual.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Balance Ombrotérmico de Gaussen (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
+    },
+    "spei3": {
+      "nombre": "SPEI-3 (Índice Estandarizado de Precipitación-Evapotranspiración, 3 meses)",
+      "unidad": "índice z (estandarizado OMM)",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "ERA5-Land / CHIRPS v2.0 (Metodología OMM-N° 1173)",
+      "descripcion": "Indicador de sequía meteorológica y agrícola de corto plazo (3 meses) que incorpora precipitación y demanda evaporativa (ET0).",
+      "metodologia": "Ajuste probabilístico log-logístico de la serie histórica de balance hídrico acumulado a 3 meses según Vicente-Serrano et al. (2010) y OMM-N° 1173.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPEI-3 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM-N° 1173."
+    },
+    "spei6": {
+      "nombre": "SPEI-6 (Sequía Forestal de Mediano Plazo, 6 meses)",
+      "unidad": "índice z (estandarizado OMM)",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "ERA5-Land / CHIRPS v2.0 (Metodología OMM-N° 1173)",
+      "descripcion": "Indicador de sequía forestal de mediano plazo (6 meses) sensible a estrés sostenido en bosques y plantaciones.",
+      "metodologia": "Ajuste probabilístico log-logístico de la serie histórica de balance hídrico acumulado a 6 meses según Vicente-Serrano et al. (2010) y OMM-N° 1173.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPEI-6 Forestal (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM-N° 1173."
+    },
+    "spei12": {
+      "nombre": "SPEI-12 (Sequía Hidrológica y Forestal Anual, 12 meses)",
+      "unidad": "índice z (estandarizado OMM)",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "ERA5-Land / CHIRPS v2.0 (Metodología OMM-N° 1173)",
+      "descripcion": "Indicador de sequía prolongada (12 meses) asociado a recarga hídrica de cuencas forestales y mortalidad por sequía severa.",
+      "metodologia": "Ajuste probabilístico log-logístico del balance hídrico acumulado a 12 meses según OMM-N° 1173.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPEI-12 Anual (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM-N° 1173."
+    },
+    "spi3": {
+      "nombre": "SPI-3 (Índice Estandarizado de Precipitación, 3 meses)",
+      "unidad": "índice z (estandarizado OMM)",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 / ERA5-Land (Metodología OMM-N° 1090 / 1173)",
+      "descripcion": "Anomalía estandarizada de precipitación acumulada en 3 meses respecto al registro histórico.",
+      "metodologia": "Transformación equiprobable con distribución Gamma de precipitación acumulada a 3 meses según McKee et al. (1993) y OMM.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPI-3 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM."
+    },
+    "spi12": {
+      "nombre": "SPI-12 (Índice Estandarizado de Precipitación, 12 meses)",
+      "unidad": "índice z (estandarizado OMM)",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 / ERA5-Land (Metodología OMM-N° 1090 / 1173)",
+      "descripcion": "Anomalía estandarizada de precipitación acumulada anual (12 meses) para evaluación de déficit pluviométrico prolongado.",
+      "metodologia": "Transformación equiprobable con distribución Gamma de precipitación acumulada a 12 meses según OMM.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPI-12 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM."
+    },
+    "cdd": {
+      "nombre": "Días Secos Consecutivos (CDD)",
+      "unidad": "días",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 (Umbral < 1.0 mm/día, ventana 90 días)",
+      "descripcion": "Número máximo de días consecutivos con precipitación diaria inferior a 1.0 mm, indicador directo de canícula y riesgo de incendios.",
+      "metodologia": "Conteo de racha seca máxima consecutiva (< 1 mm/día) sobre los últimos 90 días según definición ETCCDI/OMM.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Días Secos Consecutivos CDD (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
+    },
+    "martonne": {
+      "nombre": "Índice de Aridez De Martonne",
+      "unidad": "adimensional",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "CHIRPS v2.0 / ERA5-Land",
+      "descripcion": "Clasificación bioclimática de aridez mensual (árido <15, semiárido 15–30, subhúmedo/húmedo 30–60, perhúmedo >60).",
+      "metodologia": "Cálculo mensual I_m = (12 × P_mensual) / (T_media_mensual + 10).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice de Aridez De Martonne (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
+    },
+    "ensoGlobal": {
+      "nombre": "ENSO — Anomalía Térmica Global de Superficie del Mar (SST)",
+      "unidad": "°C (anomalía)",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "NOAA / NASA JPL GHRSST L4 MUR (1 km global crudo vía NASA GIBS WMTS)",
+      "descripcion": "Capa global cruda de anomalía diaria de temperatura superficial del mar (SST) para vigilancia directa de las fases El Niño / La Niña (ENSO) en el Pacífico Ecuatorial y el Caribe.",
+      "metodologia": "Consumo directo sin procesamiento local del servicio global WMTS GHRSST Level 4 MUR SST Anomalies (NASA GIBS / NOAA).",
+      "cita": "JPL MUR MEaSUREs Project / NOAA GHRSST. ({anio}). GHRSST Level 4 MUR Global Sea Surface Temperature Anomalies [Servicio WMTS]. Visualizado en el Sistema de Monitoreo Climático Forestal — INAB Guatemala."
+    }
+  }
+}

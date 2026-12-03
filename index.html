@@ -1315,6 +1315,7 @@
         <button class="gee-btn" data-gee="soil" onclick="activateGeeLayer('soil')"><i class="fa-solid fa-mound"></i> Humedad Suelo (%)</button>
         <button class="gee-btn" data-gee="soilRoot" onclick="activateGeeLayer('soilRoot')"><i class="fa-solid fa-plant-wilt"></i> Suelo Radicular (%)</button>
         <button class="gee-btn" data-gee="dew" onclick="activateGeeLayer('dew')"><i class="fa-solid fa-droplet"></i> Punto de Rocío (°C)</button>
+        <button class="gee-btn" data-gee="radiacion" onclick="activateGeeLayer('radiacion')"><i class="fa-solid fa-radiation"></i> Radiación (MJ/m²/d)</button>
         <button class="gee-btn" data-gee="etReal" onclick="activateGeeLayer('etReal')"><i class="fa-solid fa-water"></i> ET Real (mm/d)</button>
         <button class="gee-btn" data-gee="etPot" onclick="activateGeeLayer('etPot')"><i class="fa-solid fa-sun"></i> ET Potencial (mm/d)</button>
         <button class="gee-btn" data-gee="ndvi" onclick="activateGeeLayer('ndvi')"><i class="fa-solid fa-leaf"></i> NDVI</button>
@@ -1324,7 +1325,7 @@
         <button class="gee-btn" data-gee="suscDeslizamiento" onclick="activateGeeLayer('suscDeslizamiento')"><i class="fa-solid fa-hill-avalanche"></i> Suscep. Deslizamientos</button>
         <button class="gee-btn" data-gee="calidadAire" onclick="activateGeeLayer('calidadAire')"><i class="fa-solid fa-smog"></i> Calidad del Aire (PM2.5)</button>
         <button class="gee-btn contour-btn" id="btnIsoyetas" onclick="toggleContour('isoyetas')"><i class="fa-solid fa-water"></i> Isoyetas (10 mm)</button>
-        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar capa GeoTIFF (.tif)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
+        <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar paquete ZIP (GeoTIFF + README)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
     </div>
 
     <!-- PANEL HORIZONTAL DE PRONÓSTICO PUNTUAL (ABAJO) -->
@@ -1380,6 +1381,7 @@
             soil: { title: 'Humedad del Suelo 0–7 cm (%)', source: 'ECMWF IFS', min: 22, max: 48, u16_min: 5.0, u16_max: 60.0, gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #c7edd5, #5ab4ac, #01665e)', ticks: ["22% Seco", "35% Medio", "48% Saturado"], labelName: 'Humedad Suelo' },
             soilRoot: { title: 'Humedad Suelo Radicular 7–28 cm (%)', source: 'ECMWF IFS', min: 22, max: 48, u16_min: 5.0, u16_max: 60.0, gradient: 'linear-gradient(to right, #8c510a, #d8b365, #f6e8c3, #c7edd5, #5ab4ac, #01665e)', ticks: ["22% Seco", "35% Medio", "48% Saturado"], labelName: 'Suelo Radicular' },
             dew: { title: 'Punto de Rocío (°C)', source: 'ECMWF IFS', min: 5, max: 25, u16_min: -15.0, u16_max: 35.0, gradient: 'linear-gradient(to right, #d73027, #f46d43, #fdae61, #fee08b, #d9ef8b, #1a9850)', ticks: ["5°", "10°", "15°", "20°", "25°C"], labelName: 'Punto Rocío' },
+            radiacion: { title: 'Radiación Solar (MJ/m²/día)', source: 'ECMWF IFS', min: 8, max: 26, u16_min: 0.0, u16_max: 35.0, gradient: 'linear-gradient(to right, #1e3a8a, #2563eb, #38bdf8, #fef08a, #facc15, #f97316, #dc2626)', ticks: ["8", "13", "17", "21", "26+ MJ/m²/d"], labelName: 'Radiación Solar' },
             etReal: { title: 'Evapotranspiración Real (mm/día)', source: 'FAO-56 / ECMWF / NDVI', min: 0.8, max: 5.5, u16_min: 0.0, u16_max: 12.0, gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #990000)', ticks: ["0.8", "2.0", "3.2", "4.4", "5.5+ mm/d"], labelName: 'ET Real' },
             etPot: { title: 'Evapotranspiración Potencial (mm/día)', source: 'FAO-56 / ECMWF IFS', min: 1.5, max: 7.5, u16_min: 0.0, u16_max: 14.0, gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #990000)', ticks: ["1.5", "3.0", "4.5", "6.0", "7.5+ mm/d"], labelName: 'ET Potencial' },
             ndvi: { title: 'NDVI (Índice de Vegetación)', source: 'MODIS MOD13Q1 (NASA)', min: 0.15, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #ffffe5, #f7fcb9, #d9f0a3, #addd8e, #78c679, #31a354, #006837)', ticks: ["0.15 Bajo", "0.50 Medio", "0.85 Denso"], labelName: 'NDVI' },
@@ -1777,10 +1779,10 @@
 
         function downloadActiveRaster() {
             const effKey = getEffectiveLayerKey(activeGeeKey, activeHorizon);
-            const tifUrl = `${RELEASE_TIF_BASE}/${effKey}_250m.tif`;
+            const zipUrl = `${RELEASE_TIF_BASE}/${effKey}_250m.zip`;
             const a = document.createElement('a');
-            a.href = tifUrl;
-            a.download = `INAB_Monitoreo_Diario_${effKey}_250m.tif`;
+            a.href = zipUrl;
+            a.download = `INAB_Monitoreo_Diario_${effKey}_250m.zip`;
             a.rel = 'noopener';
             document.body.appendChild(a);
             a.click();
@@ -1860,6 +1862,7 @@
             if (key === 'soil' || key === 'soilRoot') return `${numVal.toFixed(1)}%`;
             if (key === 'ndvi') return `${numVal.toFixed(2)} NDVI`;
             if (key === 'etReal' || key === 'etPot') return `${numVal.toFixed(1)} mm/d`;
+            if (key === 'radiacion') return `${numVal.toFixed(1)} MJ/m²/d`;
             if (key === 'estres') {
                 const lbl = numVal < 2.5 ? 'Saludable' : (numVal < 5.5 ? 'Medio' : 'Severo');
                 return `${lbl} (${numVal.toFixed(1)})`;

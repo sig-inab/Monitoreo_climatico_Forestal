@@ -72,6 +72,7 @@ if _SCRIPT_DIR not in sys.path:
 
 from guatemala_buffer import BBOX_GT, INAB_BUFFER_COORDS
 import validate_layers_accuracy as val_mod
+from package_layer_zip import package_layer_zip
 
 try:
     from owncloud_client import OC_FOLDERS, upload_files_to_owncloud
@@ -146,11 +147,21 @@ LAYER_SPECS = {
         "title": "Punto de Rocío 2m Calibrado (°C)",
         "labelName": "Punto Rocío",
         "unit": "°C",
-        "native_res": "ECMWF IFS + DEM 30 m",
+        "native_res": "ECMWF IFS + DEM 20 m",
         "vis_min": 5.0, "vis_max": 25.0,
         "u16_min": -15.0, "u16_max": 35.0,
         "palette": ["#d73027", "#f46d43", "#fdae61", "#fee08b", "#d9ef8b", "#1a9850"],
         "ticks": ["5°", "10°", "15°", "20°", "25°C"],
+    },
+    "radiacion": {
+        "title": "Radiación Solar Incidente (MJ/m²/día)",
+        "labelName": "Radiación Solar",
+        "unit": "MJ/m²/d",
+        "native_res": "ECMWF IFS + DEM 20 m",
+        "vis_min": 8.0, "vis_max": 26.0,
+        "u16_min": 0.0, "u16_max": 35.0,
+        "palette": ["#1e3a8a", "#2563eb", "#38bdf8", "#fef08a", "#facc15", "#f97316", "#dc2626"],
+        "ticks": ["8", "13", "17", "21", "26+ MJ/m²/d"],
     },
     "precipMensual": {
         "title": "Precipitación Acumulada 30 Días CHIRPS (mm)",
@@ -450,7 +461,7 @@ def fetch_open_meteo_ifs_fallback(raw_dir: str = None):
     url = (
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={lat_str}&longitude={lon_str}&models=ecmwf_ifs025"
-        "&hourly=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,precipitation,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm"
+        "&hourly=temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,precipitation,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm,shortwave_radiation"
         "&forecast_days=4&timezone=UTC"
     )
     resp = None
@@ -480,6 +491,7 @@ def fetch_open_meteo_ifs_fallback(raw_dir: str = None):
     tp = np.zeros((nt, ny, nx), dtype=np.float32)
     soil1 = np.zeros((ny, nx), dtype=np.float32)
     soil2 = np.zeros((ny, nx), dtype=np.float32)
+    sw_rad_mj = np.zeros((ny, nx), dtype=np.float32)
 
     ref_time = items[0].get("hourly", {}).get("time", ["2026-01-01T00:00"])[0] + ":00Z"
     base_utc = datetime.datetime.fromisoformat(ref_time.replace("Z", "+00:00"))
@@ -494,9 +506,15 @@ def fetch_open_meteo_ifs_fallback(raw_dir: str = None):
         p_arr = hr.get("precipitation") or [0.0] * 73
         s1_arr = hr.get("soil_moisture_0_to_7cm") or [0.33]
         s2_arr = hr.get("soil_moisture_7_to_28cm") or [0.35]
+        sw_arr = hr.get("shortwave_radiation") or []
 
         soil1[r, c] = float(s1_arr[0] if s1_arr[0] is not None else 0.33)
         soil2[r, c] = float(s2_arr[0] if s2_arr[0] is not None else 0.35)
+        # Integrar radiación solar de onda corta de las primeras 24h: sum(W/m²) * 3600 / 1e6 = MJ/m²/día
+        if len(sw_arr) >= 24:
+            sw_rad_mj[r, c] = sum(float(v or 0.0) for v in sw_arr[:24]) * 0.0036
+        else:
+            sw_rad_mj[r, c] = 18.5
         cum_p = 0.0
         for k, sh in enumerate(steps_hours):
             if k > 0:
@@ -538,6 +556,7 @@ def fetch_open_meteo_ifs_fallback(raw_dir: str = None):
         "coarse_elev_m": None,
         "soil1_m3": np.clip(soil1, 0.08, 0.55),
         "soil2_m3": np.clip(soil2, 0.08, 0.55),
+        "sw_rad_mj": np.clip(sw_rad_mj, 4.0, 32.0),
     }
 
 
@@ -669,6 +688,7 @@ def fetch_ecmwf_ifs_open(raw_dir: str):
         "coarse_elev_m": coarse_elev,
         "soil1_m3": np.clip(soil1, 0.08, 0.55),
         "soil2_m3": np.clip(soil2, 0.08, 0.55),
+        "sw_rad_mj": None,
     }
 
 
@@ -1461,6 +1481,14 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
         elev_scale = np.clip(np.exp(-0.5 * dem_m / 3000.0), 0.60, 1.25)
         pm25_30m = np.clip(pm25_base * elev_scale, 3.0, 120.0)
 
+        # Radiación solar incidente diaria (MJ/m²/día): ECMWF IFS shortwave_radiation + ajuste altitudinal DEM
+        if ifs.get("sw_rad_mj") is not None:
+            rad_base = resample_regular_to_grid(ifs["sw_rad_mj"], ifs["lats"], ifs["lons"], dst_lats, dst_lons)
+            trans_ratio = (0.75 + 2e-5 * np.clip(dem_m, 0.0, 4500.0)) / np.maximum(0.75 + 2e-5 * np.clip(coarse_elev, 0.0, 4500.0), 0.70)
+            radiacion_30m = np.clip(rad_base * trans_ratio, 4.0, 32.0).astype(np.float32)
+        else:
+            radiacion_30m = np.clip(rs_d, 4.0, 32.0).astype(np.float32)
+
         computed_arrays = {
             "precip": precip_30m,
             "temp": temp_30m,
@@ -1468,6 +1496,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             "soil": soil1_pct,
             "soilRoot": soil2_pct,
             "dew": dew_30m,
+            "radiacion": radiacion_30m,
             "etReal": et_real_30m,
             "etPot": et_pot_30m,
             "precipMensual": precip_mensual_30m,
@@ -1499,7 +1528,9 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
                         os.path.join(layers_dir, f"{fk}_u16.png"),
                     )
                     if release_tif_dir:
-                        export_calibrated_geotiff_for_owncloud(arr_f, land_mask, BBOX_GT, os.path.join(release_tif_dir, f"{fk}_250m.tif"))
+                        fk_tif = os.path.join(tif_tmp_dir, f"{fk}_250m.tif")
+                        if export_calibrated_geotiff_for_owncloud(arr_f, land_mask, BBOX_GT, fk_tif):
+                            package_layer_zip(fk_tif, fk, os.path.join(release_tif_dir, f"{fk}_250m.zip"), repo_root, now_iso, horizon_tag=f"+{h_tag}")
                     forecast_horizons[fk] = {"base_key": base_k, "horizon": f"+{h_tag}"}
 
         # 7. Renderizar todas las capas principales (PNG visual + PNG u16 numérico exacto + GeoTIFF)
@@ -1513,7 +1544,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             tif_out = os.path.join(tif_tmp_dir, f"{key}_calibrado_30m.tif")
             if export_calibrated_geotiff_for_owncloud(arr, land_mask, BBOX_GT, tif_out):
                 if release_tif_dir:
-                    shutil.copyfile(tif_out, os.path.join(release_tif_dir, f"{key}_250m.tif"))
+                    package_layer_zip(tif_out, key, os.path.join(release_tif_dir, f"{key}_250m.zip"), repo_root, now_iso)
                 oc_uploads.append({
                     "local_path": tif_out,
                     "remote_dir": f"{OC_FOLDERS['monitoreo_diario']}/02_CALIBRADO_30M",
