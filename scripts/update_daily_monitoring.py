@@ -849,18 +849,13 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
             json=search_payload,
             timeout=20,
         )
-        r_tok = requests.get(
-            "https://planetarycomputer.microsoft.com/api/sas/v1/token/modis-13Q1-061",
-            timeout=15,
-        )
         debug_note = ""
-        if r_stac.status_code != 200 or r_tok.status_code != 200:
-            debug_note = f"stac={r_stac.status_code},tok={r_tok.status_code}"
+        if r_stac.status_code != 200:
+            debug_note = f"stac={r_stac.status_code}"
         else:
-            sas_token = r_tok.json().get("token", "")
             feats = r_stac.json().get("features", [])
-            if not feats or not sas_token:
-                debug_note = f"feats={len(feats)},tok={bool(sas_token)}"
+            if not feats:
+                debug_note = "feats=0"
             else:
                 # En compuestos MODIS de 16 días, 'datetime' es None y la fecha viene en 'start_datetime'
                 def item_dt(f):
@@ -903,9 +898,16 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
                             errs.append(f"no_ndvi_key({list(assets.keys())[:4]})")
                             continue
                         href = asset["href"]
-                        sep = "&" if "?" in href else "?"
-                        signed_url = f"{href}{sep}{sas_token}"
                         try:
+                            r_sign = requests.get(
+                                "https://planetarycomputer.microsoft.com/api/sas/v1/sign",
+                                params={"href": href},
+                                timeout=15,
+                            )
+                            if r_sign.status_code != 200:
+                                errs.append(f"sign={r_sign.status_code}")
+                                continue
+                            signed_url = r_sign.json().get("href", href)
                             with rasterio.open(signed_url) as src:
                                 tmp = np.full((h, w), -3000.0, dtype=np.float32)
                                 rio_reproject(
