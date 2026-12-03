@@ -234,13 +234,22 @@
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice de Aridez De Martonne (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
     },
     "ensoGlobal": {
-      "nombre": "ENSO — Anomalía Térmica Global de Superficie del Mar (SST)",
+      "nombre": "SSTA NOAA — Anomalía de Temperatura Superficial del Mar",
       "unidad": "°C (anomalía)",
       "dashboard": "Climatología Forestal",
-      "fuentes": "NOAA / NASA JPL GHRSST L4 MUR (1 km global crudo vía NASA GIBS WMTS)",
-      "descripcion": "Capa global cruda de anomalía diaria de temperatura superficial del mar (SST) para vigilancia directa de las fases El Niño / La Niña (ENSO) en el Pacífico Ecuatorial y el Caribe.",
+      "fuentes": "NOAA / NASA JPL GHRSST L4 MUR (1 km vía NASA GIBS WMTS)",
+      "descripcion": "Capa global cruda de anomalía diaria de temperatura superficial del mar (SSTA) para vigilancia directa de las fases El Niño / La Niña (ENSO).",
       "metodologia": "Consumo directo sin procesamiento local del servicio global WMTS GHRSST Level 4 MUR SST Anomalies (NASA GIBS / NOAA).",
       "cita": "JPL MUR MEaSUREs Project / NOAA GHRSST. ({anio}). GHRSST Level 4 MUR Global Sea Surface Temperature Anomalies [Servicio WMTS]. Visualizado en el Sistema de Monitoreo Climático Forestal — INAB Guatemala."
+    },
+    "lstGlobal": {
+      "nombre": "LST — Temperatura Superficial Terrestre Mensual Diurna",
+      "unidad": "°C",
+      "dashboard": "Climatología Forestal",
+      "fuentes": "NASA MODIS Terra L3 (MOD11C3, 5 km vía NASA GIBS WMTS)",
+      "descripcion": "Temperatura superficial del terreno (Land Surface Temperature) mensual diurna libre de nubes sobre cobertura continental.",
+      "metodologia": "Consumo directo sin procesamiento local del servicio global WMTS MODIS Terra L3 Land Surface Temperature Monthly Day (NASA GIBS).",
+      "cita": "Wan, Z., Hook, S., & Hulley, G. ({anio}). MODIS/Terra Land Surface Temperature/Emissivity Monthly L3 Global (MOD11C3 v6.1) [Servicio WMTS]. Visualizado en el Sistema de Monitoreo Climático Forestal — INAB Guatemala."
     }
   }
 }

@@ -1285,7 +1285,8 @@
         <button class="gee-btn" data-gee="spi12" onclick="activateGeeLayer('spi12')"><i class="fa-solid fa-calendar-check"></i> SPI-12 (OMM)</button>
         <button class="gee-btn" data-gee="cdd" onclick="activateGeeLayer('cdd')"><i class="fa-solid fa-fire-flame-curved"></i> Días Secos CDD (días)</button>
         <button class="gee-btn" data-gee="martonne" onclick="activateGeeLayer('martonne')"><i class="fa-solid fa-compass-drafting"></i> Aridez Martonne</button>
-        <button class="gee-btn" data-gee="ensoGlobal" onclick="activateGeeLayer('ensoGlobal')"><i class="fa-solid fa-globe"></i> ENSO Anomalía NOAA (°C)</button>
+        <button class="gee-btn" data-gee="ensoGlobal" onclick="activateGeeLayer('ensoGlobal')"><i class="fa-solid fa-water"></i> SSTA NOAA (°C)</button>
+        <button class="gee-btn" data-gee="lstGlobal" onclick="activateGeeLayer('lstGlobal')"><i class="fa-solid fa-temperature-three-quarters"></i> LST Terrestre (°C)</button>
         <button class="gee-btn contour-btn" onclick="downloadActiveRaster()" title="Descargar paquete ZIP (GeoTIFF + README)"><i class="fa-solid fa-download"></i> Descargar Ráster</button>
     </div>
 
@@ -1346,7 +1347,8 @@
             cdd: { title: 'Días Secos Consecutivos CDD (días)', source: 'CHIRPS (< 1 mm)', min: 0, max: 45, u16_min: 0.0, u16_max: 95.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #67001f)', ticks: ["0 d", "10 d", "20 d Canícula", "35 d", "45+ d"], labelName: 'CDD' },
             martonne: { title: 'Índice de Aridez De Martonne', source: 'CHIRPS / ERA5-Land', min: 10, max: 130, u16_min: 0.0, u16_max: 350.0, gradient: 'linear-gradient(to right, #d7191c, #fdae61, #ffffbf, #a6d96a, #38bdf8, #1d4ed8, #1e3a8a)', ticks: ["<15 Árido", "30 Semiárido", "60 Húmedo", "120+ Perhúmedo"], labelName: 'De Martonne' },
             gaussen: { title: 'Balance Ombrotérmico de Gaussen (mm)', source: 'CHIRPS / ERA5-Land', min: -40, max: 260, u16_min: -150.0, u16_max: 900.0, gradient: 'linear-gradient(to right, #7f0000, #d73027, #f46d43, #fee08b, #a7f3d0, #38bdf8, #0284c7, #1e3a8a)', ticks: ["-40 Seco", "0 Equilibrio", "+120", "+260 Húmedo"], labelName: 'Gaussen' },
-            ensoGlobal: { title: 'ENSO — Anomalía Térmica Global SST (°C)', source: 'NOAA / NASA GHRSST MUR', isGlobal: true, min: -3, max: 3, u16_min: -5.0, u16_max: 5.0, gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #f7f7f7, #fc9272, #de2d26, #67000d)', ticks: ["-3° La Niña", "-1°", "0° Normal", "+1°", "+3° El Niño"], labelName: 'ENSO SST' }
+            ensoGlobal: { title: 'SSTA NOAA (°C)', source: 'NOAA / NASA GHRSST MUR', customRes: '(1km)', min: -3, max: 3, u16_min: -5.0, u16_max: 5.0, gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #f7f7f7, #fc9272, #de2d26, #67000d)', ticks: ["-3° La Niña", "-1°", "0° Normal", "+1°", "+3° El Niño"], labelName: 'SSTA NOAA' },
+            lstGlobal: { title: 'LST — Temperatura Superficial Terrestre (°C)', source: 'NASA MODIS Terra (MOD11C3)', customRes: '(5km)', min: 5, max: 45, u16_min: -10.0, u16_max: 55.0, gradient: 'linear-gradient(to right, #1e3a8a, #38bdf8, #4ade80, #facc15, #f97316, #dc2626, #7f1d1d)', ticks: ["5°", "15°", "25°", "35°", "45°C"], labelName: 'LST Terrestre' }
         };
 
         // 2. INICIALIZAR MAPA Y UBICAR CONTROLES ZOOM A LA DERECHA ABAJO (SIN SOLAPAR)
@@ -1736,6 +1738,10 @@
                 window.open('https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1', '_blank', 'noopener');
                 return;
             }
+            if (activeGeeKey === 'lstGlobal') {
+                window.open('https://lpdaac.usgs.gov/products/mod11c3v061/', '_blank', 'noopener');
+                return;
+            }
             const zipUrl = `${RELEASE_TIF_BASE}/${activeGeeKey}_250m.zip`;
             const a = document.createElement('a');
             a.href = zipUrl;
@@ -1864,7 +1870,7 @@
                 currentGeeLayer = null;
             }
             if (key === 'ensoGlobal') {
-                // Capa global cruda oficial NOAA / NASA GHRSST L4 MUR SST Anomalies (WMTS EPSG:3857)
+                // Capa global cruda oficial NOAA / NASA GHRSST L4 MUR SST Anomalies (WMTS EPSG:3857, 1 km)
                 currentGeeLayer = L.tileLayer(
                     'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
                     {
@@ -1874,6 +1880,21 @@
                         maxZoom: 18,
                         crossOrigin: 'anonymous',
                         attribution: 'NOAA / NASA GIBS GHRSST MUR'
+                    }
+                ).addTo(map);
+                return;
+            }
+            if (key === 'lstGlobal') {
+                // Capa global cruda oficial NASA MODIS Terra L3 Land Surface Temperature Mensual Diurna (WMTS EPSG:3857)
+                currentGeeLayer = L.tileLayer(
+                    'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
+                    {
+                        opacity: currentLayerOpacity,
+                        pane: 'climateRasterPane',
+                        maxNativeZoom: 7,
+                        maxZoom: 18,
+                        crossOrigin: 'anonymous',
+                        attribution: 'NASA GIBS MODIS Terra LST'
                     }
                 ).addTo(map);
                 return;
@@ -1898,7 +1919,7 @@
             const leg = LEGENDS[key] || { title: key, source: 'SIG-INAB', gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
             document.getElementById('legendTitle').textContent = leg.title;
             const srcEl = document.getElementById('legendSource');
-            const resSuffix = leg.isGlobal ? '(Global 1km · aleja para ver Pacífico Niño 3.4)' : '(250m/pix)';
+            const resSuffix = leg.customRes || '(250m/pix)';
             if (srcEl) srcEl.textContent = `${leg.source || 'SIG-INAB'} ${resSuffix}`;
             document.getElementById('legendGradient').style.background = leg.gradient;
             document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
