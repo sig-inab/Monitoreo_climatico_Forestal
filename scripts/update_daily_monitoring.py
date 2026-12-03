@@ -60,8 +60,11 @@ try:
     import rasterio
     from rasterio.transform import from_bounds
     from rasterio.windows import from_bounds as window_from_bounds
+    from rasterio.warp import reproject as rio_reproject, Resampling as RioResampling
 except ImportError:
     rasterio = None
+    rio_reproject = None
+    RioResampling = None
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
@@ -84,8 +87,8 @@ except Exception:
 GT_TZ = datetime.timezone(datetime.timedelta(hours=-6))
 
 # Resoluciones de salida web (alineadas a Web Mercator EPSG:3857 para encaje sub-píxel en Leaflet)
-WEB_VIS_SIZE = 1800   # 1800x1800 px (~250 m/px visual nacional nítido y ligero)
-WEB_U16_SIZE = 900    # 900x900 px matriz numérica lossless RGB-16bit (<120 KB por capa)
+WEB_VIS_SIZE = 1840   # 1840x1840 px (250 m/pix exacto sobre Guatemala, empatado 1:1 con MODIS 250 m)
+WEB_U16_SIZE = 720    # 720x720 px matriz numérica lossless RGB-16bit bajo demanda (<250 KB)
 
 # Catálogo oficial de paletas y rangos físicos del Dashboard 1 (Monitoreo Diario)
 LAYER_SPECS = {
@@ -330,13 +333,18 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
     lats_1d, lons_1d = build_mercator_axes(bbox, height, width)
     dst_lats, dst_lons = np.meshgrid(lats_1d, lons_1d, indexing="ij")
 
-    # 1. Prioridad máxima: DEM institucional oficial de Guatemala (20 m INAB/IGN)
+    # 1. Prioridad máxima: DEM institucional oficial de Guatemala (20 m INAB/IGN @ 250 m/pix)
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     inab_dem_npz = os.path.join(repo_root, "data", "dem", "dem_guatemala_20m_grid.npz")
     if os.path.exists(inab_dem_npz):
         d_inab = np.load(inab_dem_npz)
-        if d_inab["dem_m"].shape == (height, width):
-            print("✓ DEM oficial INAB/IGN cargado (DEM_Guatemala_20m: elevación y pendiente nativa).", flush=True)
+        if "dem_m_i16" in d_inab and d_inab["dem_m_i16"].shape == (height, width):
+            dem_arr = d_inab["dem_m_i16"].astype(np.float32)
+            slp_arr = (d_inab["slope_x10_u16"].astype(np.float32) / 10.0)
+            print(f"✓ DEM oficial INAB/IGN cargado (DEM_Guatemala_20m @ {height}x{width} = 250 m/pix).", flush=True)
+            return dem_arr, slp_arr, lats_1d, lons_1d
+        if "dem_m" in d_inab and d_inab["dem_m"].shape == (height, width):
+            print(f"✓ DEM oficial INAB/IGN cargado (DEM_Guatemala_20m @ {height}x{width}).", flush=True)
             return d_inab["dem_m"].astype(np.float32), d_inab["slope_deg"].astype(np.float32), lats_1d, lons_1d
 
     if os.path.exists(cache_npz):
@@ -810,42 +818,111 @@ def fetch_cams_pm25_grid():
     return {"lats": lats, "lons": lons, "pm25_ugm3": base, "source": "CAMS Regional Baseline"}
 
 
-def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray, dem_m: np.ndarray) -> tuple:
+def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray, dem_m: np.ndarray, offline: bool = False) -> tuple:
     """
-    Consulta catálogo STAC de CopernicusLAC Panamá (si COPERNICUSLAC_STAC_URL está
-    definido en variables de entorno) o estima el vigor foliar fenológico acoplado
-    a humedad radicular, lluvia acumulada de 30 días y piso bioclimático.
+    Obtiene el compuesto satelital real más reciente de NASA MODIS MOD13Q1 (250 m,
+    16 días libre de nubes) directamente vía Microsoft Planetary Computer STAC
+    (sin cuotas GEE ni API key), reproyectado a Web-Mercator (250 m/pix exacto).
+    Usa respaldo biofísico únicamente para píxeles sin dato o en modo offline.
     """
-    stac_url = os.environ.get("COPERNICUSLAC_STAC_URL", "").strip()
-    stac_token = os.environ.get("COPERNICUSLAC_TOKEN", "").strip()
-
-    if stac_url and requests is not None and rasterio is not None:
-        try:
-            headers = {"Authorization": f"Bearer {stac_token}"} if stac_token else {}
-            search_body = {
-                "bbox": BBOX_GT,
-                "limit": 5,
-            }
-            r = requests.post(f"{stac_url.rstrip('/')}/search", json=search_body, headers=headers, timeout=20)
-            if r.status_code == 200:
-                feats = r.json().get("features", [])
-                for feat in feats:
-                    for a_key, asset in feat.get("assets", {}).items():
-                        href = asset.get("href", "")
-                        if href.endswith((".tif", ".tiff")) and any(k in a_key.lower() for k in ("ndvi", "fapar", "data")):
-                            with rasterio.open(href) as src:
-                                arr = src.read(1, out_shape=dem_m.shape, resampling=rasterio.enums.Resampling.bilinear).astype(np.float32)
-                                return np.clip(arr, 0.12, 0.90), "CopernicusLAC Panamá STAC"
-        except Exception as exc:
-            print(f"Aviso CopernicusLAC STAC ({type(exc).__name__}).", flush=True)
-
-    # Respuesta biofísica continua basada en humedad radicular (7-28 cm), precipitación 30d y zonas forestales
+    # Respaldo biofísico base (para pruebas offline o relleno de píxeles con nube/agua)
     soil_norm = np.clip((soil_root_pct - 18.0) / 28.0, 0.0, 1.0)
     rain_norm = np.clip(precip_30d / 240.0, 0.0, 1.0)
     elev_bonus = np.where((dem_m > 900.0) & (dem_m < 2800.0), 0.08, 0.02)
     peten_selva = np.where(dem_m < 450.0, 0.07, 0.0)
-    ndvi = np.clip(0.32 + 0.30 * soil_norm + 0.18 * rain_norm + elev_bonus + peten_selva, 0.16, 0.88).astype(np.float32)
-    return ndvi, "Índice Biofísico Fenológico + Humedad Radicular"
+    fallback_ndvi = np.clip(0.32 + 0.30 * soil_norm + 0.18 * rain_norm + elev_bonus + peten_selva, 0.16, 0.88).astype(np.float32)
+
+    if offline or requests is None or rasterio is None or rio_reproject is None:
+        return fallback_ndvi, "Índice Biofísico Fenológico + Humedad Radicular"
+
+    # 1. Prioridad máxima: NASA MODIS MOD13Q1 v6.1 (250 m, 16-day composite) vía Planetary Computer STAC
+    try:
+        t0 = time.monotonic()
+        end_d = datetime.date.today()
+        start_d = end_d - datetime.timedelta(days=65)
+        search_payload = {
+            "collections": ["modis-13Q1-061"],
+            "bbox": list(BBOX_GT),
+            "datetime": f"{start_d.isoformat()}T00:00:00Z/{end_d.isoformat()}T23:59:59Z",
+            "limit": 16,
+        }
+        r_stac = requests.post(
+            "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+            json=search_payload,
+            timeout=20,
+        )
+        r_tok = requests.get(
+            "https://planetarycomputer.microsoft.com/api/sas/v1/token/modis-13Q1-061",
+            timeout=15,
+        )
+        if r_stac.status_code == 200 and r_tok.status_code == 200:
+            sas_token = r_tok.json().get("token", "")
+            feats = r_stac.json().get("features", [])
+            if feats and sas_token:
+                # Agrupar por fecha del compuesto (los tiles h09v07 y h10v07 comparten el mismo día)
+                feats.sort(key=lambda f: f.get("properties", {}).get("datetime", ""), reverse=True)
+                latest_dt = feats[0].get("properties", {}).get("datetime", "")[:10]
+                latest_items = [f for f in feats if f.get("properties", {}).get("datetime", "").startswith(latest_dt)]
+                # Si la fecha más reciente solo trae 1 tile parcial, incluir también la fecha anterior como respaldo
+                if len(latest_items) < 2 and len(feats) > len(latest_items):
+                    prev_dt = next((f.get("properties", {}).get("datetime", "")[:10] for f in feats if not f.get("properties", {}).get("datetime", "").startswith(latest_dt)), None)
+                    if prev_dt:
+                        latest_items.extend([f for f in feats if f.get("properties", {}).get("datetime", "").startswith(prev_dt)])
+
+                h, w = dem_m.shape
+                xmin = 6378137.0 * math.radians(BBOX_GT[0])
+                xmax = 6378137.0 * math.radians(BBOX_GT[2])
+                ymin = 6378137.0 * math.log(math.tan(math.pi / 4.0 + math.radians(BBOX_GT[1]) / 2.0))
+                ymax = 6378137.0 * math.log(math.tan(math.pi / 4.0 + math.radians(BBOX_GT[3]) / 2.0))
+                dst_tf = from_bounds(xmin, ymin, xmax, ymax, w, h)
+
+                ndvi_mos = np.full((h, w), np.nan, dtype=np.float32)
+                tiles_read = 0
+                with rasterio.Env(
+                    GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                    GDAL_HTTP_TIMEOUT="15",
+                    GDAL_HTTP_CONNECTTIMEOUT="10",
+                    GDAL_HTTP_MAX_RETRY="1",
+                    CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+                ):
+                    for item in latest_items[:4]:
+                        asset = item.get("assets", {}).get("250m_16_days_NDVI")
+                        if not asset or not asset.get("href"):
+                            continue
+                        href = asset["href"]
+                        sep = "&" if "?" in href else "?"
+                        signed_url = f"/vsicurl/{href}{sep}{sas_token}"
+                        try:
+                            with rasterio.open(signed_url) as src:
+                                tmp = np.full((h, w), -3000.0, dtype=np.float32)
+                                rio_reproject(
+                                    source=rasterio.band(src, 1),
+                                    destination=tmp,
+                                    src_transform=src.transform,
+                                    src_crs=src.crs,
+                                    src_nodata=-3000,
+                                    dst_transform=dst_tf,
+                                    dst_crs="EPSG:3857",
+                                    dst_nodata=-3000.0,
+                                    resampling=RioResampling.bilinear,
+                                )
+                                valid = (tmp > -2000.0) & (tmp <= 10000.0)
+                                scaled = np.clip(tmp * 0.0001, 0.05, 0.95)
+                                fill_mask = valid & np.isnan(ndvi_mos)
+                                ndvi_mos[fill_mask] = scaled[fill_mask]
+                                tiles_read += 1
+                        except Exception as tile_err:
+                            print(f"Aviso tile MODIS ({item.get('id')}): {type(tile_err).__name__}", flush=True)
+
+                valid_ratio = float(np.isfinite(ndvi_mos).mean())
+                if tiles_read >= 1 and valid_ratio > 0.35:
+                    ndvi_final = np.where(np.isfinite(ndvi_mos), ndvi_mos, fallback_ndvi).astype(np.float32)
+                    print(f"✓ MODIS MOD13Q1 (250 m) real descargado ({latest_dt}, {tiles_read} tiles, {valid_ratio*100:.1f}% cobertura en {time.monotonic()-t0:.1f}s).", flush=True)
+                    return ndvi_final, f"MODIS MOD13Q1 250 m ({latest_dt})"
+    except Exception as exc:
+        print(f"Aviso MODIS Planetary Computer ({type(exc).__name__}: {exc}); usando respaldo biofísico.", flush=True)
+
+    return fallback_ndvi, "Índice Biofísico Fenológico + Humedad Radicular"
 
 
 # ── 4. EXPORTACIÓN DE VIENTO REAL (wind_gt.json) Y TURNOS 0-72h (ifs_72h) ────
@@ -1294,7 +1371,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
         )
 
         # 6. Capas biofísicas, Evapotranspiración FAO-56 (diaria) y amenazas forestales derivadas
-        ndvi_30m, ndvi_src = fetch_vegetation_ndvi_grid(soil2_pct, precip_mensual_30m, dem_m)
+        ndvi_30m, ndvi_src = fetch_vegetation_ndvi_grid(soil2_pct, precip_mensual_30m, dem_m, offline=(offline_mock_ifs is not None))
         soil_avg_pct = 0.5 * (soil1_pct + soil2_pct)
         estres_30m = np.clip((42.0 - soil_avg_pct) * 0.45, 0.0, 8.0)
 
@@ -1393,7 +1470,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
                         os.path.join(layers_dir, f"{fk}_u16.png"),
                     )
                     if release_tif_dir:
-                        export_calibrated_geotiff_for_owncloud(arr_f, land_mask, BBOX_GT, os.path.join(release_tif_dir, f"{fk}_30m.tif"))
+                        export_calibrated_geotiff_for_owncloud(arr_f, land_mask, BBOX_GT, os.path.join(release_tif_dir, f"{fk}_250m.tif"))
                     forecast_horizons[fk] = {"base_key": base_k, "horizon": f"+{h_tag}"}
 
         # 7. Renderizar todas las capas principales (PNG visual + PNG u16 numérico exacto + GeoTIFF)
@@ -1407,7 +1484,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             tif_out = os.path.join(tif_tmp_dir, f"{key}_calibrado_30m.tif")
             if export_calibrated_geotiff_for_owncloud(arr, land_mask, BBOX_GT, tif_out):
                 if release_tif_dir:
-                    shutil.copyfile(tif_out, os.path.join(release_tif_dir, f"{key}_30m.tif"))
+                    shutil.copyfile(tif_out, os.path.join(release_tif_dir, f"{key}_250m.tif"))
                 oc_uploads.append({
                     "local_path": tif_out,
                     "remote_dir": f"{OC_FOLDERS['monitoreo_diario']}/02_CALIBRADO_30M",
@@ -1428,7 +1505,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             "chirps_latest_date": chirps_date_str,
             "cams_source": cams["source"],
             "ndvi_source": ndvi_src,
-            "cartographic_deployment_resolution": "460 m (Desagregación Topoclimática con DEM_Guatemala_20m INAB/IGN)",
+            "cartographic_deployment_resolution": "250 m/pix (DEM_Guatemala_20m INAB/IGN + MODIS MOD13Q1)",
             "bbox": BBOX_GT,
             "vis_size": [WEB_VIS_SIZE, WEB_VIS_SIZE],
             "u16_size": [WEB_U16_SIZE, WEB_U16_SIZE],

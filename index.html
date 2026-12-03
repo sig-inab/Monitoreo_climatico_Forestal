@@ -1285,7 +1285,7 @@
     <!-- BARRA DE LEYENDA FLOTANTE (LIMPIA: NOMBRE + DIMENSIONAL + FUENTE + CLASES) -->
     <div class="legend-bar-container" id="legendContainer">
         <div class="legend-title" id="legendTitle">Precipitación (mm)</div>
-        <div class="legend-source" id="legendSource">CHIRPS / ECMWF IFS (460m)</div>
+        <div class="legend-source" id="legendSource">CHIRPS / ECMWF IFS (250m/pix)</div>
         <div class="legend-gradient-bar" id="legendGradient"></div>
         <div class="legend-ticks" id="legendTicks"></div>
         <div class="horizon-pills" id="horizonBar">
@@ -1382,11 +1382,11 @@
             dew: { title: 'Punto de Rocío (°C)', source: 'ECMWF IFS', min: 5, max: 25, u16_min: -15.0, u16_max: 35.0, gradient: 'linear-gradient(to right, #d73027, #f46d43, #fdae61, #fee08b, #d9ef8b, #1a9850)', ticks: ["5°", "10°", "15°", "20°", "25°C"], labelName: 'Punto Rocío' },
             etReal: { title: 'Evapotranspiración Real (mm/día)', source: 'FAO-56 / ECMWF / NDVI', min: 0.8, max: 5.5, u16_min: 0.0, u16_max: 12.0, gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #990000)', ticks: ["0.8", "2.0", "3.2", "4.4", "5.5+ mm/d"], labelName: 'ET Real' },
             etPot: { title: 'Evapotranspiración Potencial (mm/día)', source: 'FAO-56 / ECMWF IFS', min: 1.5, max: 7.5, u16_min: 0.0, u16_max: 14.0, gradient: 'linear-gradient(to right, #fff7ec, #fee8c8, #fdd49e, #fdbb84, #fc8d59, #ef6548, #d7301f, #990000)', ticks: ["1.5", "3.0", "4.5", "6.0", "7.5+ mm/d"], labelName: 'ET Potencial' },
-            ndvi: { title: 'NDVI (Índice de Vegetación)', source: 'Copernicus', min: 0.15, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #ffffe5, #f7fcb9, #d9f0a3, #addd8e, #78c679, #31a354, #006837)', ticks: ["0.15 Bajo", "0.50 Medio", "0.85 Denso"], labelName: 'NDVI' },
+            ndvi: { title: 'NDVI (Índice de Vegetación)', source: 'MODIS MOD13Q1 (NASA)', min: 0.15, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #ffffe5, #f7fcb9, #d9f0a3, #addd8e, #78c679, #31a354, #006837)', ticks: ["0.15 Bajo", "0.50 Medio", "0.85 Denso"], labelName: 'NDVI' },
             estres: { title: 'Estrés Hídrico Foliar (índice)', source: 'ECMWF IFS / INAB', min: 0, max: 8, u16_min: 0.0, u16_max: 8.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["0 Saludable", "4 Moderado", "8 Severo"], labelName: 'Estrés Foliar' },
-            suscSequia: { title: 'Susceptibilidad a Sequía (CDI)', source: 'CHIRPS / ECMWF / Copernicus', min: 0.1, max: 0.8, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #006837, #31a354, #78c679, #addd8e, #d9ef8b, #fee08b, #fdae61, #f46d43, #d73027, #a50026)', ticks: ["Baja", "Media", "Alta"], labelName: 'Suscep. Sequía' },
+            suscSequia: { title: 'Susceptibilidad a Sequía (CDI)', source: 'CHIRPS / ECMWF / MODIS', min: 0.1, max: 0.8, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #006837, #31a354, #78c679, #addd8e, #d9ef8b, #fee08b, #fdae61, #f46d43, #d73027, #a50026)', ticks: ["Baja", "Media", "Alta"], labelName: 'Suscep. Sequía' },
             suscHelada: { title: 'Susceptibilidad a Heladas (Tmin °C)', source: 'ECMWF IFS', min: -2, max: 18, u16_min: -12.0, u16_max: 32.0, gradient: 'linear-gradient(to right, #08306b, #2171b5, #6baed6, #bdd7e7, #fee08b, #fdae61, #a0562e)', ticks: ["<0° Severa", "4° Alerta", "12° Baja", "18°+ Sin riesgo"], labelName: 'Heladas' },
-            suscDeslizamiento: { title: 'Susceptibilidad a Deslizamientos (índice)', source: 'Copernicus DEM / CHIRPS / ECMWF', min: 0.1, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["Baja", "Media", "Alta", "Crítica"], labelName: 'Deslizamientos' },
+            suscDeslizamiento: { title: 'Susceptibilidad a Deslizamientos (índice)', source: 'DEM INAB / CHIRPS / ECMWF', min: 0.1, max: 0.85, u16_min: 0.0, u16_max: 1.0, gradient: 'linear-gradient(to right, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027, #7f0000)', ticks: ["Baja", "Media", "Alta", "Crítica"], labelName: 'Deslizamientos' },
             calidadAire: { title: 'Calidad del Aire (PM2.5 µg/m³)', source: 'Copernicus CAMS', min: 5.0, max: 45.0, u16_min: 0.0, u16_max: 150.0, gradient: 'linear-gradient(to right, #15803d, #22c55e, #84cc16, #eab308, #f97316, #ef4444, #7f1d1d)', ticks: ["5 Buena", "25 Moderada", "45+ Insalubre"], labelName: 'Calidad Aire' }
         };
 
@@ -1777,10 +1777,10 @@
 
         function downloadActiveRaster() {
             const effKey = getEffectiveLayerKey(activeGeeKey, activeHorizon);
-            const tifUrl = `${RELEASE_TIF_BASE}/${effKey}_30m.tif`;
+            const tifUrl = `${RELEASE_TIF_BASE}/${effKey}_250m.tif`;
             const a = document.createElement('a');
             a.href = tifUrl;
-            a.download = `INAB_Monitoreo_Diario_${effKey}_30m.tif`;
+            a.download = `INAB_Monitoreo_Diario_${effKey}_250m.tif`;
             a.rel = 'noopener';
             document.body.appendChild(a);
             a.click();
@@ -1960,7 +1960,7 @@
             const hzSuffix = (FORECAST_CAPABLE_KEYS.has(key) && activeHorizon !== 'obs') ? ` (+${activeHorizon})` : '';
             document.getElementById('legendTitle').textContent = leg.title + hzSuffix;
             const srcEl = document.getElementById('legendSource');
-            if (srcEl) srcEl.textContent = `${leg.source || 'SIG-INAB'} (460m)`;
+            if (srcEl) srcEl.textContent = `${leg.source || 'SIG-INAB'} (250m/pix)`;
             document.getElementById('legendGradient').style.background = leg.gradient;
             document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
         }

@@ -98,7 +98,7 @@ NATIVE_W = 83
 NATIVE_LATS = np.linspace(BBOX_GT[3], BBOX_GT[1], NATIVE_H, dtype=np.float32)  # Norte a Sur
 NATIVE_LONS = np.linspace(BBOX_GT[0], BBOX_GT[2], NATIVE_W, dtype=np.float32)  # Oeste a Este
 
-PROVENANCE_NOTE = "Resolución nativa de cálculo: ~5 km | Despliegue cartográfico: 30 m"
+PROVENANCE_NOTE = "Resolución nativa de cálculo: ~5 km | Malla de salida: 250 m/pix (DEM_Guatemala_20m)"
 
 CLIM_LAYER_SPECS = {
     "precipMensual": {
@@ -1061,7 +1061,7 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
             os.makedirs(os.path.dirname(tif_30m), exist_ok=True)
             if export_calibrated_geotiff_for_owncloud(arr_30m, inab_mask_merc, BBOX_GT, tif_30m):
                 if release_tif_dir:
-                    shutil.copyfile(tif_30m, os.path.join(release_tif_dir, f"{key}_30m.tif"))
+                    shutil.copyfile(tif_30m, os.path.join(release_tif_dir, f"{key}_250m.tif"))
                 oc_uploads.append({
                     "local_path": tif_30m,
                     "remote_dir": f"{OC_FOLDERS['climatologia']}/02_DESPLIEGUE_30M",

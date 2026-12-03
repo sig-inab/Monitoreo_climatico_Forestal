@@ -1258,7 +1258,7 @@
     <!-- BARRA DE LEYENDA FLOTANTE (LIMPIA: NOMBRE + DIMENSIONAL + FUENTE + CLASES) -->
     <div class="legend-bar-container" id="legendContainer">
         <div class="legend-title" id="legendTitle">Precipitación Acumulada 30d (mm)</div>
-        <div class="legend-source" id="legendSource">CHIRPS / ERA5-Land (460m)</div>
+        <div class="legend-source" id="legendSource">CHIRPS / ERA5-Land (250m/pix)</div>
         <div class="legend-gradient-bar" id="legendGradient"></div>
         <div class="legend-ticks" id="legendTicks"></div>
         <div class="layer-opacity-box">
@@ -1730,10 +1730,10 @@
         }
 
         function downloadActiveRaster() {
-            const tifUrl = `${RELEASE_TIF_BASE}/${activeGeeKey}_30m.tif`;
+            const tifUrl = `${RELEASE_TIF_BASE}/${activeGeeKey}_250m.tif`;
             const a = document.createElement('a');
             a.href = tifUrl;
-            a.download = `INAB_Climatologia_${activeGeeKey}_30m.tif`;
+            a.download = `INAB_Climatologia_${activeGeeKey}_250m.tif`;
             a.rel = 'noopener';
             document.body.appendChild(a);
             a.click();
@@ -1877,7 +1877,7 @@
             const leg = LEGENDS[key] || { title: key, source: 'SIG-INAB', gradient: 'linear-gradient(to right, #000, #fff)', ticks: ['Min', 'Max'] };
             document.getElementById('legendTitle').textContent = leg.title;
             const srcEl = document.getElementById('legendSource');
-            if (srcEl) srcEl.textContent = `${leg.source || 'SIG-INAB'} (460m)`;
+            if (srcEl) srcEl.textContent = `${leg.source || 'SIG-INAB'} (250m/pix)`;
             document.getElementById('legendGradient').style.background = leg.gradient;
             document.getElementById('legendTicks').innerHTML = leg.ticks.map(t => `<span>${t}</span>`).join('');
         }
