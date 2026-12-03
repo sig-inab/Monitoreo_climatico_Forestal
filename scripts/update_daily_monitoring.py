@@ -330,6 +330,15 @@ def load_or_build_dem(cache_dir: str, bbox, height: int = WEB_VIS_SIZE, width: i
     lats_1d, lons_1d = build_mercator_axes(bbox, height, width)
     dst_lats, dst_lons = np.meshgrid(lats_1d, lons_1d, indexing="ij")
 
+    # 1. Prioridad máxima: DEM institucional oficial de Guatemala (20 m INAB/IGN)
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    inab_dem_npz = os.path.join(repo_root, "data", "dem", "dem_guatemala_20m_grid.npz")
+    if os.path.exists(inab_dem_npz):
+        d_inab = np.load(inab_dem_npz)
+        if d_inab["dem_m"].shape == (height, width):
+            print("✓ DEM oficial INAB/IGN cargado (DEM_Guatemala_20m: elevación y pendiente nativa).", flush=True)
+            return d_inab["dem_m"].astype(np.float32), d_inab["slope_deg"].astype(np.float32), lats_1d, lons_1d
+
     if os.path.exists(cache_npz):
         data = np.load(cache_npz)
         return data["dem"].astype(np.float32), data["slope"].astype(np.float32), lats_1d, lons_1d
@@ -1414,7 +1423,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             "chirps_latest_date": chirps_date_str,
             "cams_source": cams["source"],
             "ndvi_source": ndvi_src,
-            "cartographic_deployment_resolution": "30 m (Copernicus GLO-30 DEM Topoclimatic Downscaling)",
+            "cartographic_deployment_resolution": "460 m (Desagregación Topoclimática con DEM_Guatemala_20m INAB/IGN)",
             "bbox": BBOX_GT,
             "vis_size": [WEB_VIS_SIZE, WEB_VIS_SIZE],
             "u16_size": [WEB_U16_SIZE, WEB_U16_SIZE],
