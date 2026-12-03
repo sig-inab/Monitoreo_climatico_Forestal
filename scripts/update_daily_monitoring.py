@@ -853,15 +853,19 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
             "https://planetarycomputer.microsoft.com/api/sas/v1/token/modis-13Q1-061",
             timeout=15,
         )
-        if r_stac.status_code == 200 and r_tok.status_code == 200:
+        debug_note = ""
+        if r_stac.status_code != 200 or r_tok.status_code != 200:
+            debug_note = f"stac={r_stac.status_code},tok={r_tok.status_code}"
+        else:
             sas_token = r_tok.json().get("token", "")
             feats = r_stac.json().get("features", [])
-            if feats and sas_token:
-                # Agrupar por fecha del compuesto (los tiles h09v07 y h10v07 comparten el mismo día)
+            if not feats or not sas_token:
+                debug_note = f"feats={len(feats)},tok={bool(sas_token)}"
+            else:
+                # Agrupar por fecha del compuesto (los tiles de Guatemala comparten el mismo día)
                 feats.sort(key=lambda f: f.get("properties", {}).get("datetime", ""), reverse=True)
                 latest_dt = feats[0].get("properties", {}).get("datetime", "")[:10]
                 latest_items = [f for f in feats if f.get("properties", {}).get("datetime", "").startswith(latest_dt)]
-                # Si la fecha más reciente solo trae 1 tile parcial, incluir también la fecha anterior como respaldo
                 if len(latest_items) < 2 and len(feats) > len(latest_items):
                     prev_dt = next((f.get("properties", {}).get("datetime", "")[:10] for f in feats if not f.get("properties", {}).get("datetime", "").startswith(latest_dt)), None)
                     if prev_dt:
@@ -876,6 +880,7 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
 
                 ndvi_mos = np.full((h, w), np.nan, dtype=np.float32)
                 tiles_read = 0
+                errs = []
                 with rasterio.Env(
                     GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
                     GDAL_HTTP_TIMEOUT="20",
@@ -883,12 +888,19 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
                     GDAL_HTTP_MAX_RETRY="2",
                 ):
                     for item in latest_items[:4]:
-                        asset = item.get("assets", {}).get("250m_16_days_NDVI")
+                        assets = item.get("assets", {})
+                        asset = assets.get("250m_16_days_NDVI")
+                        if not asset:
+                            for ak, av in assets.items():
+                                if "ndvi" in ak.lower() and "qual" not in ak.lower():
+                                    asset = av
+                                    break
                         if not asset or not asset.get("href"):
+                            errs.append(f"no_ndvi_key({list(assets.keys())[:4]})")
                             continue
                         href = asset["href"]
                         sep = "&" if "?" in href else "?"
-                        signed_url = f"/vsicurl/{href}{sep}{sas_token}"
+                        signed_url = f"{href}{sep}{sas_token}"
                         try:
                             with rasterio.open(signed_url) as src:
                                 tmp = np.full((h, w), -3000.0, dtype=np.float32)
@@ -897,7 +909,7 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
                                     destination=tmp,
                                     src_transform=src.transform,
                                     src_crs=src.crs,
-                                    src_nodata=-3000,
+                                    src_nodata=src.nodata if src.nodata is not None else -3000,
                                     dst_transform=dst_tf,
                                     dst_crs="EPSG:3857",
                                     dst_nodata=-3000.0,
@@ -909,17 +921,19 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
                                 ndvi_mos[fill_mask] = scaled[fill_mask]
                                 tiles_read += 1
                         except Exception as tile_err:
-                            print(f"Aviso tile MODIS ({item.get('id')}): {type(tile_err).__name__}", flush=True)
+                            errs.append(f"{type(tile_err).__name__}:{str(tile_err)[:60]}")
 
                 valid_ratio = float(np.isfinite(ndvi_mos).mean())
-                if tiles_read >= 1 and valid_ratio > 0.35:
+                if tiles_read >= 1 and valid_ratio > 0.15:
                     ndvi_final = np.where(np.isfinite(ndvi_mos), ndvi_mos, fallback_ndvi).astype(np.float32)
                     print(f"✓ MODIS MOD13Q1 (250 m) real descargado ({latest_dt}, {tiles_read} tiles, {valid_ratio*100:.1f}% cobertura en {time.monotonic()-t0:.1f}s).", flush=True)
                     return ndvi_final, f"MODIS MOD13Q1 250 m ({latest_dt})"
+                debug_note = f"tiles={tiles_read},cov={valid_ratio:.2f},errs={';'.join(errs[:2])}"
     except Exception as exc:
-        print(f"Aviso MODIS Planetary Computer ({type(exc).__name__}: {exc}); usando respaldo biofísico.", flush=True)
+        debug_note = f"{type(exc).__name__}:{str(exc)[:60]}"
+        print(f"Aviso MODIS Planetary Computer ({debug_note}); usando respaldo biofísico.", flush=True)
 
-    return fallback_ndvi, "Índice Biofísico Fenológico + Humedad Radicular"
+    return fallback_ndvi, f"Índice Biofísico Fenológico ({debug_note or 'offline'})"
 
 
 # ── 4. EXPORTACIÓN DE VIENTO REAL (wind_gt.json) Y TURNOS 0-72h (ifs_72h) ────
