@@ -1,6 +1,6 @@
 {
   "dashboard": "Climatología Forestal y Balance Hídrico (SIG-INAB)",
-  "updated_at_utc": "2026-12-03T19:10:42Z",
+  "updated_at_utc": "2026-12-03T19:50:21Z",
   "target_period": "2026-11",
   "historical_span": "1961-01 a 2026-11",
   "standard_normal": "1991-2020 (OMM-1203)",
@@ -356,7 +356,7 @@
       ]
     },
     "martonne": {
-      "title": "Índice de Aridez Mensual de De Martonne (Referencia Comparativa)",
+      "title": "Índice de Aridez Mensual De Martonne (Referencia Comparativa)",
       "labelName": "De Martonne (Comp.)",
       "unit": "idx",
       "native_res": "~5 km (Referencia Secundaria)",
@@ -379,6 +379,33 @@
         "30 (Semiárido)",
         "60 (Húmedo)",
         "120+ (Perhúmedo)"
+      ]
+    },
+    "anomaliaLst": {
+      "title": "Anomalía Térmica Terrestre LST (°C)",
+      "labelName": "Anomalía LST",
+      "unit": "°C",
+      "native_res": "ERA5-Land / OMM 1991-2020",
+      "provenance": "Resolución nativa de cálculo: ~5 km | Malla de salida: 250 m/pix (DEM_Guatemala_20m)",
+      "vis_min": -2.5,
+      "vis_max": 2.5,
+      "u16_min": -5.0,
+      "u16_max": 5.0,
+      "palette": [
+        "#08306b",
+        "#2171b5",
+        "#6baed6",
+        "#f7f7f7",
+        "#fc9272",
+        "#de2d26",
+        "#67000d"
+      ],
+      "ticks": [
+        "-2.5° Frío",
+        "-1.0°",
+        "0° Normal",
+        "+1.0°",
+        "+2.5° Cálido"
       ]
     }
   },
