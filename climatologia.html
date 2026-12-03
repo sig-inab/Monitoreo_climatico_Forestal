@@ -1127,7 +1127,87 @@
             .forecast-header { flex-direction: column; align-items: flex-start; gap: 6px; }
         }
 
+
+        /* ── PANEL INFERIOR: SERIE TEMPORAL CLIMATOLÓGICA (ESTILO ANOMALÍA CONTINUA) ── */
+        #forecast-panel {
+            height: auto;
+            max-height: 245px;
+            padding: 10px 14px 12px 14px;
+        }
+        .ts-chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 168px;
+            background: rgba(2, 6, 23, 0.55);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 10px;
+            padding: 7px 10px 6px 10px;
+            box-sizing: border-box;
+        }
+        .ts-chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 4px;
+        }
+        .ts-chart-sub {
+            color: #94a3b8;
+            font-size: 10px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .ts-svg {
+            width: 100%;
+            height: 136px;
+            display: block;
+            overflow: visible;
+        }
+        .ts-tooltip {
+            position: absolute;
+            pointer-events: none;
+            display: none;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            color: #f8fafc;
+            font-size: 10.5px;
+            padding: 5px 9px;
+            border-radius: 6px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.65);
+            z-index: 30;
+            white-space: nowrap;
+        }
+        .ts-span-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: #cbd5e1;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .ts-span-btn:hover {
+            background: rgba(56, 189, 248, 0.18);
+            color: #fff;
+        }
+        .ts-span-btn.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #fff;
+        }
+        @media (max-width: 768px) {
+            #forecast-panel { max-height: 46vh; padding: 8px 10px 10px 10px; }
+            .ts-chart-wrap { height: 152px; }
+            .ts-svg { height: 118px; }
+            .ts-chart-sub { display: none; }
+        }
 </style>
+
 </head>
 <body>
 
@@ -1212,16 +1292,16 @@
     <div id="forecast-panel">
         <div class="forecast-header">
             <div class="forecast-title">
-                <i class="fa-solid fa-chart-column"></i> Serie Temporal Puntual
+                <i class="fa-solid fa-chart-area"></i> Serie Temporal Puntual
                 <span class="forecast-coords" id="forecast-coords"></span>
             </div>
             <div class="forecast-tabs" style="display:flex; align-items:center; gap:6px;">
                 <button class="ts-span-btn active" id="btnTs24" onclick="setTsMonths(24)">24 meses</button>
                 <button class="ts-span-btn" id="btnTs36" onclick="setTsMonths(36)">36 meses</button>
+                <button class="ts-span-btn" id="btnTs60" onclick="setTsMonths(60)">5 años</button>
                 <span class="close-btn" onclick="closeForecast()" title="Cerrar">✕</span>
             </div>
         </div>
-        <div class="ts-kpi-strip" id="tsKpiStrip"></div>
         <div class="ts-chart-wrap" id="tsChartWrap">
             <div class="ts-chart-header">
                 <span id="tsChartTitle">Haz clic en cualquier punto de Guatemala para consultar su serie temporal...</span>
@@ -1856,35 +1936,6 @@
             }
         }
 
-        async function renderClimatologyPointProfile(lat, lon) {
-            const strip = document.getElementById('tsKpiStrip');
-            if (!strip) return;
-            strip.innerHTML = '<div style="color:#94a3b8; font-size:10.5px; padding:2px 4px;"><i class="fa-solid fa-spinner fa-spin"></i> Leyendo indicadores del píxel...</div>';
-
-            const keys = ['precipMensual', 'bhc', 'spei3', 'spei6', 'spei12', 'spi3', 'spi12', 'cdd'];
-            const vals = await Promise.all(keys.map(k => sampleU16Numeric(lat, lon, k)));
-            const m = {};
-            keys.forEach((k, i) => { m[k] = vals[i]; });
-
-            if (m.bhc === null && m.spei6 === null) {
-                strip.innerHTML = '<div style="color:#94a3b8; font-size:10.5px;">Punto fuera de cobertura oficial INAB.</div>';
-                return;
-            }
-
-            const pill = (lbl, val, col) => `<div class="ts-kpi-pill"><span class="k-lbl">${lbl}</span><span class="k-val" style="color:${col};">${val}</span></div>`;
-            const zCol = z => (z <= -1.5 ? '#ef4444' : (z <= -1.0 ? '#f97316' : (z >= 1.0 ? '#38bdf8' : '#4ade80')));
-            let h = '';
-            if (m.precipMensual !== null) h += pill('P 30d', `${Math.round(m.precipMensual)} mm`, '#38bdf8');
-            if (m.bhc !== null) h += pill('Balance', `${m.bhc >= 0 ? '+' : ''}${Math.round(m.bhc)} mm`, m.bhc < 0 ? '#f97316' : '#38bdf8');
-            if (m.spei3 !== null) h += pill('SPEI-3', `${m.spei3 >= 0 ? '+' : ''}${m.spei3.toFixed(2)}`, zCol(m.spei3));
-            if (m.spei6 !== null) h += pill('SPEI-6', `${m.spei6 >= 0 ? '+' : ''}${m.spei6.toFixed(2)}`, zCol(m.spei6));
-            if (m.spei12 !== null) h += pill('SPEI-12', `${m.spei12 >= 0 ? '+' : ''}${m.spei12.toFixed(2)}`, zCol(m.spei12));
-            if (m.spi3 !== null) h += pill('SPI-3', `${m.spi3 >= 0 ? '+' : ''}${m.spi3.toFixed(2)}`, zCol(m.spi3));
-            if (m.spi12 !== null) h += pill('SPI-12', `${m.spi12 >= 0 ? '+' : ''}${m.spi12.toFixed(2)}`, zCol(m.spi12));
-            if (m.cdd !== null) h += pill('CDD', `${Math.round(m.cdd)} d`, m.cdd >= 20 ? '#ef4444' : '#eab308');
-            strip.innerHTML = h;
-        }
-
         function handlePointSelection(lat, lon) {
             const nowMs = Date.now();
             if (nowMs - lastClickTimestamp < 180) return;
@@ -1898,7 +1949,6 @@
             document.getElementById('forecast-coords').innerHTML = `<span style="color:#38bdf8; font-weight:700;">GTM:</span> X: ${gtm.x.toLocaleString()} m &nbsp;|&nbsp; Y: ${gtm.y.toLocaleString()} m <span style="color:#94a3b8; font-size:10px; margin-left:6px;">(Lat: ${currentClickLat.toFixed(4)}°, Lon: ${currentClickLon.toFixed(4)}°)</span>`;
 
             updateFlagFromVisualLayer(currentClickLat, currentClickLon);
-            renderClimatologyPointProfile(currentClickLat, currentClickLon);
             renderClimatologyTimeSeries(currentClickLat, currentClickLon, activeGeeKey);
         }
 
@@ -1922,16 +1972,16 @@
             }
         }
 
-        // ── 12. MOTOR DE SERIE TEMPORAL CLIMATOLÓGICA PUNTUAL (ERA5-LAND MENSUAL) ──
+        // ── 12. MOTOR DE SERIE TEMPORAL CLIMATOLÓGICA PUNTUAL (ÁREA POR UMBRALES + MEDIA) ──
         let tsMonthsSpan = 24;
         const tsArchiveCache = {};
 
         function setTsMonths(n) {
             tsMonthsSpan = n;
-            const b24 = document.getElementById('btnTs24');
-            const b36 = document.getElementById('btnTs36');
-            if (b24) b24.classList.toggle('active', n === 24);
-            if (b36) b36.classList.toggle('active', n === 36);
+            [24, 36, 60].forEach(m => {
+                const b = document.getElementById('btnTs' + m);
+                if (b) b.classList.toggle('active', n === m);
+            });
             if (currentClickLat !== null && currentClickLon !== null) {
                 renderClimatologyTimeSeries(currentClickLat, currentClickLon, activeGeeKey);
             }
@@ -1949,7 +1999,8 @@
 
             const endD = new Date();
             endD.setDate(endD.getDate() - 5);
-            const startD = new Date(endD.getFullYear() - 4, endD.getMonth(), 1);
+            // 6 años de historia para soportar 24m, 36m y 5 años (60m) con ventana SPEI-12 completa
+            const startD = new Date(endD.getFullYear() - 6, endD.getMonth(), 1);
             const fmt = d => d.toISOString().slice(0, 10);
 
             const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start_date=${fmt(startD)}&end_date=${fmt(endD)}&daily=temperature_2m_mean,precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FGuatemala`;
@@ -1982,7 +2033,6 @@
             }
 
             const months = Object.keys(byMonth).sort();
-            // Excluir el mes en curso si tiene menos de 18 días
             if (months.length > 1 && byMonth[months[months.length - 1]].tN < 18) {
                 months.pop();
             }
@@ -1996,7 +2046,6 @@
                 return { ym, p: r.p, et0: r.et0, t: tMean, bhc, cdd: r.maxCdd, martonne, gaussen };
             });
 
-            // Calcular anomalías estandarizadas móviles (z-score mensual por calendario) para SPEI-3/6/12 y SPI-3/12
             function addRollingZ(field, win, outKey) {
                 const roll = series.map((_, idx) => {
                     if (idx < win - 1) return null;
@@ -2028,144 +2077,214 @@
             const tip = document.getElementById('tsTooltip');
             if (!container || !slice.length) return;
 
-            const W = Math.max(420, container.clientWidth || 720);
-            const H = 118;
-            const padL = 36, padR = 12, padT = 10, padB = 22;
+            const W = Math.max(460, container.clientWidth || 760);
+            const H = 132;
+            const padL = 44, padR = 68, padT = 10, padB = 22;
             const plotW = W - padL - padR;
             const plotH = H - padT - padB;
             const n = slice.length;
-            const stepX = plotW / n;
-            const barW = Math.max(4, Math.min(20, stepX * 0.68));
 
             const isZ = ['spei3','spei6','spei12','spi3','spi12'].includes(layerKey);
-            const isBhc = (layerKey === 'bhc' || layerKey === 'gaussen');
             const leg = LEGENDS[layerKey] || { title: layerKey };
 
-            let vals, unit, yMin, yMax, refZero = false;
+            let vals, unit, baseVal, hiThr, loThr, hiCol, loCol, yMin, yMax, yTicks;
             if (isZ) {
                 vals = slice.map(r => r[layerKey]);
-                unit = 'z';
-                yMin = -2.6; yMax = 2.6; refZero = true;
-                titleEl.textContent = `${leg.title} — Serie últimos ${n} meses`;
-                subEl.textContent = 'ERA5-Land · Umbral sequía OMM (-1.0 / -1.5)';
+                unit = '';
+                baseVal = 0; hiThr = 0.5; loThr = -0.5;
+                hiCol = '#2563eb'; loCol = '#dc2626';
+                yMin = -2.5; yMax = 2.5;
+                yTicks = [
+                    { v: 2, lbl: '+2.0', col: '#60a5fa', dash: true },
+                    { v: 0.5, lbl: '+0.5', col: '#60a5fa', dash: true },
+                    { v: 0, lbl: '0', col: '#94a3b8', dash: false },
+                    { v: -0.5, lbl: '-0.5', col: '#f87171', dash: true },
+                    { v: -2, lbl: '-2.0', col: '#f87171', dash: true },
+                ];
+                titleEl.textContent = `${leg.title} — Últimos ${n} meses`;
             } else if (layerKey === 'bhc') {
                 vals = slice.map(r => r.bhc);
-                unit = 'mm';
-                yMin = Math.min(-60, Math.min(...vals) * 1.1);
-                yMax = Math.max(60, Math.max(...vals) * 1.1);
-                refZero = true;
+                unit = ' mm';
+                baseVal = 0; hiThr = 25; loThr = -25;
+                hiCol = '#2563eb'; loCol = '#dc2626';
+                yMin = Math.min(-80, Math.min(...vals) * 1.12);
+                yMax = Math.max(80, Math.max(...vals) * 1.12);
+                yTicks = [
+                    { v: Math.round(yMax), lbl: `+${Math.round(yMax)}`, col: '#60a5fa', dash: true },
+                    { v: 0, lbl: '0 mm', col: '#94a3b8', dash: false },
+                    { v: Math.round(yMin), lbl: `${Math.round(yMin)}`, col: '#f87171', dash: true },
+                ];
                 titleEl.textContent = `Balance Hídrico Mensual (P − ET₀) — Últimos ${n} meses`;
-                subEl.textContent = 'Azul: Superávit · Rojo/Ámbar: Déficit (mm)';
             } else if (layerKey === 'gaussen') {
                 vals = slice.map(r => r.gaussen);
-                unit = 'mm';
-                yMin = Math.min(-40, Math.min(...vals) * 1.1);
-                yMax = Math.max(60, Math.max(...vals) * 1.1);
-                refZero = true;
+                unit = ' mm';
+                baseVal = 0; hiThr = 20; loThr = -5;
+                hiCol = '#16a34a'; loCol = '#dc2626';
+                yMin = Math.min(-50, Math.min(...vals) * 1.12);
+                yMax = Math.max(80, Math.max(...vals) * 1.12);
+                yTicks = [
+                    { v: Math.round(yMax), lbl: `+${Math.round(yMax)}`, col: '#4ade80', dash: true },
+                    { v: 0, lbl: '0 mm', col: '#94a3b8', dash: false },
+                    { v: Math.round(yMin), lbl: `${Math.round(yMin)}`, col: '#f87171', dash: true },
+                ];
                 titleEl.textContent = `Balance Ombrotérmico de Gaussen (P − 2T) — Últimos ${n} meses`;
-                subEl.textContent = 'Verde: Húmedo (P ≥ 2T) · Rojo: Mes seco (P < 2T)';
             } else if (layerKey === 'cdd') {
                 vals = slice.map(r => r.cdd);
-                unit = 'días';
+                unit = ' d';
+                const meanC = vals.reduce((a, b) => a + b, 0) / n;
+                baseVal = meanC; hiThr = meanC + 3; loThr = Math.max(0, meanC - 3);
+                hiCol = '#dc2626'; loCol = '#2563eb';
                 yMin = 0; yMax = Math.max(25, Math.max(...vals) * 1.15);
-                titleEl.textContent = `Máximo de Días Secos Consecutivos por Mes — Últimos ${n} meses`;
-                subEl.textContent = 'ERA5-Land (< 1 mm/día)';
+                yTicks = [
+                    { v: Math.round(yMax), lbl: `${Math.round(yMax)} d`, col: '#f87171', dash: true },
+                    { v: Math.round(yMax / 2), lbl: `${Math.round(yMax / 2)} d`, col: '#94a3b8', dash: true },
+                    { v: 0, lbl: '0 d', col: '#94a3b8', dash: false },
+                ];
+                titleEl.textContent = `Máximo de Días Secos Consecutivos (CDD) — Últimos ${n} meses`;
             } else if (layerKey === 'martonne') {
                 vals = slice.map(r => r.martonne);
                 unit = '';
-                yMin = 0; yMax = Math.max(100, Math.max(...vals) * 1.15);
+                const meanM = vals.reduce((a, b) => a + b, 0) / n;
+                baseVal = meanM; hiThr = meanM * 1.25; loThr = Math.min(30, meanM * 0.75);
+                hiCol = '#2563eb'; loCol = '#dc2626';
+                yMin = 0; yMax = Math.max(110, Math.max(...vals) * 1.15);
+                yTicks = [
+                    { v: Math.round(yMax), lbl: `${Math.round(yMax)}`, col: '#60a5fa', dash: true },
+                    { v: 30, lbl: '30', col: '#f87171', dash: true },
+                    { v: 0, lbl: '0', col: '#94a3b8', dash: false },
+                ];
                 titleEl.textContent = `Índice de Aridez Mensual De Martonne — Últimos ${n} meses`;
-                subEl.textContent = '<15 Árido · 15–30 Semiárido · >60 Húmedo';
             } else {
                 vals = slice.map(r => r.p);
-                unit = 'mm';
+                unit = ' mm';
+                const meanP = vals.reduce((a, b) => a + b, 0) / n;
+                baseVal = meanP; hiThr = meanP * 1.2; loThr = meanP * 0.8;
+                hiCol = '#2563eb'; loCol = '#dc2626';
                 yMin = 0; yMax = Math.max(120, Math.max(...vals) * 1.15);
+                yTicks = [
+                    { v: Math.round(yMax), lbl: `${Math.round(yMax)}`, col: '#60a5fa', dash: true },
+                    { v: Math.round(yMax / 2), lbl: `${Math.round(yMax / 2)}`, col: '#94a3b8', dash: true },
+                    { v: 0, lbl: '0 mm', col: '#94a3b8', dash: false },
+                ];
                 titleEl.textContent = `Precipitación Mensual Acumulada — Últimos ${n} meses`;
-                subEl.textContent = 'Barras: Precipitación (mm) · Línea ámbar: ET₀ (mm)';
             }
 
+            const meanVal = vals.reduce((a, b) => a + b, 0) / n;
+            const meanStr = isZ ? `${meanVal >= 0 ? '+' : ''}${meanVal.toFixed(2)}` : `${Math.round(meanVal)}${unit}`;
+            subEl.textContent = `Media del periodo: ${meanStr} · ERA5-Land`;
+
+            const xScale = i => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
             const yScale = v => padT + plotH * (1 - (v - yMin) / Math.max(1e-6, yMax - yMin));
-            const yZero = refZero ? yScale(0) : yScale(yMin);
+            const yBase = yScale(baseVal);
+            const yHi = yScale(hiThr);
+            const yLo = yScale(loThr);
+            const yMean = yScale(meanVal);
 
+            // Construir polígono cerrado del área respecto a la línea base
+            const pts = vals.map((v, i) => [xScale(i), yScale(v)]);
+            const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+            const areaPath = `${linePath} L${pts[pts.length - 1][0].toFixed(1)},${yBase.toFixed(1)} L${pts[0][0].toFixed(1)},${yBase.toFixed(1)} Z`;
+
+            const uid = 'ts_' + Math.random().toString(36).slice(2, 8);
             let svg = `<svg class="ts-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
-            // Líneas horizontales guía
-            const yTicks = isZ ? [-2, -1, 0, 1, 2] : (refZero ? [Math.round(yMin), 0, Math.round(yMax)] : [0, Math.round(yMax / 2), Math.round(yMax)]);
-            yTicks.forEach(tv => {
-                const yy = yScale(tv);
-                const stroke = (tv === 0 && refZero) ? 'rgba(226,232,240,0.45)' : (isZ && tv <= -1 ? 'rgba(239,68,68,0.32)' : 'rgba(255,255,255,0.09)');
-                const dash = (tv === 0 && refZero) ? '' : 'stroke-dasharray="3,3"';
-                svg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="${stroke}" ${dash} stroke-width="1"/>`;
-                svg += `<text x="${padL - 5}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="9">${tv}</text>`;
+            svg += `<defs>
+                <clipPath id="${uid}_hi"><rect x="${padL}" y="${padT}" width="${plotW}" height="${Math.max(0, yHi - padT).toFixed(1)}"/></clipPath>
+                <clipPath id="${uid}_mid"><rect x="${padL}" y="${Math.min(yHi, yLo).toFixed(1)}" width="${plotW}" height="${Math.max(0, Math.abs(yLo - yHi)).toFixed(1)}"/></clipPath>
+                <clipPath id="${uid}_lo"><rect x="${padL}" y="${yLo.toFixed(1)}" width="${plotW}" height="${Math.max(0, (padT + plotH) - yLo).toFixed(1)}"/></clipPath>
+            </defs>`;
+
+            // Guías horizontales y etiquetas del eje Y
+            yTicks.forEach(tk => {
+                const yy = yScale(tk.v);
+                if (yy < padT - 4 || yy > padT + plotH + 4) return;
+                const st = tk.dash ? 'rgba(255,255,255,0.12)' : 'rgba(226,232,240,0.45)';
+                const da = tk.dash ? 'stroke-dasharray="3,3"' : '';
+                svg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="${st}" ${da} stroke-width="1"/>`;
+                svg += `<text x="${padL - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="${tk.col}" font-size="9.5" font-weight="600">${tk.lbl}</text>`;
             });
 
-            // Barras
+            // Área coloreada por 3 bandas (azul/rojo extremos + gris neutro central, igual que la referencia)
+            svg += `<path d="${areaPath}" fill="${hiCol}" fill-opacity="0.82" clip-path="url(#${uid}_hi)"/>`;
+            svg += `<path d="${areaPath}" fill="#94a3b8" fill-opacity="0.42" clip-path="url(#${uid}_mid)"/>`;
+            svg += `<path d="${areaPath}" fill="${loCol}" fill-opacity="0.82" clip-path="url(#${uid}_lo)"/>`;
+
+            // Contorno fino continuo sobre la serie
+            svg += `<path d="${linePath}" fill="none" stroke="rgba(241,245,249,0.55)" stroke-width="1.15" stroke-linejoin="round"/>`;
+
+            // Línea horizontal punteada de la Media de la serie temporal (en ámbar brillante)
+            svg += `<line x1="${padL}" y1="${yMean.toFixed(1)}" x2="${W - padR}" y2="${yMean.toFixed(1)}" stroke="#facc15" stroke-dasharray="4,3" stroke-width="1.35"/>`;
+            svg += `<text x="${(W - padR + 5).toFixed(1)}" y="${(yMean + 3).toFixed(1)}" text-anchor="start" fill="#facc15" font-size="9.5" font-weight="700">μ ${meanStr}</text>`;
+
+            // Línea sólida base
+            svg += `<line x1="${padL}" y1="${yBase.toFixed(1)}" x2="${W - padR}" y2="${yBase.toFixed(1)}" stroke="rgba(226,232,240,0.55)" stroke-width="1"/>`;
+
+            // Etiquetas del eje X
+            const labelEvery = n > 40 ? 9 : (n > 26 ? 6 : 4);
             slice.forEach((row, i) => {
-                const v = vals[i];
-                const cx = padL + (i + 0.5) * stepX;
-                const x = cx - barW / 2;
-                const yVal = yScale(v);
-                const yTop = Math.min(yZero, yVal);
-                const hBar = Math.max(1.5, Math.abs(yVal - yZero));
-
-                let fill = '#38bdf8';
-                if (isZ) {
-                    fill = v <= -1.5 ? '#ef4444' : (v <= -1.0 ? '#f97316' : (v < 0 ? '#fbbf24' : (v >= 1.0 ? '#2563eb' : '#38bdf8')));
-                } else if (layerKey === 'bhc') {
-                    fill = v < 0 ? '#f97316' : '#38bdf8';
-                } else if (layerKey === 'gaussen') {
-                    fill = v < 0 ? '#ef4444' : '#22c55e';
-                } else if (layerKey === 'cdd') {
-                    fill = v >= 20 ? '#ef4444' : (v >= 12 ? '#f59e0b' : '#22c55e');
-                } else if (layerKey === 'martonne') {
-                    fill = v < 15 ? '#ef4444' : (v < 30 ? '#f59e0b' : (v < 60 ? '#a3e635' : '#38bdf8'));
-                }
-
-                const lbl = monthLabelEs(row.ym);
-                const valTxt = isZ ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : `${Math.round(v)}${unit ? ' ' + unit : ''}`;
-                const extra = layerKey === 'precipMensual' ? ` · ET₀: ${Math.round(row.et0)} mm` : '';
-                svg += `<rect class="ts-bar" data-tip="${lbl}: ${valTxt}${extra}" x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${hBar.toFixed(1)}" rx="2" fill="${fill}" fill-opacity="0.88" style="cursor:pointer;"/>`;
-
-                const labelEvery = n > 24 ? 4 : 3;
                 if (i % labelEvery === 0 || i === n - 1) {
-                    svg += `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#94a3b8" font-size="9">${lbl}</text>`;
+                    const xx = xScale(i);
+                    svg += `<line x1="${xx.toFixed(1)}" y1="${padT + plotH}" x2="${xx.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#64748b" stroke-width="1"/>`;
+                    svg += `<text x="${xx.toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="9">${monthLabelEs(row.ym)}</text>`;
                 }
             });
 
-            // Línea de ET0 superpuesta en Precipitación Mensual
-            if (layerKey === 'precipMensual') {
-                const pts = slice.map((r, i) => `${(padL + (i + 0.5) * stepX).toFixed(1)},${yScale(r.et0).toFixed(1)}`).join(' ');
-                svg += `<polyline points="${pts}" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/>`;
-            }
-
+            // Crosshair interactivo + rectángulo invisible de captura
+            svg += `<line id="${uid}_ch" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(255,255,255,0.45)" stroke-dasharray="2,2" stroke-width="1" style="display:none;"/>`;
+            svg += `<circle id="${uid}_dot" cx="0" cy="0" r="3.5" fill="#fff" stroke="#0284c7" stroke-width="1.8" style="display:none;"/>`;
+            svg += `<rect id="${uid}_hit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
             svg += '</svg>';
             container.innerHTML = svg;
 
             const wrap = document.getElementById('tsChartWrap');
-            container.querySelectorAll('.ts-bar').forEach(bar => {
-                bar.addEventListener('mouseenter', e => {
-                    tip.textContent = bar.getAttribute('data-tip');
-                    tip.style.display = 'block';
-                });
-                bar.addEventListener('mousemove', e => {
-                    const rect = wrap.getBoundingClientRect();
-                    const left = Math.min(rect.width - 140, Math.max(8, e.clientX - rect.left + 10));
-                    tip.style.left = left + 'px';
-                    tip.style.top = '18px';
-                });
-                bar.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+            const hit = document.getElementById(`${uid}_hit`);
+            const ch = document.getElementById(`${uid}_ch`);
+            const dot = document.getElementById(`${uid}_dot`);
+
+            hit.addEventListener('mousemove', e => {
+                const svgRect = hit.getBoundingClientRect();
+                const frac = Math.max(0, Math.min(1, (e.clientX - svgRect.left) / Math.max(1, svgRect.width)));
+                const idx = Math.round(frac * (n - 1));
+                const row = slice[idx];
+                const v = vals[idx];
+                const px = xScale(idx);
+                const py = yScale(v);
+
+                ch.setAttribute('x1', px.toFixed(1));
+                ch.setAttribute('x2', px.toFixed(1));
+                ch.style.display = 'block';
+                dot.setAttribute('cx', px.toFixed(1));
+                dot.setAttribute('cy', py.toFixed(1));
+                dot.style.display = 'block';
+
+                const valTxt = isZ ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : `${Math.round(v)}${unit}`;
+                const diff = v - meanVal;
+                const diffTxt = isZ ? `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}` : `${diff >= 0 ? '+' : ''}${Math.round(diff)}${unit}`;
+                tip.innerHTML = `<b>${monthLabelEs(row.ym)}</b>: ${valTxt} <span style="color:#94a3b8;">(vs media: ${diffTxt})</span>`;
+                tip.style.display = 'block';
+
+                const wRect = wrap.getBoundingClientRect();
+                const left = Math.min(wRect.width - 190, Math.max(8, e.clientX - wRect.left + 12));
+                tip.style.left = left + 'px';
+                tip.style.top = '26px';
+            });
+
+            hit.addEventListener('mouseleave', () => {
+                ch.style.display = 'none';
+                dot.style.display = 'none';
+                tip.style.display = 'none';
             });
         }
 
         async function renderClimatologyTimeSeries(lat, lon, layerKey) {
             const canvas = document.getElementById('tsChartCanvas');
             if (!canvas) return;
-            canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:34px 0; text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Consultando serie temporal mensual (ERA5-Land)...</div>';
+            canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:42px 0; text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Consultando serie temporal mensual (ERA5-Land)...</div>';
             try {
                 const fullSeries = await fetchPointMonthlyHistory(lat, lon);
                 const slice = fullSeries.slice(-tsMonthsSpan);
                 drawTimeSeriesSvg(slice, layerKey || activeGeeKey);
             } catch (err) {
-                canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:34px 0; text-align:center;">Serie temporal temporalmente no disponible para esta coordenada.</div>';
+                canvas.innerHTML = '<div style="color:#94a3b8; font-size:11px; padding:42px 0; text-align:center;">Serie temporal temporalmente no disponible para esta coordenada.</div>';
             }
         }
 
