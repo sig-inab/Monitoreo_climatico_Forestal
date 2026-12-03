@@ -1827,21 +1827,23 @@
         async function initClimManifest() {
             try {
                 const r = await fetch(`layers/climatologia/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!r.ok) return;
-                climManifest = await r.json();
-                if (climManifest.updated_at_utc) {
-                    rasterCacheBust = climManifest.updated_at_utc;
+                if (r.ok) {
+                    climManifest = await r.json();
+                    if (climManifest.updated_at_utc) {
+                        rasterCacheBust = climManifest.updated_at_utc;
+                    }
+                    if (climManifest.layers) {
+                        Object.entries(climManifest.layers).forEach(([k, sp]) => {
+                            if (LEGENDS[k]) {
+                                LEGENDS[k].u16_min = sp.u16_min;
+                                LEGENDS[k].u16_max = sp.u16_max;
+                            }
+                        });
+                    }
                 }
-                if (climManifest.layers) {
-                    Object.entries(climManifest.layers).forEach(([k, sp]) => {
-                        if (LEGENDS[k]) {
-                            LEGENDS[k].u16_min = sp.u16_min;
-                            LEGENDS[k].u16_max = sp.u16_max;
-                        }
-                    });
-                }
+            } catch (e) {} finally {
                 activateGeeLayer(activeGeeKey);
-            } catch (e) {}
+            }
         }
 
         function activateGeeLayer(key) {
@@ -1864,12 +1866,11 @@
                 className: 'gee-tile-layer'
             }).addTo(map);
 
-            loadU16Matrix(key).then(() => {
-                if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
-                    updateFlagFromVisualLayer(currentClickLat, currentClickLon);
-                    renderClimatologyTimeSeries(currentClickLat, currentClickLon, key);
-                }
-            });
+            // Cargar matriz numérica u16 bajo demanda (solo si ya hay banderita abierta o al hacer clic)
+            if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
+                updateFlagFromVisualLayer(currentClickLat, currentClickLon);
+                renderClimatologyTimeSeries(currentClickLat, currentClickLon, key);
+            }
         }
 
         function updateLegend(key) {
@@ -2328,7 +2329,7 @@
         window.closeForecast = closeForecast;
         window.setTsMonths = setTsMonths;
 
-        activateGeeLayer('precipMensual');
+        // Carga única tras leer manifest.json (evita doble descarga de la capa inicial)
         initClimManifest();
 
         if (window.innerWidth <= 768) {

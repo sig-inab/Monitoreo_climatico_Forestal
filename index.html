@@ -1886,21 +1886,23 @@
         async function initDailyManifest() {
             try {
                 const r = await fetch(`layers/diario/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!r.ok) return;
-                dailyManifest = await r.json();
-                if (dailyManifest.updated_at_utc) {
-                    rasterCacheBust = dailyManifest.updated_at_utc;
+                if (r.ok) {
+                    dailyManifest = await r.json();
+                    if (dailyManifest.updated_at_utc) {
+                        rasterCacheBust = dailyManifest.updated_at_utc;
+                    }
+                    if (dailyManifest.layers) {
+                        Object.entries(dailyManifest.layers).forEach(([k, sp]) => {
+                            if (LEGENDS[k]) {
+                                LEGENDS[k].u16_min = sp.u16_min;
+                                LEGENDS[k].u16_max = sp.u16_max;
+                            }
+                        });
+                    }
                 }
-                if (dailyManifest.layers) {
-                    Object.entries(dailyManifest.layers).forEach(([k, sp]) => {
-                        if (LEGENDS[k]) {
-                            LEGENDS[k].u16_min = sp.u16_min;
-                            LEGENDS[k].u16_max = sp.u16_max;
-                        }
-                    });
-                }
+            } catch (e) {} finally {
                 activateGeeLayer(activeGeeKey, true);
-            } catch (e) {}
+            }
         }
 
         function setForecastHorizon(hz) {
@@ -1947,12 +1949,10 @@
                 className: 'gee-tile-layer'
             }).addTo(map);
 
-            // Precargar la matriz numérica u16 en memoria para clic instantáneo 100% exacto
-            loadU16Matrix(effKey).then(() => {
-                if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
-                    updateFlagFromVisualLayer(currentClickLat, currentClickLon);
-                }
-            });
+            // Cargar matriz numérica u16 bajo demanda (solo si ya hay banderita abierta o al hacer clic)
+            if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
+                updateFlagFromVisualLayer(currentClickLat, currentClickLon);
+            }
         }
 
         function updateLegend(key) {
@@ -3375,7 +3375,7 @@
         window.switchForecastTab = switchForecastTab;
         window.setForecastHorizon = setForecastHorizon;
 
-        activateGeeLayer('precip');
+        // Carga única tras leer manifest.json (evita doble descarga de la capa inicial)
         initDailyManifest();
 
         if (window.innerWidth <= 768) {
