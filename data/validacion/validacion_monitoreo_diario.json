@@ -1,63 +1,63 @@
 {
-  "validated_at_utc": "2026-12-06T02:05:54Z",
+  "validated_at_utc": "2026-12-06T17:41:42Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
-    "stations_n": 128,
+    "stations_n": 127,
     "pre_hybrid_dem_only": {
-      "n": 128,
-      "r2": 0.3739,
-      "rmse": 3.11,
-      "mae": 2.542,
-      "pbias": -9.82,
-      "nse": 0.0193
+      "n": 127,
+      "r2": 0.3538,
+      "rmse": 3.515,
+      "mae": 2.932,
+      "pbias": -12.06,
+      "nse": -0.0818
     },
     "post_hybrid_loocv": {
-      "n": 128,
-      "r2": 0.411,
-      "rmse": 2.548,
-      "mae": 1.936,
-      "pbias": -3.92,
-      "nse": 0.3416
+      "n": 127,
+      "r2": 0.3671,
+      "rmse": 2.862,
+      "mae": 2.23,
+      "pbias": -4.99,
+      "nse": 0.2827
     },
-    "morans_i_residuals": -0.023,
+    "morans_i_residuals": -0.0244,
     "semivariogram": [
       {
-        "dist_km": 31.0,
-        "semivariance": 8.181
+        "dist_km": 30.9,
+        "semivariance": 10.113
       },
       {
         "dist_km": 82.8,
-        "semivariance": 10.527
+        "semivariance": 11.723
       },
       {
         "dist_km": 136.8,
-        "semivariance": 9.759
+        "semivariance": 12.22
       },
       {
         "dist_km": 191.9,
-        "semivariance": 11.249
+        "semivariance": 12.055
       },
       {
         "dist_km": 244.0,
-        "semivariance": 10.743
+        "semivariance": 11.926
       },
       {
         "dist_km": 294.8,
-        "semivariance": 6.839
+        "semivariance": 7.008
       }
     ]
   },
   "precipitation_daily": {
-    "stations_n": 128,
+    "stations_n": 127,
     "metrics": {
-      "n": 128,
-      "r2": 0.0018,
-      "rmse": 1.789,
-      "mae": 0.637,
-      "pbias": -84.73,
-      "nse": -0.0549
+      "n": 127,
+      "r2": 0.0003,
+      "rmse": 0.923,
+      "mae": 0.351,
+      "pbias": -152.53,
+      "nse": -0.2104
     },
-    "morans_i_residuals": -0.0053
+    "morans_i_residuals": 0.0155
   }
 }
