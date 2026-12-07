@@ -63,11 +63,13 @@ except ImportError:
 
 try:
     import rasterio
+    from rasterio.session import AWSSession
     from rasterio.transform import from_bounds
     from rasterio.windows import Window as RioWindow, from_bounds as window_from_bounds
     from rasterio.warp import reproject as rio_reproject, Resampling as RioResampling
 except ImportError:
     rasterio = None
+    AWSSession = None
     RioWindow = None
     rio_reproject = None
     RioResampling = None
@@ -1093,13 +1095,15 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
             latest_dt = selected[0][0] if selected else "reciente"
             errs = []
 
+            aws_session = AWSSession(
+                aws_access_key_id=cdse_access,
+                aws_secret_access_key=cdse_secret,
+                region_name="default",
+                endpoint_url="eodata.dataspace.copernicus.eu",
+            )
             with rasterio.Env(
-                AWS_S3_ENDPOINT="eodata.dataspace.copernicus.eu",
-                AWS_ACCESS_KEY_ID=cdse_access,
-                AWS_SECRET_ACCESS_KEY=cdse_secret,
-                AWS_VIRTUAL_HOSTING="FALSE",
-                AWS_HTTPS="YES",
-                AWS_NO_SIGN_REQUEST="NO",
+                session=aws_session,
+                AWS_VIRTUAL_HOSTING=False,
                 GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
                 GDAL_HTTP_TIMEOUT="25",
                 GDAL_HTTP_CONNECTTIMEOUT="10",
@@ -1139,7 +1143,7 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
                                 errs.append(f"no_tif({sample})")
                                 continue
 
-                        with rasterio.open(f"/vsis3/{bucket}/{tif_key}") as src:
+                        with rasterio.open(f"s3://{bucket}/{tif_key}") as src:
                             win = window_from_bounds(
                                 BBOX_GT[0] - 0.1,
                                 BBOX_GT[1] - 0.1,
