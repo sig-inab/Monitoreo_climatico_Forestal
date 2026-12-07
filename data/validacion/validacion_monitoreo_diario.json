@@ -1,26 +1,26 @@
 {
-  "validated_at_utc": "2026-12-07T02:18:01Z",
+  "validated_at_utc": "2026-12-07T22:32:19Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
     "stations_n": 127,
     "pre_hybrid_dem_only": {
       "n": 127,
-      "r2": 0.3319,
-      "rmse": 3.683,
-      "mae": 3.061,
-      "pbias": -13.17,
-      "nse": -0.1876
+      "r2": 0.3065,
+      "rmse": 3.893,
+      "mae": 3.258,
+      "pbias": -14.52,
+      "nse": -0.3274
     },
     "post_hybrid_loocv": {
       "n": 127,
-      "r2": 0.3607,
-      "rmse": 2.907,
-      "mae": 2.254,
-      "pbias": -5.54,
-      "nse": 0.2602
+      "r2": 0.3474,
+      "rmse": 2.988,
+      "mae": 2.328,
+      "pbias": -6.36,
+      "nse": 0.2181
     },
-    "morans_i_residuals": -0.0179,
+    "morans_i_residuals": -0.0064,
     "semivariogram": [
       {
         "dist_km": 30.9,
@@ -52,12 +52,12 @@
     "stations_n": 127,
     "metrics": {
       "n": 127,
-      "r2": 0.008,
-      "rmse": 1.377,
-      "mae": 0.972,
-      "pbias": -721.82,
-      "nse": -1.6938
+      "r2": 0.0057,
+      "rmse": 1.505,
+      "mae": 1.21,
+      "pbias": -928.39,
+      "nse": -2.2187
     },
-    "morans_i_residuals": 0.1517
+    "morans_i_residuals": 0.0782
   }
 }
