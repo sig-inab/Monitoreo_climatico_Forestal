@@ -75,10 +75,10 @@
       "nombre": "Evapotranspiración Real (ETa)",
       "unidad": "mm/día",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "FAO-56 Penman-Monteith / ECMWF IFS / MODIS MOD13Q1 (NASA)",
+      "fuentes": "FAO-56 Penman-Monteith / ECMWF IFS / Copernicus Sentinel-3 OLCI",
       "descripcion": "Pérdida real de agua desde el suelo y el dosel forestal hacia la atmósfera restringida por cobertura vegetal y humedad radicular.",
-      "metodologia": "Estimación diaria mediante ETa = ET0 × Kc(NDVI MODIS 250 m) × Ks(humedad radicular).",
-      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Evapotranspiración Real Diaria ETa (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes: ECMWF IFS, MODIS MOD13Q1 y FAO-56."
+      "metodologia": "Estimación diaria mediante ETa = ET0 × Kc(NDVI Sentinel-3 OLCI 300 m) × Ks(humedad radicular).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Evapotranspiración Real Diaria ETa (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes: ECMWF IFS, Copernicus Sentinel-3 OLCI y FAO-56."
     },
     "etPot": {
       "nombre": "Evapotranspiración Potencial (ET0 FAO-56)",
@@ -93,10 +93,10 @@
       "nombre": "Índice de Vegetación de Diferencia Normalizada (NDVI)",
       "unidad": "adimensional (0.0 a 1.0)",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "NASA MODIS MOD13Q1 v6.1 (250 m, compuesto 16 días)",
+      "fuentes": "Copernicus CLMS — Sentinel-3 OLCI NDVI 300 m (compuesto decadal 10 días, v3)",
       "descripcion": "Indicador satelital directo de vigor fotosintético y densidad de cobertura forestal.",
-      "metodologia": "Compuesto satelital de 16 días libre de nubes MODIS Terra MOD13Q1 (250 m nativos), escalado por 0.0001 y reproyectado a la malla nacional INAB.",
-      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). NDVI Satelital MODIS MOD13Q1 (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: NASA LP DAAC / Planetary Computer."
+      "metodologia": "Compuesto satelital decadal (10 días) Copernicus CLMS Sentinel-3 OLCI (300 m nativos), con máscara de nubes y fusión de décadas consecutivas reproyectada a la malla nacional INAB (250 m/pix).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). NDVI Satelital Sentinel-3 OLCI (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: Copernicus Land Monitoring Service (CLMS) / CDSE."
     },
     "estres": {
       "nombre": "Estrés Hídrico Foliar",
@@ -111,9 +111,9 @@
       "nombre": "Susceptibilidad a Sequía Forestal (CDI)",
       "unidad": "índice compuesto (0 a 1)",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "CHIRPS v3.0 / ECMWF IFS / MODIS MOD13Q1 (NASA)",
+      "fuentes": "CHIRPS v3.0 / ECMWF IFS / Copernicus Sentinel-3 OLCI (300 m)",
       "descripcion": "Índice Combinado de Sequía (CDI) que integra déficit de precipitación acumulada (30 días), déficit de humedad radicular y respuesta del dosel (NDVI).",
-      "metodologia": "Ponderación biofísica CDI = 0.40(déficit suelo) + 0.35(déficit lluvia 30d) + 0.25(déficit NDVI MODIS).",
+      "metodologia": "Ponderación biofísica CDI = 0.40(déficit suelo) + 0.35(déficit lluvia 30d) + 0.25(déficit NDVI Sentinel-3 OLCI).",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Sequía Forestal CDI (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
     },
     "suscHelada": {
@@ -129,7 +129,7 @@
       "nombre": "Susceptibilidad a Deslizamientos Forestales",
       "unidad": "índice compuesto (0 a 1)",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "DEM_Guatemala_20m (INAB/IGN) / CHIRPS v3.0 / ECMWF IFS / MODIS MOD13Q1",
+      "fuentes": "DEM_Guatemala_20m (INAB/IGN) / CHIRPS v3.0 / ECMWF IFS / Copernicus Sentinel-3 OLCI",
       "descripcion": "Índice espacial de susceptibilidad a movimientos de ladera en áreas forestales considerando pendiente, saturación del suelo, lluvia 30d y protección del dosel.",
       "metodologia": "Modelo ponderado con pendiente real calculada desde DEM_Guatemala_20m, saturación superficial, lluvia acumulada 30 días y factor de amortiguamiento radicular por NDVI.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Deslizamientos Forestales (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."

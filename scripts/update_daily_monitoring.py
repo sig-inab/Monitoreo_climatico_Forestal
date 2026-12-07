@@ -7,12 +7,12 @@ PIPELINE MEDALLION — MONITOREO DIARIO 30m (DASHBOARD 1 / SIG-INAB)
 Fuentes integradas sin dependencia de cuotas EECU de Google Earth Engine:
   1. ECMWF IFS Open Data (0.25°, Hoy + +24h / +48h / +72h + turnos 08/14/20 GT
      + vectores reales de viento 10m wind_gt.json).
-  2. CHIRPS v2.0 HTTP Directo (UCSB 0.05° ~5 km, precipitación observada diaria
-     y acumulada de 30 días mediante lectura de ventana geoespacial).
+  2. CHIRPS v3.0 HTTP Directo (UCSB 0.05° ~5 km, precipitación observada diaria
+     y acumulada de 30 días mediante lectura de ventana geoespacial; respaldo v2.0).
   3. Copernicus CDS ERA5-Land (cuando CDSAPI_KEY está configurado; con respaldo
      físico continuo hacia capas edáficas vsw 1-2 de ECMWF IFS).
   4. Copernicus CAMS (PM2.5 físico en µg/m³ con calibración barométrica DEM).
-  5. CopernicusLAC Panamá / Sentinel-2 STAC (NDVI/FAPAR y sequía combinada CDI).
+  5. Copernicus CLMS Sentinel-3 OLCI (NDVI 300 m compuesto 10 días vía CDSE OData/S3).
   6. Red ANACAFE (127+ estaciones activas para calibración híbrida OMM-1090
      de residuales y validación cruzada LOOCV: R², RMSE, MAE, PBIAS, NSE, Moran).
 
@@ -57,12 +57,18 @@ except ImportError:
     requests = None
 
 try:
+    import boto3
+except ImportError:
+    boto3 = None
+
+try:
     import rasterio
     from rasterio.transform import from_bounds
-    from rasterio.windows import from_bounds as window_from_bounds
+    from rasterio.windows import Window as RioWindow, from_bounds as window_from_bounds
     from rasterio.warp import reproject as rio_reproject, Resampling as RioResampling
 except ImportError:
     rasterio = None
+    RioWindow = None
     rio_reproject = None
     RioResampling = None
 
@@ -88,7 +94,7 @@ except Exception:
 GT_TZ = datetime.timezone(datetime.timedelta(hours=-6))
 
 # Resoluciones de salida web (alineadas a Web Mercator EPSG:3857 para encaje sub-píxel en Leaflet)
-WEB_VIS_SIZE = 1840   # 1840x1840 px (250 m/pix exacto sobre Guatemala, empatado 1:1 con MODIS 250 m)
+WEB_VIS_SIZE = 1840   # 1840x1840 px (250 m/pix sobre Guatemala, alineado a DEM INAB 20 m + Sentinel-3 OLCI 300 m)
 WEB_U16_SIZE = 720    # 720x720 px matriz numérica lossless RGB-16bit bajo demanda (<250 KB)
 
 # Catálogo oficial de paletas y rangos físicos del Dashboard 1 (Monitoreo Diario)
@@ -174,10 +180,10 @@ LAYER_SPECS = {
         "ticks": ["50", "130", "210", "300", "380+ mm"],
     },
     "ndvi": {
-        "title": "NDVI · Copernicus",
+        "title": "NDVI · Copernicus Sentinel-3 OLCI",
         "labelName": "NDVI",
         "unit": "NDVI",
-        "native_res": "Copernicus Sentinel-2 / MODIS",
+        "native_res": "300 m (Copernicus Sentinel-3 OLCI 10 días)",
         "vis_min": 0.15, "vis_max": 0.85,
         "u16_min": 0.0, "u16_max": 1.0,
         "palette": ["#ffffe5", "#f7fcb9", "#d9f0a3", "#addd8e", "#78c679", "#31a354", "#006837"],
@@ -987,10 +993,11 @@ def fetch_cams_pm25_grid():
 
 def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray, dem_m: np.ndarray, offline: bool = False) -> tuple:
     """
-    Obtiene el compuesto satelital real más reciente de NASA MODIS MOD13Q1 (250 m,
-    16 días libre de nubes) directamente vía Microsoft Planetary Computer STAC
-    (sin cuotas GEE ni API key), reproyectado a Web-Mercator (250 m/pix exacto).
-    Usa respaldo biofísico únicamente para píxeles sin dato o en modo offline.
+    Obtiene el compuesto satelital real más reciente de Copernicus CLMS
+    Sentinel-3 OLCI NDVI 300 m (compuesto decadal de 10 días, formato COG v3)
+    vía Copernicus Data Space Ecosystem (OData + S3 /vsis3/), combinando hasta
+    3 décadas consecutivas para rellenar nubosidad y reproyectando a Web-Mercator
+    (250 m/pix). Usa respaldo biofísico únicamente para píxeles sin dato o en modo offline.
     """
     # Respaldo biofísico base (para pruebas offline o relleno de píxeles con nube/agua)
     soil_norm = np.clip((soil_root_pct - 18.0) / 28.0, 0.0, 1.0)
@@ -1002,109 +1009,200 @@ def fetch_vegetation_ndvi_grid(soil_root_pct: np.ndarray, precip_30d: np.ndarray
     if offline or requests is None or rasterio is None or rio_reproject is None:
         return fallback_ndvi, "Índice Biofísico Fenológico + Humedad Radicular"
 
-    # 1. Prioridad máxima: NASA MODIS MOD13Q1 v6.1 (250 m, 16-day composite) vía Planetary Computer STAC
+    cdse_access = os.environ.get("CDSE_ACCESS_KEY", "").strip()
+    cdse_secret = os.environ.get("CDSE_SECRET_KEY", "").strip()
+    if not cdse_access or not cdse_secret:
+        print("Aviso Sentinel-3 CDSE: faltan CDSE_ACCESS_KEY/CDSE_SECRET_KEY; usando respaldo biofísico.", flush=True)
+        return fallback_ndvi, "Índice Biofísico Fenológico (sin credenciales CDSE)"
+    if boto3 is None:
+        print("Aviso Sentinel-3 CDSE: boto3 no instalado; usando respaldo biofísico.", flush=True)
+        return fallback_ndvi, "Índice Biofísico Fenológico (sin boto3)"
+
+    # 1. Prioridad máxima: Copernicus CLMS Sentinel-3 OLCI NDVI 300 m (10-day composite COG v3) vía CDSE
+    debug_note = ""
     try:
         t0 = time.monotonic()
-        search_payload = {
-            "collections": ["modis-13Q1-061"],
-            "bbox": list(BBOX_GT),
-            "sortby": [{"field": "properties.start_datetime", "direction": "desc"}],
-            "limit": 12,
-        }
-        r_stac = requests.post(
-            "https://planetarycomputer.microsoft.com/api/stac/v1/search",
-            json=search_payload,
-            timeout=20,
-        )
-        debug_note = ""
-        if r_stac.status_code != 200:
-            debug_note = f"stac={r_stac.status_code}"
+        odata_url = "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
+        products = []
+        for flt in (
+            "startswith(Name,'c_gls_NDVI300') and contains(Name,'_cog')",
+            "startswith(Name,'c_gls_NDVI300')",
+        ):
+            r_od = requests.get(
+                odata_url,
+                params={
+                    "$filter": flt,
+                    "$orderby": "ContentDate/Start desc",
+                    "$top": "12",
+                    "$select": "Id,Name,S3Path,ContentDate",
+                },
+                timeout=25,
+            )
+            if r_od.status_code != 200:
+                debug_note = f"odata={r_od.status_code}"
+                continue
+            vals = r_od.json().get("value", [])
+            if vals:
+                products = vals
+                break
+
+        if not products:
+            if not debug_note:
+                debug_note = "odata_empty"
         else:
-            feats = r_stac.json().get("features", [])
-            if not feats:
-                debug_note = "feats=0"
-            else:
-                # En compuestos MODIS de 16 días, 'datetime' es None y la fecha viene en 'start_datetime'
-                def item_dt(f):
-                    p = f.get("properties") or {}
-                    return str(p.get("start_datetime") or p.get("datetime") or p.get("end_datetime") or "")
+            # Preferir COGs v3 y ordenar por fecha más reciente (deduplicando por fecha)
+            def prod_sort_key(p):
+                cdate = str((p.get("ContentDate") or {}).get("Start") or "")[:10]
+                name_l = str(p.get("Name") or "").lower()
+                s3_l = str(p.get("S3Path") or "").lower()
+                is_cog = 1 if ("_cog" in name_l or "_cog" in s3_l) else 0
+                is_v3 = 1 if ("v3" in name_l or "v3" in s3_l) else 0
+                return (cdate, is_cog, is_v3)
 
-                feats.sort(key=item_dt, reverse=True)
-                latest_dt = item_dt(feats[0])[:10]
-                latest_items = [f for f in feats if item_dt(f).startswith(latest_dt)]
-                if len(latest_items) < 2 and len(feats) > len(latest_items):
-                    prev_dt = next((item_dt(f)[:10] for f in feats if not item_dt(f).startswith(latest_dt)), None)
-                    if prev_dt:
-                        latest_items.extend([f for f in feats if item_dt(f).startswith(prev_dt)])
+            products.sort(key=prod_sort_key, reverse=True)
+            selected = []
+            seen_dates = set()
+            for p in products:
+                cdate = str((p.get("ContentDate") or {}).get("Start") or "")[:10]
+                if not p.get("S3Path"):
+                    continue
+                if cdate and cdate in seen_dates:
+                    continue
+                if cdate:
+                    seen_dates.add(cdate)
+                selected.append((cdate or "reciente", p))
+                if len(selected) >= 3:
+                    break
 
-                h, w = dem_m.shape
-                xmin = 6378137.0 * math.radians(BBOX_GT[0])
-                xmax = 6378137.0 * math.radians(BBOX_GT[2])
-                ymin = 6378137.0 * math.log(math.tan(math.pi / 4.0 + math.radians(BBOX_GT[1]) / 2.0))
-                ymax = 6378137.0 * math.log(math.tan(math.pi / 4.0 + math.radians(BBOX_GT[3]) / 2.0))
-                dst_tf = from_bounds(xmin, ymin, xmax, ymax, w, h)
+            s3_client = boto3.client(
+                "s3",
+                endpoint_url="https://eodata.dataspace.copernicus.eu",
+                aws_access_key_id=cdse_access,
+                aws_secret_access_key=cdse_secret,
+            )
 
-                ndvi_mos = np.full((h, w), np.nan, dtype=np.float32)
-                tiles_read = 0
-                errs = []
-                with rasterio.Env(
-                    GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-                    GDAL_HTTP_TIMEOUT="20",
-                    GDAL_HTTP_CONNECTTIMEOUT="10",
-                    GDAL_HTTP_MAX_RETRY="2",
-                ):
-                    for item in latest_items[:4]:
-                        assets = item.get("assets", {})
-                        asset = assets.get("250m_16_days_NDVI")
-                        if not asset:
-                            for ak, av in assets.items():
-                                if "ndvi" in ak.lower() and "qual" not in ak.lower():
-                                    asset = av
+            h, w = dem_m.shape
+            xmin = 6378137.0 * math.radians(BBOX_GT[0])
+            xmax = 6378137.0 * math.radians(BBOX_GT[2])
+            ymin = 6378137.0 * math.log(math.tan(math.pi / 4.0 + math.radians(BBOX_GT[1]) / 2.0))
+            ymax = 6378137.0 * math.log(math.tan(math.pi / 4.0 + math.radians(BBOX_GT[3]) / 2.0))
+            dst_tf = from_bounds(xmin, ymin, xmax, ymax, w, h)
+
+            ndvi_mos = np.full((h, w), np.nan, dtype=np.float32)
+            composites_read = 0
+            latest_dt = selected[0][0] if selected else "reciente"
+            errs = []
+
+            with rasterio.Env(
+                AWS_S3_ENDPOINT="eodata.dataspace.copernicus.eu",
+                AWS_ACCESS_KEY_ID=cdse_access,
+                AWS_SECRET_ACCESS_KEY=cdse_secret,
+                AWS_VIRTUAL_HOSTING="FALSE",
+                AWS_HTTPS="YES",
+                AWS_NO_SIGN_REQUEST="NO",
+                GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                GDAL_HTTP_TIMEOUT="25",
+                GDAL_HTTP_CONNECTTIMEOUT="10",
+                GDAL_HTTP_MAX_RETRY="2",
+            ):
+                for cdate, prod in selected:
+                    s3_path = str(prod.get("S3Path") or "").lstrip("/")
+                    bucket = "eodata"
+                    if s3_path.startswith("eodata/"):
+                        prefix = s3_path[len("eodata/"):]
+                    else:
+                        prefix = s3_path
+
+                    try:
+                        tif_key = None
+                        if prefix.lower().endswith((".tif", ".tiff")):
+                            tif_key = prefix
+                        else:
+                            list_prefix = prefix.rstrip("/") + "/"
+                            resp_ls = s3_client.list_objects_v2(Bucket=bucket, Prefix=list_prefix)
+                            keys = [obj["Key"] for obj in resp_ls.get("Contents", [])]
+                            excl = ("qflag", "nobs", "unc", "rmse", "qual", "status", "_sm_")
+                            tifs = [k for k in keys if k.lower().endswith((".tif", ".tiff"))]
+                            for k in tifs:
+                                bn = os.path.basename(k).lower()
+                                if "ndvi" in bn and not any(tok in bn for tok in excl):
+                                    tif_key = k
                                     break
-                        if not asset or not asset.get("href"):
-                            errs.append(f"no_ndvi_key({list(assets.keys())[:4]})")
-                            continue
-                        href = asset["href"]
-                        try:
-                            r_sign = requests.get(
-                                "https://planetarycomputer.microsoft.com/api/sas/v1/sign",
-                                params={"href": href},
-                                timeout=15,
-                            )
-                            if r_sign.status_code != 200:
-                                errs.append(f"sign={r_sign.status_code}")
+                            if not tif_key:
+                                for k in tifs:
+                                    bn = os.path.basename(k).lower()
+                                    if not any(tok in bn for tok in excl):
+                                        tif_key = k
+                                        break
+                            if not tif_key:
+                                sample = [os.path.basename(k) for k in keys[:3]]
+                                errs.append(f"no_tif({sample})")
                                 continue
-                            signed_url = r_sign.json().get("href", href)
-                            with rasterio.open(signed_url) as src:
-                                tmp = np.full((h, w), -3000.0, dtype=np.float32)
-                                rio_reproject(
-                                    source=rasterio.band(src, 1),
-                                    destination=tmp,
-                                    src_transform=src.transform,
-                                    src_crs=src.crs,
-                                    src_nodata=src.nodata if src.nodata is not None else -3000,
-                                    dst_transform=dst_tf,
-                                    dst_crs="EPSG:3857",
-                                    dst_nodata=-3000.0,
-                                    resampling=RioResampling.bilinear,
-                                )
-                                valid = (tmp > -2000.0) & (tmp <= 10000.0)
-                                scaled = np.clip(tmp * 0.0001, 0.05, 0.95)
-                                fill_mask = valid & np.isnan(ndvi_mos)
-                                ndvi_mos[fill_mask] = scaled[fill_mask]
-                                tiles_read += 1
-                        except Exception as tile_err:
-                            errs.append(f"{type(tile_err).__name__}:{str(tile_err)[:60]}")
 
-                valid_ratio = float(np.isfinite(ndvi_mos).mean())
-                if tiles_read >= 1 and valid_ratio > 0.15:
-                    ndvi_final = np.where(np.isfinite(ndvi_mos), ndvi_mos, fallback_ndvi).astype(np.float32)
-                    print(f"✓ MODIS MOD13Q1 (250 m) real descargado ({latest_dt}, {tiles_read} tiles, {valid_ratio*100:.1f}% cobertura en {time.monotonic()-t0:.1f}s).", flush=True)
-                    return ndvi_final, f"MODIS MOD13Q1 250 m ({latest_dt})"
-                debug_note = f"tiles={tiles_read},cov={valid_ratio:.2f},errs={';'.join(errs[:2])}"
+                        with rasterio.open(f"/vsis3/{bucket}/{tif_key}") as src:
+                            win = window_from_bounds(
+                                BBOX_GT[0] - 0.1,
+                                BBOX_GT[1] - 0.1,
+                                BBOX_GT[2] + 0.1,
+                                BBOX_GT[3] + 0.1,
+                                transform=src.transform,
+                            )
+                            win = win.round_offsets().round_lengths()
+                            if RioWindow is not None:
+                                win = win.intersection(RioWindow(0, 0, src.width, src.height))
+                            raw = src.read(1, window=win)
+                            if raw.size == 0:
+                                errs.append("empty_win")
+                                continue
+
+                            # Escala física CLMS NDVI300 v3/v2: uint8 [0..250] -> DN*0.004 - 0.08; 251..255 = nubes/agua/nodata
+                            if np.issubdtype(raw.dtype, np.floating):
+                                valid = np.isfinite(raw) & (raw >= -0.2) & (raw <= 1.0)
+                                ndvi_win = np.where(valid, np.clip(raw, 0.05, 0.95), np.nan).astype(np.float32)
+                            else:
+                                valid = (raw >= 0) & (raw <= 250)
+                                ndvi_win = np.where(
+                                    valid,
+                                    np.clip(raw.astype(np.float32) * 0.004 - 0.08, 0.05, 0.95),
+                                    np.nan,
+                                ).astype(np.float32)
+
+                            tmp = np.full((h, w), np.nan, dtype=np.float32)
+                            rio_reproject(
+                                source=ndvi_win,
+                                destination=tmp,
+                                src_transform=src.window_transform(win),
+                                src_crs=src.crs or "EPSG:4326",
+                                src_nodata=np.nan,
+                                dst_transform=dst_tf,
+                                dst_crs="EPSG:3857",
+                                dst_nodata=np.nan,
+                                resampling=RioResampling.bilinear,
+                            )
+                            fill_mask = np.isfinite(tmp) & np.isnan(ndvi_mos)
+                            ndvi_mos[fill_mask] = tmp[fill_mask]
+                            if composites_read == 0:
+                                latest_dt = cdate
+                            composites_read += 1
+
+                            if float(np.isfinite(ndvi_mos).mean()) >= 0.95:
+                                break
+                    except Exception as comp_err:
+                        errs.append(f"{type(comp_err).__name__}:{str(comp_err)[:65]}")
+
+            valid_ratio = float(np.isfinite(ndvi_mos).mean())
+            if composites_read >= 1 and valid_ratio > 0.15:
+                ndvi_final = np.where(np.isfinite(ndvi_mos), ndvi_mos, fallback_ndvi).astype(np.float32)
+                print(
+                    f"✓ Copernicus Sentinel-3 OLCI NDVI (300 m) real descargado ({latest_dt}, "
+                    f"{composites_read} décadas, {valid_ratio*100:.1f}% cobertura en {time.monotonic()-t0:.1f}s).",
+                    flush=True,
+                )
+                return ndvi_final, f"Copernicus Sentinel-3 OLCI 300 m ({latest_dt})"
+            debug_note = f"comp={composites_read},cov={valid_ratio:.2f},errs={';'.join(errs[:2])}"
     except Exception as exc:
-        debug_note = f"{type(exc).__name__}:{str(exc)[:60]}"
-        print(f"Aviso MODIS Planetary Computer ({debug_note}); usando respaldo biofísico.", flush=True)
+        debug_note = f"{type(exc).__name__}:{str(exc)[:65]}"
+        print(f"Aviso Sentinel-3 CDSE ({debug_note}); usando respaldo biofísico.", flush=True)
 
     return fallback_ndvi, f"Índice Biofísico Fenológico ({debug_note or 'offline'})"
 
@@ -1701,7 +1799,7 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             "chirps_latest_date": chirps_date_str,
             "cams_source": cams["source"],
             "ndvi_source": ndvi_src,
-            "cartographic_deployment_resolution": "250 m/pix (DEM_Guatemala_20m INAB/IGN + MODIS MOD13Q1)",
+            "cartographic_deployment_resolution": "250 m/pix (DEM_Guatemala_20m INAB/IGN + Copernicus Sentinel-3 OLCI 300 m)",
             "bbox": BBOX_GT,
             "vis_size": [WEB_VIS_SIZE, WEB_VIS_SIZE],
             "u16_size": [WEB_U16_SIZE, WEB_U16_SIZE],

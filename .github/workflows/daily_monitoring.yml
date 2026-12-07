@@ -39,9 +39,9 @@ jobs:
       - name: Instalar Librerías Geoespaciales y Meteorológicas Abiertas
         run: |
           python -m pip install --upgrade pip
-          pip install numpy scipy Pillow requests rasterio
+          pip install numpy scipy Pillow requests rasterio boto3
 
-      - name: Ejecutar Pipeline Medallion Monitoreo Diario (ECMWF + CHIRPS + CAMS + ANACAFE)
+      - name: Ejecutar Pipeline Medallion Monitoreo Diario (ECMWF + CHIRPS + CAMS + Sentinel-3 + ANACAFE)
         env:
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
           OWNCLOUD_WEBDAV_URL: ${{ secrets.OWNCLOUD_WEBDAV_URL }}
@@ -50,6 +50,8 @@ jobs:
           COPERNICUSLAC_STAC_URL: ${{ secrets.COPERNICUSLAC_STAC_URL }}
           COPERNICUSLAC_TOKEN: ${{ secrets.COPERNICUSLAC_TOKEN }}
           CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          CDSE_ACCESS_KEY: ${{ secrets.CDSE_ACCESS_KEY }}
+          CDSE_SECRET_KEY: ${{ secrets.CDSE_SECRET_KEY }}
         run: |
           python scripts/update_daily_monitoring.py --release-tif-dir release_tifs
 
