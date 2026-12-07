@@ -796,7 +796,7 @@ def discover_chirps_monthly_urls() -> tuple:
     def _scan_mon(base_u: str, is_v3: bool):
         nonlocal used_v3
         try:
-            resp = requests.get(base_u, timeout=10)
+            resp = requests.get(base_u, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=12)
             if resp.status_code != 200:
                 return
             pat = (

@@ -780,10 +780,10 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
 
         with rasterio.Env(
             GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-            GDAL_HTTP_TIMEOUT="12",
-            GDAL_HTTP_CONNECTTIMEOUT="8",
+            GDAL_HTTP_TIMEOUT="15",
+            GDAL_HTTP_CONNECTTIMEOUT="10",
             GDAL_HTTP_MAX_RETRY="1",
-            CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog",
+            GDAL_HTTP_USERAGENT="Mozilla/5.0 SIG-INAB/3.0",
         ):
             for idx_k in recent_indices:
                 if (time.monotonic() - t_cm) > 75.0:
@@ -794,7 +794,7 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
                     continue
                 try:
                     if url.endswith((".tif", ".cog")):
-                        with rasterio.open(f"/vsicurl/{url}") as src:
+                        with rasterio.open(url) as src:
                             win = window_from_bounds(*bbox_crop, transform=src.transform)
                             arr = src.read(1, window=win).astype(np.float32)
                             tf = src.window_transform(win)
@@ -857,10 +857,10 @@ def fetch_cdd_90d_native(ref_date_utc: datetime.date, fallback_ppt_last3m: np.nd
             t_cdd = time.monotonic()
             with rasterio.Env(
                 GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-                GDAL_HTTP_TIMEOUT="10",
-                GDAL_HTTP_CONNECTTIMEOUT="6",
+                GDAL_HTTP_TIMEOUT="15",
+                GDAL_HTTP_CONNECTTIMEOUT="10",
                 GDAL_HTTP_MAX_RETRY="1",
-                CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog",
+                GDAL_HTTP_USERAGENT="Mozilla/5.0 SIG-INAB/3.0",
             ):
                 for d_iso in target_days:
                     if (time.monotonic() - t_cdd) > 75.0:
@@ -868,7 +868,7 @@ def fetch_cdd_90d_native(ref_date_utc: datetime.date, fallback_ppt_last3m: np.nd
                     u_d = avail_daily[d_iso]
                     try:
                         if u_d.endswith((".tif", ".cog")):
-                            with rasterio.open(f"/vsicurl/{u_d}") as src:
+                            with rasterio.open(u_d) as src:
                                 win = window_from_bounds(*bbox_crop, transform=src.transform)
                                 arr = src.read(1, window=win).astype(np.float32)
                                 tf = src.window_transform(win)
