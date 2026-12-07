@@ -692,11 +692,155 @@ def fetch_ecmwf_ifs_open(raw_dir: str):
     }
 
 
+def discover_chirps_daily_urls(years_list) -> tuple:
+    """
+    Descubre archivos diarios de CHIRPS v3.0 (UCSB CHC, prioridad sat/rnl prelim+final)
+    con respaldo automático a CHIRPS v2.0 para cualquier fecha aún no publicada en v3.0.
+    Retorna (dict[YYYY-MM-DD -> url], version_label).
+    """
+    import re
+    available = {}
+    used_v3 = False
+
+    def _scan_dir(base_u: str, is_v3: bool):
+        nonlocal used_v3
+        try:
+            resp = requests.get(base_u, timeout=10)
+            if resp.status_code != 200:
+                return 0
+            pat = (
+                r'href="(chirps-v3\.0[^"]*?(\d{4})\.(\d{2})\.(\d{2})\.(?:tif|cog)(?:\.gz)?)"'
+                if is_v3
+                else r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})\.tif(?:\.gz)?)"'
+            )
+            found = 0
+            for m in re.finditer(pat, resp.text, flags=re.IGNORECASE):
+                fn, y_s, m_s, d_s = m.groups()
+                d_iso = f"{y_s}-{m_s}-{d_s}"
+                full_u = base_u + fn
+                if d_iso not in available:
+                    available[d_iso] = full_u
+                    found += 1
+                    if is_v3:
+                        used_v3 = True
+                elif is_v3 and "CHIRPS-2.0" in available[d_iso]:
+                    available[d_iso] = full_u
+                    used_v3 = True
+                elif available[d_iso].endswith(".gz") and not fn.endswith(".gz"):
+                    available[d_iso] = full_u
+            return found
+        except Exception:
+            return 0
+
+    # 1. Prioridad máxima: CHIRPS v3.0 (sat IMERG + rnl ERA5)
+    v3_daily_root = "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/"
+    v3_candidates = []
+    for y_q in years_list:
+        v3_candidates.extend([
+            f"{v3_daily_root}prelim/sat/tifs/{y_q}/",
+            f"{v3_daily_root}final/sat/tifs/{y_q}/",
+            f"{v3_daily_root}final/rnl/tifs/{y_q}/",
+            f"{v3_daily_root}prelim/sat/{y_q}/",
+            f"{v3_daily_root}final/sat/{y_q}/",
+            f"{v3_daily_root}final/rnl/{y_q}/",
+            f"{v3_daily_root}sat/prelim/tifs/{y_q}/",
+            f"{v3_daily_root}sat/final/tifs/{y_q}/",
+            f"{v3_daily_root}rnl/final/tifs/{y_q}/",
+        ])
+
+    for base_u in v3_candidates:
+        _scan_dir(base_u, is_v3=True)
+
+    # Descubrimiento dinámico de subcarpetas en v3.0/daily/ si la estructura cambió
+    if not used_v3:
+        try:
+            r_idx = requests.get(v3_daily_root, timeout=10)
+            if r_idx.status_code == 200:
+                sub1 = [m.group(1) for m in re.finditer(r'href="([a-zA-Z0-9._-]+/)"', r_idx.text) if not m.group(1).startswith(".")]
+                for s1 in sub1[:8]:
+                    u1 = v3_daily_root + s1
+                    r2 = requests.get(u1, timeout=8)
+                    if r2.status_code != 200:
+                        continue
+                    for y_q in years_list:
+                        _scan_dir(f"{u1}{y_q}/", is_v3=True)
+                        _scan_dir(f"{u1}tifs/{y_q}/", is_v3=True)
+                    sub2 = [m.group(1) for m in re.finditer(r'href="([a-zA-Z0-9._-]+/)"', r2.text) if not m.group(1).startswith(".")]
+                    for s2 in sub2[:6]:
+                        for y_q in years_list:
+                            _scan_dir(f"{u1}{s2}{y_q}/", is_v3=True)
+                            _scan_dir(f"{u1}{s2}tifs/{y_q}/", is_v3=True)
+        except Exception:
+            pass
+
+    # 2. Respaldo automático: CHIRPS v2.0 para cualquier fecha faltante
+    for year_q in years_list:
+        for base_u in (
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{year_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{year_q}/",
+        ):
+            _scan_dir(base_u, is_v3=False)
+
+    return available, ("CHIRPS v3.0" if used_v3 else "CHIRPS v2.0")
+
+
+def discover_chirps_monthly_urls() -> tuple:
+    """
+    Descubre archivos mensuales de CHIRPS v3.0 (UCSB CHC) con respaldo automático
+    a CHIRPS v2.0. Retorna (dict[(year, month) -> url], version_label).
+    """
+    import re
+    avail_mon = {}
+    used_v3 = False
+
+    def _scan_mon(base_u: str, is_v3: bool):
+        nonlocal used_v3
+        try:
+            resp = requests.get(base_u, timeout=10)
+            if resp.status_code != 200:
+                return
+            pat = (
+                r'href="(chirps-v3\.0[^"]*?(\d{4})\.(\d{2})\.(?:tif|cog)(?:\.gz)?)"'
+                if is_v3
+                else r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.tif(?:\.gz)?)"'
+            )
+            for m in re.finditer(pat, resp.text, flags=re.IGNORECASE):
+                fn, y_s, m_s = m.groups()
+                ym_k = (int(y_s), int(m_s))
+                full_u = base_u + fn
+                if ym_k not in avail_mon:
+                    avail_mon[ym_k] = full_u
+                    if is_v3:
+                        used_v3 = True
+                elif is_v3 and "CHIRPS-2.0" in avail_mon[ym_k]:
+                    avail_mon[ym_k] = full_u
+                    used_v3 = True
+                elif avail_mon[ym_k].endswith(".gz") and not fn.endswith(".gz"):
+                    avail_mon[ym_k] = full_u
+        except Exception:
+            pass
+
+    for base_u in (
+        "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/",
+        "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/tifs/",
+        "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/cogs/",
+        "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/prelim/tifs/",
+    ):
+        _scan_mon(base_u, is_v3=True)
+
+    for base_u in (
+        "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/tifs/",
+        "https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_monthly/tifs/",
+    ):
+        _scan_mon(base_u, is_v3=False)
+
+    return avail_mon, ("CHIRPS v3.0" if used_v3 else "CHIRPS v2.0")
+
+
 def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
     """
     Descarga directamente de UCSB CHC (sin Google Earth Engine) los recortes de Guatemala
-    para CHIRPS v2.0 diario más reciente y el acumulado de 30 días.
-    Soporta archivos .tif (vía HTTP ventana GDAL /vsicurl/) y .tif.gz.
+    para CHIRPS v3.0 (con respaldo automático v2.0) diario más reciente y acumulado 30 días.
     """
     if rasterio is None or requests is None:
         return None
@@ -706,7 +850,7 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
 
     def read_chirps_url(url: str, date_iso: str):
         try:
-            if url.endswith(".tif"):
+            if url.endswith((".tif", ".cog")):
                 with rasterio.open(f"/vsicurl/{url}") as src:
                     win = window_from_bounds(*bbox_crop, transform=src.transform)
                     arr = src.read(1, window=win).astype(np.float32)
@@ -734,25 +878,8 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
             return None
         return None
 
-    # Consultar el índice HTTP de UCSB en <1s para evitar 404 lentos en GDAL /vsicurl/
-    import re
-    available = {}
-    for year_q in sorted({ref_date_utc.year, (ref_date_utc - datetime.timedelta(days=45)).year}):
-        for base_u in (
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{year_q}/",
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{year_q}/",
-        ):
-            try:
-                resp = requests.get(base_u, timeout=10)
-                if resp.status_code == 200:
-                    for m in re.finditer(r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})\.tif(?:\.gz)?)"', resp.text):
-                        fn, y_s, m_s, d_s = m.groups()
-                        d_iso = f"{y_s}-{m_s}-{d_s}"
-                        # Preferir .tif sin comprimir (permite ventana HTTP Range ultrarrápida)
-                        if d_iso not in available or (available[d_iso].endswith(".gz") and fn.endswith(".tif")):
-                            available[d_iso] = base_u + fn
-            except Exception:
-                continue
+    years_q = sorted({ref_date_utc.year, (ref_date_utc - datetime.timedelta(days=45)).year})
+    available, chirps_ver = discover_chirps_daily_urls(years_q)
 
     if not available:
         return None
@@ -768,7 +895,7 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
         GDAL_HTTP_TIMEOUT="12",
         GDAL_HTTP_CONNECTTIMEOUT="8",
         GDAL_HTTP_MAX_RETRY="1",
-        CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+        CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog",
     ):
         for d_iso in sorted_dates[:30]:
             if (time.monotonic() - t_ch_start) > 95.0:
@@ -787,7 +914,7 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
         return None
 
     latest_iso, latest_arr, lats, lons = latest_hit
-    print(f"✓ CHIRPS HTTP observado localizado: {latest_iso} ({valid_days} días leídos en {time.monotonic() - t_ch_start:.1f}s).", flush=True)
+    print(f"✓ {chirps_ver} HTTP observado localizado: {latest_iso} ({valid_days} días leídos en {time.monotonic() - t_ch_start:.1f}s).", flush=True)
 
     if valid_days < 30:
         accum_30d = accum_30d * (30.0 / max(1, valid_days))
@@ -804,7 +931,8 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
             dst.write(accum_30d, 2)
 
     return {
-        "latest_date": latest_iso,
+        "latest_date": f"{latest_iso} ({chirps_ver})",
+        "version": chirps_ver,
         "valid_days_30d": valid_days,
         "lats": lats,
         "lons": lons,

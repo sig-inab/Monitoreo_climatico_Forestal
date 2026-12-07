@@ -80,6 +80,8 @@ from update_daily_monitoring import (
     rasterize_inab_mask,
     render_visual_and_u16_pngs,
     resample_regular_to_grid,
+    discover_chirps_daily_urls,
+    discover_chirps_monthly_urls,
 )
 
 try:
@@ -764,26 +766,12 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
             print(f"Aviso ERA5-Land Archive ({type(exc2).__name__}); usando respaldo regional parametrizado.", flush=True)
             cube = build_parametric_historical_cube(elev_5km, end_y, end_m)
 
-    # Sobreescribir los últimos 24 meses de precipitación con CHIRPS v2.0 HTTP directo (~5 km UCSB)
+    # Sobreescribir los últimos 24 meses de precipitación con CHIRPS v3.0 (respaldo v2.0) HTTP directo (~5 km UCSB)
     if rasterio is not None and requests is not None:
         dst_lat2d, dst_lon2d = np.meshgrid(NATIVE_LATS, NATIVE_LONS, indexing="ij")
         bbox_crop = (-92.5, 13.5, -88.0, 18.0)
 
-        avail_mon = {}
-        for base_u in (
-            "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/tifs/",
-            "https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_monthly/tifs/",
-        ):
-            try:
-                resp = requests.get(base_u, timeout=10)
-                if resp.status_code == 200:
-                    for m in re.finditer(r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.tif(?:\.gz)?)"', resp.text):
-                        fn, y_s, m_s = m.groups()
-                        ym_k = (int(y_s), int(m_s))
-                        if ym_k not in avail_mon or (avail_mon[ym_k].endswith(".gz") and fn.endswith(".tif")):
-                            avail_mon[ym_k] = base_u + fn
-            except Exception:
-                continue
+        avail_mon, chirps_mon_ver = discover_chirps_monthly_urls()
 
         nt_tot = len(cube["years"])
         recent_indices = list(range(max(0, nt_tot - 24), nt_tot))
@@ -795,7 +783,7 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
             GDAL_HTTP_TIMEOUT="12",
             GDAL_HTTP_CONNECTTIMEOUT="8",
             GDAL_HTTP_MAX_RETRY="1",
-            CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+            CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog",
         ):
             for idx_k in recent_indices:
                 if (time.monotonic() - t_cm) > 75.0:
@@ -805,7 +793,7 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
                 if not url:
                     continue
                 try:
-                    if url.endswith(".tif"):
+                    if url.endswith((".tif", ".cog")):
                         with rasterio.open(f"/vsicurl/{url}") as src:
                             win = window_from_bounds(*bbox_crop, transform=src.transform)
                             arr = src.read(1, window=win).astype(np.float32)
@@ -834,7 +822,8 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
                 except Exception:
                     continue
         if hits > 0:
-            print(f"✓ CHIRPS v2.0 mensual HTTP actualizado sobre {hits} meses recientes (~5 km).", flush=True)
+            cube["source"] = f"{cube['source']} + {chirps_mon_ver}"
+            print(f"✓ {chirps_mon_ver} mensual HTTP actualizado sobre {hits} meses recientes (~5 km).", flush=True)
 
     try:
         np.savez_compressed(
@@ -859,17 +848,8 @@ def fetch_cdd_90d_native(ref_date_utc: datetime.date, fallback_ppt_last3m: np.nd
         bbox_crop = (-92.5, 13.5, -88.0, 18.0)
         dst_lat2d, dst_lon2d = np.meshgrid(NATIVE_LATS, NATIVE_LONS, indexing="ij")
 
-        avail_daily = {}
-        for y_q in sorted({ref_date_utc.year, (ref_date_utc - datetime.timedelta(days=100)).year}):
-            base_u = f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y_q}/"
-            try:
-                resp = requests.get(base_u, timeout=10)
-                if resp.status_code == 200:
-                    for m in re.finditer(r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})\.tif)"', resp.text):
-                        fn, ys, ms, ds = m.groups()
-                        avail_daily[f"{ys}-{ms}-{ds}"] = base_u + fn
-            except Exception:
-                continue
+        years_q = sorted({ref_date_utc.year, (ref_date_utc - datetime.timedelta(days=100)).year})
+        avail_daily, chirps_cdd_ver = discover_chirps_daily_urls(years_q)
 
         if avail_daily:
             target_days = sorted(avail_daily.keys())[-90:]
@@ -880,21 +860,32 @@ def fetch_cdd_90d_native(ref_date_utc: datetime.date, fallback_ppt_last3m: np.nd
                 GDAL_HTTP_TIMEOUT="10",
                 GDAL_HTTP_CONNECTTIMEOUT="6",
                 GDAL_HTTP_MAX_RETRY="1",
-                CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
+                CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog",
             ):
                 for d_iso in target_days:
                     if (time.monotonic() - t_cdd) > 75.0:
                         break
+                    u_d = avail_daily[d_iso]
                     try:
-                        with rasterio.open(f"/vsicurl/{avail_daily[d_iso]}") as src:
-                            win = window_from_bounds(*bbox_crop, transform=src.transform)
-                            arr = src.read(1, window=win).astype(np.float32)
-                            tf = src.window_transform(win)
-                            h, w = arr.shape
-                            lats = np.array([tf.f + (r + 0.5) * tf.e for r in range(h)], dtype=np.float32)
-                            lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
-                            arr = np.where(arr < 0.0, 0.0, arr)
-                            daily_grids[d_iso] = resample_regular_to_grid(arr, lats, lons, dst_lat2d, dst_lon2d, order=1)
+                        if u_d.endswith((".tif", ".cog")):
+                            with rasterio.open(f"/vsicurl/{u_d}") as src:
+                                win = window_from_bounds(*bbox_crop, transform=src.transform)
+                                arr = src.read(1, window=win).astype(np.float32)
+                                tf = src.window_transform(win)
+                        else:
+                            r_gz = requests.get(u_d, timeout=12)
+                            if r_gz.status_code != 200:
+                                continue
+                            with rasterio.MemoryFile(gzip.decompress(r_gz.content)) as mem:
+                                with mem.open() as src:
+                                    win = window_from_bounds(*bbox_crop, transform=src.transform)
+                                    arr = src.read(1, window=win).astype(np.float32)
+                                    tf = src.window_transform(win)
+                        h, w = arr.shape
+                        lats = np.array([tf.f + (r + 0.5) * tf.e for r in range(h)], dtype=np.float32)
+                        lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
+                        arr = np.where(arr < 0.0, 0.0, arr)
+                        daily_grids[d_iso] = resample_regular_to_grid(arr, lats, lons, dst_lat2d, dst_lon2d, order=1)
                     except Exception:
                         continue
 

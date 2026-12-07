@@ -12,10 +12,10 @@
       "nombre": "Precipitación Diaria",
       "unidad": "mm",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "CHIRPS v2.0 (UCSB) / ECMWF IFS 0.25° + DEM_Guatemala_20m (INAB/IGN)",
+      "fuentes": "CHIRPS v3.0 (UCSB) / ECMWF IFS 0.25° + DEM_Guatemala_20m (INAB/IGN)",
       "descripcion": "Precipitación diaria acumulada (24 h) desagregada topoclimáticamente con factor orográfico sobre la malla nacional de 250 m/pix.",
-      "metodologia": "Fusión de precipitación observada satelital-pluviométrica CHIRPS v2.0 (0.05°) con respaldo continuo ECMWF IFS y ajuste orográfico derivado de elevación y pendiente del DEM oficial INAB (20 m).",
-      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Precipitación Diaria Calibrada (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes primarias: CHIRPS v2.0 (UCSB) y ECMWF IFS."
+      "metodologia": "Fusión de precipitación observada satelital-pluviométrica CHIRPS v3.0 (0.05°) con respaldo continuo ECMWF IFS y ajuste orográfico derivado de elevación y pendiente del DEM oficial INAB (20 m).",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Precipitación Diaria Calibrada (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes primarias: CHIRPS v3.0 (UCSB) y ECMWF IFS."
     },
     "temp": {
       "nombre": "Temperatura Superficial (2 m)",
@@ -111,7 +111,7 @@
       "nombre": "Susceptibilidad a Sequía Forestal (CDI)",
       "unidad": "índice compuesto (0 a 1)",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "CHIRPS v2.0 / ECMWF IFS / MODIS MOD13Q1 (NASA)",
+      "fuentes": "CHIRPS v3.0 / ECMWF IFS / MODIS MOD13Q1 (NASA)",
       "descripcion": "Índice Combinado de Sequía (CDI) que integra déficit de precipitación acumulada (30 días), déficit de humedad radicular y respuesta del dosel (NDVI).",
       "metodologia": "Ponderación biofísica CDI = 0.40(déficit suelo) + 0.35(déficit lluvia 30d) + 0.25(déficit NDVI MODIS).",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Sequía Forestal CDI (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
@@ -129,7 +129,7 @@
       "nombre": "Susceptibilidad a Deslizamientos Forestales",
       "unidad": "índice compuesto (0 a 1)",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "DEM_Guatemala_20m (INAB/IGN) / CHIRPS v2.0 / ECMWF IFS / MODIS MOD13Q1",
+      "fuentes": "DEM_Guatemala_20m (INAB/IGN) / CHIRPS v3.0 / ECMWF IFS / MODIS MOD13Q1",
       "descripcion": "Índice espacial de susceptibilidad a movimientos de ladera en áreas forestales considerando pendiente, saturación del suelo, lluvia 30d y protección del dosel.",
       "metodologia": "Modelo ponderado con pendiente real calculada desde DEM_Guatemala_20m, saturación superficial, lluvia acumulada 30 días y factor de amortiguamiento radicular por NDVI.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Deslizamientos Forestales (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
@@ -147,16 +147,16 @@
       "nombre": "Precipitación Acumulada Mensual (30 días)",
       "unidad": "mm",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 / ERA5-Land + DEM_Guatemala_20m (INAB/IGN)",
+      "fuentes": "CHIRPS v3.0 / ERA5-Land + DEM_Guatemala_20m (INAB/IGN)",
       "descripcion": "Precipitación total acumulada del mes de referencia en el territorio nacional.",
-      "metodologia": "Acumulado mensual de precipitación CHIRPS v2.0 / ERA5-Land con ajuste orográfico fino.",
+      "metodologia": "Acumulado mensual de precipitación CHIRPS v3.0 / ERA5-Land con ajuste orográfico fino.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Precipitación Acumulada Mensual (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
     },
     "bhc": {
       "nombre": "Balance Hídrico Climático Mensual (P − ET0)",
       "unidad": "mm",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 / ERA5-Land (FAO-56 Penman-Monteith)",
+      "fuentes": "CHIRPS v3.0 / ERA5-Land (FAO-56 Penman-Monteith)",
       "descripcion": "Diferencia mensual entre precipitación (P) y evapotranspiración de referencia (ET0 FAO-56), indicando superávit (>0) o déficit (<0) hídrico.",
       "metodologia": "Cálculo mensual BHC = P − ET0 (FAO-56 Penman-Monteith) sobre malla climática regional desagregada a 250 m/pix.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Balance Hídrico Climático Mensual FAO-56 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
@@ -165,7 +165,7 @@
       "nombre": "Balance Ombrotérmico de Gaussen (P − 2T)",
       "unidad": "mm",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 / ERA5-Land",
+      "fuentes": "CHIRPS v3.0 / ERA5-Land",
       "descripcion": "Índice ombrotérmico mensual que identifica meses ecológicamente secos (P < 2T) frente a meses húmedos (P ≥ 2T).",
       "metodologia": "Cálculo directo Gaussen = P_mensual − 2 × T_media_mensual.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Balance Ombrotérmico de Gaussen (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
@@ -174,7 +174,7 @@
       "nombre": "SPEI-3 (Índice Estandarizado de Precipitación-Evapotranspiración, 3 meses)",
       "unidad": "índice z (estandarizado OMM)",
       "dashboard": "Climatología Forestal",
-      "fuentes": "ERA5-Land / CHIRPS v2.0 (Metodología OMM-N° 1173)",
+      "fuentes": "ERA5-Land / CHIRPS v3.0 (Metodología OMM-N° 1173)",
       "descripcion": "Indicador de sequía meteorológica y agrícola de corto plazo (3 meses) que incorpora precipitación y demanda evaporativa (ET0).",
       "metodologia": "Ajuste probabilístico log-logístico de la serie histórica de balance hídrico acumulado a 3 meses según Vicente-Serrano et al. (2010) y OMM-N° 1173.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPEI-3 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM-N° 1173."
@@ -183,7 +183,7 @@
       "nombre": "SPEI-6 (Sequía Forestal de Mediano Plazo, 6 meses)",
       "unidad": "índice z (estandarizado OMM)",
       "dashboard": "Climatología Forestal",
-      "fuentes": "ERA5-Land / CHIRPS v2.0 (Metodología OMM-N° 1173)",
+      "fuentes": "ERA5-Land / CHIRPS v3.0 (Metodología OMM-N° 1173)",
       "descripcion": "Indicador de sequía forestal de mediano plazo (6 meses) sensible a estrés sostenido en bosques y plantaciones.",
       "metodologia": "Ajuste probabilístico log-logístico de la serie histórica de balance hídrico acumulado a 6 meses según Vicente-Serrano et al. (2010) y OMM-N° 1173.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPEI-6 Forestal (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM-N° 1173."
@@ -192,7 +192,7 @@
       "nombre": "SPEI-12 (Sequía Hidrológica y Forestal Anual, 12 meses)",
       "unidad": "índice z (estandarizado OMM)",
       "dashboard": "Climatología Forestal",
-      "fuentes": "ERA5-Land / CHIRPS v2.0 (Metodología OMM-N° 1173)",
+      "fuentes": "ERA5-Land / CHIRPS v3.0 (Metodología OMM-N° 1173)",
       "descripcion": "Indicador de sequía prolongada (12 meses) asociado a recarga hídrica de cuencas forestales y mortalidad por sequía severa.",
       "metodologia": "Ajuste probabilístico log-logístico del balance hídrico acumulado a 12 meses según OMM-N° 1173.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPEI-12 Anual (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM-N° 1173."
@@ -201,7 +201,7 @@
       "nombre": "SPI-3 (Índice Estandarizado de Precipitación, 3 meses)",
       "unidad": "índice z (estandarizado OMM)",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 / ERA5-Land (Metodología OMM-N° 1090 / 1173)",
+      "fuentes": "CHIRPS v3.0 / ERA5-Land (Metodología OMM-N° 1090 / 1173)",
       "descripcion": "Anomalía estandarizada de precipitación acumulada en 3 meses respecto al registro histórico.",
       "metodologia": "Transformación equiprobable con distribución Gamma de precipitación acumulada a 3 meses según McKee et al. (1993) y OMM.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPI-3 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM."
@@ -210,7 +210,7 @@
       "nombre": "SPI-12 (Índice Estandarizado de Precipitación, 12 meses)",
       "unidad": "índice z (estandarizado OMM)",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 / ERA5-Land (Metodología OMM-N° 1090 / 1173)",
+      "fuentes": "CHIRPS v3.0 / ERA5-Land (Metodología OMM-N° 1090 / 1173)",
       "descripcion": "Anomalía estandarizada de precipitación acumulada anual (12 meses) para evaluación de déficit pluviométrico prolongado.",
       "metodologia": "Transformación equiprobable con distribución Gamma de precipitación acumulada a 12 meses según OMM.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice SPI-12 (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala. Estándar OMM."
@@ -219,7 +219,7 @@
       "nombre": "Días Secos Consecutivos (CDD)",
       "unidad": "días",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 (Umbral < 1.0 mm/día, ventana 90 días)",
+      "fuentes": "CHIRPS v3.0 (Umbral < 1.0 mm/día, ventana 90 días)",
       "descripcion": "Número máximo de días consecutivos con precipitación diaria inferior a 1.0 mm, indicador directo de canícula y riesgo de incendios.",
       "metodologia": "Conteo de racha seca máxima consecutiva (< 1 mm/día) sobre los últimos 90 días según definición ETCCDI/OMM.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Días Secos Consecutivos CDD (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
@@ -228,7 +228,7 @@
       "nombre": "Índice de Aridez De Martonne",
       "unidad": "adimensional",
       "dashboard": "Climatología Forestal",
-      "fuentes": "CHIRPS v2.0 / ERA5-Land",
+      "fuentes": "CHIRPS v3.0 / ERA5-Land",
       "descripcion": "Clasificación bioclimática de aridez mensual (árido <15, semiárido 15–30, subhúmedo/húmedo 30–60, perhúmedo >60).",
       "metodologia": "Cálculo mensual I_m = (12 × P_mensual) / (T_media_mensual + 10).",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice de Aridez De Martonne (250 m/pix) [Conjunto de datos geoespaciales]. Módulo de Climatología Forestal de Guatemala."
