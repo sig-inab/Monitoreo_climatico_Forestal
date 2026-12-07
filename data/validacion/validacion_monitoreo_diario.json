@@ -1,5 +1,5 @@
 {
-  "validated_at_utc": "2026-12-07T23:26:17Z",
+  "validated_at_utc": "2026-12-07T23:32:47Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
@@ -52,12 +52,12 @@
     "stations_n": 127,
     "metrics": {
       "n": 127,
-      "r2": 0.0003,
-      "rmse": 3.51,
-      "mae": 1.259,
-      "pbias": -902.97,
-      "nse": -16.5017
+      "r2": 0.0057,
+      "rmse": 1.505,
+      "mae": 1.21,
+      "pbias": -928.39,
+      "nse": -2.2187
     },
-    "morans_i_residuals": 0.1246
+    "morans_i_residuals": 0.0782
   }
 }
