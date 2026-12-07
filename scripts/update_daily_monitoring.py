@@ -705,7 +705,7 @@ def discover_chirps_daily_urls(years_list) -> tuple:
     def _scan_dir(base_u: str, is_v3: bool):
         nonlocal used_v3
         try:
-            resp = requests.get(base_u, timeout=10)
+            resp = requests.get(base_u, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=12)
             if resp.status_code != 200:
                 return 0
             pat = (
@@ -732,20 +732,20 @@ def discover_chirps_daily_urls(years_list) -> tuple:
         except Exception:
             return 0
 
-    # 1. Prioridad máxima: CHIRPS v3.0 (sat IMERG + rnl ERA5)
+    # 1. Prioridad máxima: CHIRPS v3.0 (COGs y GeoTIFFs sat IMERG + rnl ERA5)
     v3_daily_root = "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/"
     v3_candidates = []
     for y_q in years_list:
         v3_candidates.extend([
-            f"{v3_daily_root}prelim/sat/tifs/{y_q}/",
-            f"{v3_daily_root}final/sat/tifs/{y_q}/",
-            f"{v3_daily_root}final/rnl/tifs/{y_q}/",
+            f"{v3_daily_root}prelim/sat/cogs/{y_q}/",
             f"{v3_daily_root}prelim/sat/{y_q}/",
+            f"{v3_daily_root}prelim/sat/tifs/{y_q}/",
+            f"{v3_daily_root}final/sat/cogs/{y_q}/",
             f"{v3_daily_root}final/sat/{y_q}/",
+            f"{v3_daily_root}final/sat/tifs/{y_q}/",
+            f"{v3_daily_root}final/rnl/cogs/{y_q}/",
             f"{v3_daily_root}final/rnl/{y_q}/",
-            f"{v3_daily_root}sat/prelim/tifs/{y_q}/",
-            f"{v3_daily_root}sat/final/tifs/{y_q}/",
-            f"{v3_daily_root}rnl/final/tifs/{y_q}/",
+            f"{v3_daily_root}final/rnl/tifs/{y_q}/",
         ])
 
     for base_u in v3_candidates:
@@ -851,7 +851,7 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
     def read_chirps_url(url: str, date_iso: str):
         try:
             if url.endswith((".tif", ".cog")):
-                with rasterio.open(f"/vsicurl/{url}") as src:
+                with rasterio.open(url) as src:
                     win = window_from_bounds(*bbox_crop, transform=src.transform)
                     arr = src.read(1, window=win).astype(np.float32)
                     tf = src.window_transform(win)
@@ -861,7 +861,7 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
                     arr = np.where(arr < 0.0, 0.0, arr)
                     return date_iso, arr, lats, lons
             else:
-                r = requests.get(url, timeout=15)
+                r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=15)
                 if r.status_code == 200:
                     tif_bytes = gzip.decompress(r.content)
                     with rasterio.MemoryFile(tif_bytes) as mem:
@@ -874,15 +874,22 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
                             lons = np.array([tf.c + (c + 0.5) * tf.a for c in range(w)], dtype=np.float32)
                             arr = np.where(arr < 0.0, 0.0, arr)
                             return date_iso, arr, lats, lons
-        except Exception:
+        except Exception as e:
+            read_errors.append(f"{type(e).__name__}:{str(e)[:45]}")
             return None
         return None
 
+    read_errors = []
     years_q = sorted({ref_date_utc.year, (ref_date_utc - datetime.timedelta(days=45)).year})
     available, chirps_ver = discover_chirps_daily_urls(years_q)
 
     if not available:
-        return None
+        # Diagnóstico rápido de conectividad a UCSB
+        try:
+            rp = requests.get("https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/", headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+            return {"error_note": f"empty_index(v3_http={rp.status_code})"}
+        except Exception as ex:
+            return {"error_note": f"ucsb_err({type(ex).__name__})"}
 
     sorted_dates = sorted(available.keys(), reverse=True)
     t_ch_start = time.monotonic()
@@ -892,10 +899,10 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
 
     with rasterio.Env(
         GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-        GDAL_HTTP_TIMEOUT="12",
-        GDAL_HTTP_CONNECTTIMEOUT="8",
+        GDAL_HTTP_TIMEOUT="15",
+        GDAL_HTTP_CONNECTTIMEOUT="10",
         GDAL_HTTP_MAX_RETRY="1",
-        CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog",
+        GDAL_HTTP_USERAGENT="Mozilla/5.0 SIG-INAB/3.0",
     ):
         for d_iso in sorted_dates[:30]:
             if (time.monotonic() - t_ch_start) > 95.0:
@@ -911,7 +918,7 @@ def fetch_chirps_http_guatemala(raw_dir: str, ref_date_utc: datetime.date):
                     valid_days += 1
 
     if latest_hit is None:
-        return None
+        return {"error_note": f"read_fail({chirps_ver},n={len(available)},e={read_errors[0] if read_errors else 'none'})"}
 
     latest_iso, latest_arr, lats, lons = latest_hit
     print(f"✓ {chirps_ver} HTTP observado localizado: {latest_iso} ({valid_days} días leídos en {time.monotonic() - t_ch_start:.1f}s).", flush=True)
@@ -1520,8 +1527,8 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             0.0, 85.0
         )
 
-        # Precipitación observada CHIRPS (o respaldo IFS 24h si CHIRPS no respondió)
-        if chirps is not None:
+        # Precipitación observada CHIRPS v3.0 (o respaldo IFS 24h si CHIRPS no respondió)
+        if chirps is not None and "precip_daily_mm" in chirps:
             p_day_base = resample_regular_to_grid(chirps["precip_daily_mm"], chirps["lats"], chirps["lons"], dst_lats, dst_lons)
             p_30d_base = resample_regular_to_grid(chirps["precip_30d_mm"], chirps["lats"], chirps["lons"], dst_lats, dst_lons)
             chirps_date_str = chirps["latest_date"]
@@ -1529,7 +1536,8 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             ifs_24h = np.maximum(0.0, ifs["tp_accum_mm"][min(4, len(ifs["tp_accum_mm"]) - 1)] - ifs["tp_accum_mm"][0])
             p_day_base = resample_regular_to_grid(ifs_24h, ifs["lats"], ifs["lons"], dst_lats, dst_lons)
             p_30d_base = np.clip(p_day_base * 18.0 + 65.0, 10.0, 900.0)
-            chirps_date_str = ifs["ref_time_utc"][:10] + " (IFS)"
+            note = f" [{chirps['error_note']}]" if isinstance(chirps, dict) and chirps.get("error_note") else ""
+            chirps_date_str = ifs["ref_time_utc"][:10] + " (IFS)" + note
 
         precip_30m = np.clip(p_day_base * oro_factor, 0.0, 300.0)
         precip_mensual_30m = np.clip(p_30d_base * oro_factor, 0.0, 1500.0)
