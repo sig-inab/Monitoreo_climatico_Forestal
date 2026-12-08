@@ -1222,8 +1222,8 @@
     <div class="inab-drawer" id="inabDrawer">
         <h4><i class="fa-solid fa-tree"></i> Capas Institucionales INAB</h4>
         
-        <label class="drawer-checkbox-item">
-            <input type="checkbox" id="chkIncentivos" checked onchange="toggleInabLayer('incentivos', this.checked)">
+        <label class="drawer-checkbox-item" title="Se muestra al acercar a nivel municipal/finca (zoom ≥ 11)">
+            <input type="checkbox" id="chkIncentivos" onchange="toggleInabLayer('incentivos', this.checked)">
             <span>Incentivos Forestales</span>
         </label>
         <label class="drawer-checkbox-item">
@@ -1549,8 +1549,10 @@
                 `;
             }, popupOptionsRight),
             incentivos: L.esri.featureLayer({
-                url: `${BASE_INAB}/Incentivos_Forestales_INAB_Vista/FeatureServer/0`, 
-                minZoom: 7,
+                url: `${BASE_INAB}/Incentivos_Forestales_INAB_Vista/FeatureServer/0`,
+                minZoom: 11,
+                simplifyFactor: 0.5,
+                precision: 4,
                 isModern: false,
                 fields: ['objectid', 'programa', 'expediente', 'modalidad', 'tipoproyec', 'estado_proyecto', 'especies_concat'],
                 requestParams: { resultType: 'none', f: 'json' },
@@ -1575,10 +1577,12 @@
                         <b>Especies:</b> ${p.especies_concat || '-'}
                     </div>
                 `;
-            }, popupOptionsRight).addTo(map),
+            }, popupOptionsRight),
             ecosistemas: L.esri.featureLayer({
-                url: `${BASE_INAB}/TipoEcosistemasGuatemala_Geo/FeatureServer/1`, 
-                minZoom: 7,
+                url: `${BASE_INAB}/TipoEcosistemasGuatemala_Geo/FeatureServer/1`,
+                minZoom: 10,
+                simplifyFactor: 0.5,
+                precision: 4,
                 isModern: false,
                 fields: ['objectid', 'tipoecosistema'],
                 requestParams: { resultType: 'none', f: 'json' },
@@ -1600,8 +1604,10 @@
                 `;
             }, popupOptionsRight),
             repoblacion: L.esri.featureLayer({
-                url: `${BASE_INAB}/Obligaciones_de_Repoblaci%C3%B3n_Forestal/FeatureServer/1`, 
-                minZoom: 7,
+                url: `${BASE_INAB}/Obligaciones_de_Repoblaci%C3%B3n_Forestal/FeatureServer/1`,
+                minZoom: 11,
+                simplifyFactor: 0.5,
+                precision: 4,
                 isModern: false,
                 fields: ['objectid', 'codigo_expediente', 'estado', 'tipo_obligacion', 'area_obligacion'],
                 requestParams: { resultType: 'none', f: 'json' },
@@ -1987,11 +1993,24 @@
                 pane: 'climateRasterPane',
                 className: 'gee-tile-layer'
             }).addTo(map);
+            attachImageOverlayRetry(currentGeeLayer, imgUrl);
 
             // Cargar matriz numérica u16 bajo demanda (solo si ya hay banderita abierta o al hacer clic)
             if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
                 updateFlagFromVisualLayer(currentClickLat, currentClickLon);
             }
+        }
+
+        function attachImageOverlayRetry(overlay, baseUrl) {
+            let tries = 0;
+            overlay.on('error', () => {
+                if (tries >= 2 || !map.hasLayer(overlay)) return;
+                tries += 1;
+                const sep = baseUrl.includes('?') ? '&' : '?';
+                setTimeout(() => {
+                    if (map.hasLayer(overlay)) overlay.setUrl(`${baseUrl}${sep}r=${tries}`);
+                }, tries * 950);
+            });
         }
 
         function updateLegend(key) {
@@ -2056,11 +2075,13 @@
             document.getElementById('btnIsoyetas').classList.toggle('active', isoyetasActive);
             if (isoyetasActive) {
                 if (isoyetasTileLayer) map.removeLayer(isoyetasTileLayer);
-                isoyetasTileLayer = L.imageOverlay(`layers/diario/isoyetas.png?v=${encodeURIComponent(rasterCacheBust)}`, DAILY_BOUNDS, {
+                const isoUrl = `layers/diario/isoyetas.png?v=${encodeURIComponent(rasterCacheBust)}`;
+                isoyetasTileLayer = L.imageOverlay(isoUrl, DAILY_BOUNDS, {
                     opacity: 0.95,
                     pane: 'climateRasterPane',
                     interactive: false
                 }).addTo(map);
+                attachImageOverlayRetry(isoyetasTileLayer, isoUrl);
                 buildIsoyetasLabels();
                 isoyetasLabelGroup.addTo(map);
             } else {

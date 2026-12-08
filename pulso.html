@@ -40,50 +40,43 @@
             min-height: 100vh;
             height: 100vh;
             margin: 0;
-            padding: 16px 24px 18px;
+            padding: 12px 18px 14px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
 
-        /* ── HEADER ── */
+        /* ── HEADER (COMPACTO SIN TÍTULO DUPLICADO) ── */
         .pulse-header {
             display: flex;
             flex-wrap: wrap;
-            align-items: flex-end;
+            align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
             border-bottom: 1px solid var(--border-subtle);
-            padding-bottom: 12px;
+            padding-bottom: 8px;
         }
-        .pulse-title-group h1 {
+        .pulse-subtitle {
             margin: 0;
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: 0.3px;
-            color: var(--text-main);
+            font-size: 12px;
+            color: var(--text-muted);
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
-        .pulse-title-group h1 .accent { color: var(--green); }
         .pulse-live-dot {
-            width: 9px;
-            height: 9px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             background: var(--green);
-            box-shadow: 0 0 10px var(--green);
+            box-shadow: 0 0 8px var(--green);
             display: inline-block;
+            flex-shrink: 0;
             animation: pulseDot 2.2s infinite ease-in-out;
         }
         @keyframes pulseDot {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.35; transform: scale(0.82); }
-        }
-        .pulse-subtitle {
-            margin: 4px 0 0 0;
-            font-size: 12px;
-            color: var(--text-muted);
         }
 
         .pulse-actions {
@@ -172,8 +165,8 @@
             color: #d4dcd4;
             border: 1px solid var(--border-subtle);
             border-radius: 20px;
-            padding: 5px 11px;
-            font-size: 11px;
+            padding: 4px 10px;
+            font-size: 10.8px;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.16s ease;
@@ -414,17 +407,12 @@
 </head>
 <body>
     <div class="pulse-shell">
-        <!-- HEADER -->
+        <!-- HEADER (SOLO SUBTÍTULO + CONTROLES) -->
         <div class="pulse-header">
-            <div class="pulse-title-group">
-                <h1>
-                    <span class="pulse-live-dot"></span>
-                    Pulso Climático de <span class="accent">Guatemala</span>
-                </h1>
-                <p class="pulse-subtitle">
-                    Evolución diaria comparada contra la serie histórica 1981–presente y la Normal OMM 1991–2020 · Reanálisis Copernicus ERA5-Land
-                </p>
-            </div>
+            <p class="pulse-subtitle">
+                <span class="pulse-live-dot"></span>
+                Evolución diaria comparada contra la serie histórica 1981–presente y la Normal OMM 1991–2020 · Reanálisis Copernicus ERA5-Land (Regiones REDD+)
+            </p>
             <div class="pulse-actions">
                 <button class="action-btn" id="btnSmooth" onclick="toggleSmoothing()" title="Alternar suavizado móvil de 7 días">
                     <i class="fa-solid fa-wave-square"></i> <span id="smoothLabel">Media móvil 7d</span>
@@ -453,11 +441,11 @@
             </div>
             <div class="region-group" id="regionPills">
                 <button class="region-pill active" data-region="nacional" onclick="setRegion('nacional')">Guatemala (Nacional)</button>
-                <button class="region-pill" data-region="peten" onclick="setRegion('peten')">Petén</button>
-                <button class="region-pill" data-region="altiplano" onclick="setRegion('altiplano')">Altiplano</button>
-                <button class="region-pill" data-region="corredor" onclick="setRegion('corredor')">Corredor Seco</button>
-                <button class="region-pill" data-region="pacifico" onclick="setRegion('pacifico')">Pacífico</button>
-                <button class="region-pill" data-region="verapaces" onclick="setRegion('verapaces')">Verapaces</button>
+                <button class="region-pill" data-region="tierras_bajas" onclick="setRegion('tierras_bajas')">Tierras Bajas del Norte</button>
+                <button class="region-pill" data-region="sarstun_motagua" onclick="setRegion('sarstun_motagua')">Sarstún-Motagua</button>
+                <button class="region-pill" data-region="centro_oriente" onclick="setRegion('centro_oriente')">Centro-oriente</button>
+                <button class="region-pill" data-region="occidente" onclick="setRegion('occidente')">Occidente</button>
+                <button class="region-pill" data-region="costa_sur" onclick="setRegion('costa_sur')">Costa Sur</button>
             </div>
         </div>
 
@@ -526,24 +514,25 @@
 
     <script>
         const REGIONS = [
-            { id: 'peten',     name: 'Petén',         lat: 16.92, lon: -89.89 },
-            { id: 'altiplano', name: 'Altiplano',     lat: 14.84, lon: -91.52 },
-            { id: 'corredor',  name: 'Corredor Seco', lat: 14.97, lon: -89.53 },
-            { id: 'pacifico',  name: 'Pacífico',      lat: 14.30, lon: -90.79 },
-            { id: 'verapaces', name: 'Verapaces',     lat: 15.47, lon: -90.37 },
+            { id: 'tierras_bajas',   name: 'Tierras Bajas del Norte', lat: 16.92, lon: -89.89 },
+            { id: 'sarstun_motagua', name: 'Sarstún-Motagua',         lat: 15.48, lon: -89.15 },
+            { id: 'centro_oriente',  name: 'Centro-oriente',          lat: 14.85, lon: -89.55 },
+            { id: 'occidente',       name: 'Occidente',               lat: 14.92, lon: -91.45 },
+            { id: 'costa_sur',       name: 'Costa Sur',               lat: 14.28, lon: -91.15 },
         ];
         const REGION_LABELS = {
             nacional: 'Guatemala (Promedio Nacional)',
-            peten: 'Petén — Tierras Bajas del Norte',
-            altiplano: 'Altiplano Occidental',
-            corredor: 'Corredor Seco — Oriente',
-            pacifico: 'Boca Costa y Litoral Pacífico',
-            verapaces: 'Verapaces y Franja Transversal',
+            tierras_bajas: 'Tierras Bajas del Norte (REDD+)',
+            sarstun_motagua: 'Sarstún-Motagua (REDD+)',
+            centro_oriente: 'Centro-oriente (REDD+)',
+            occidente: 'Occidente (REDD+)',
+            costa_sur: 'Costa Sur (REDD+)',
         };
         const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         const MONTH_FULL  = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
         const MONTH_START_DOY = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
-        const CACHE_KEY = 'inab_pulso_climatico_era5_v1';
+        const STATIC_JSON_URL = 'data/pulso/pulso_era5_redd.json';
+        const CACHE_KEY = 'inab_pulso_climatico_redd_v2';
         const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
         let rawSeriesByRegion = null; // { regionId: { years: { yyyy: { temp: Float32Array(365), rain: Float32Array(365) } }, startYear, curYear, latestDoy, latestIso } }
@@ -711,11 +700,88 @@
             return byReg;
         }
 
+        function hydrateStaticReddJson(doc) {
+            const scale = Number(doc.scale) || 10;
+            const byReg = {};
+            const allYearsSet = new Set();
+            const latestIso = doc.latest_iso || '';
+            const latestDoy = latestIso ? Math.max(0, isoToDoy365(latestIso)) : 0;
+
+            for (const reg of REGIONS) {
+                const rawYrs = (doc.regions && doc.regions[reg.id]) || {};
+                const yrs = {};
+                for (const [yStr, yo] of Object.entries(rawYrs)) {
+                    const y = Number(yStr);
+                    allYearsSet.add(y);
+                    const tf = new Float32Array(365);
+                    const pf = new Float32Array(365);
+                    const tSrc = yo.t || [];
+                    const rSrc = yo.r || [];
+                    for (let i = 0; i < 365; i++) {
+                        tf[i] = (tSrc[i] === null || tSrc[i] === undefined) ? NaN : (tSrc[i] / scale);
+                        pf[i] = (rSrc[i] === null || rSrc[i] === undefined) ? NaN : (rSrc[i] / scale);
+                    }
+                    yrs[y] = { temp: tf, rain: pf };
+                }
+                const yrList = Object.keys(yrs).map(Number).sort((a, b) => a - b);
+                byReg[reg.id] = {
+                    years: yrs,
+                    startYear: yrList[0] || doc.start_year || 1981,
+                    curYear: yrList[yrList.length - 1] || doc.cur_year || 2026,
+                    latestDoy,
+                    latestIso,
+                };
+            }
+
+            // Promedio nacional a partir de las 5 regiones REDD+
+            const sortedYears = Array.from(allYearsSet).sort((a, b) => a - b);
+            const natYears = {};
+            for (const y of sortedYears) {
+                const tf = new Float32Array(365); tf.fill(NaN);
+                const pf = new Float32Array(365); pf.fill(NaN);
+                for (let d = 0; d < 365; d++) {
+                    let ts = 0, tc = 0, ps = 0, pc = 0;
+                    for (const reg of REGIONS) {
+                        const yObj = byReg[reg.id].years[y];
+                        if (!yObj) continue;
+                        if (Number.isFinite(yObj.temp[d])) { ts += yObj.temp[d]; tc++; }
+                        if (Number.isFinite(yObj.rain[d])) { ps += yObj.rain[d]; pc++; }
+                    }
+                    if (tc > 0) tf[d] = ts / tc;
+                    if (pc > 0) pf[d] = ps / pc;
+                }
+                natYears[y] = { temp: tf, rain: pf };
+            }
+            byReg.nacional = {
+                years: natYears,
+                startYear: sortedYears[0] || doc.start_year || 1981,
+                curYear: sortedYears[sortedYears.length - 1] || doc.cur_year || 2026,
+                latestDoy,
+                latestIso,
+            };
+            return byReg;
+        }
+
         async function loadData() {
             const overlay = document.getElementById('stateOverlay');
             const stText = document.getElementById('stateText');
 
-            // 1. Revisar caché local (12 h)
+            // 1. Prioridad máxima: JSON estático compacto alojado en GitHub Pages (~0.1s, 0 límites de API)
+            try {
+                const cacheBust = Math.floor(Date.now() / 3600000);
+                const rStatic = await fetch(`${STATIC_JSON_URL}?v=${cacheBust}`);
+                if (rStatic.ok) {
+                    const doc = await rStatic.json();
+                    if (doc && doc.regions) {
+                        rawSeriesByRegion = hydrateStaticReddJson(doc);
+                        overlay.classList.add('hidden');
+                        renderAll();
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            // 2. Respaldo en caché local (12 h)
             try {
                 const cachedRaw = localStorage.getItem(CACHE_KEY);
                 if (cachedRaw) {
@@ -729,7 +795,7 @@
                 }
             } catch (_) {}
 
-            // 2. Descarga real ERA5-Land (1981–hoy-4d) para las 5 macrorregiones en un solo lote
+            // 3. Último recurso: descarga directa ERA5-Land para las 5 regiones REDD+
             const endDt = new Date(Date.now() - 4 * 86400000);
             const endIso = fmtIso(endDt);
             const lats = REGIONS.map(r => r.lat).join(',');
