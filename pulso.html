@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulso Climático de Guatemala — INAB</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0b'/%3E%3Cpath d='M32 10 L48 34 H38 L46 48 H18 L26 34 H16 Z' fill='%23b5e65b'/%3E%3Crect x='29' y='48' width='6' height='8' fill='%23ffffff'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --bg-page: #000000;
+            --bg-card: #0b0b0b;
+            --bg-elevated: #121412;
+            --border-subtle: rgba(255, 255, 255, 0.13);
+            --border-green: rgba(181, 230, 91, 0.45);
+            --green: #b5e65b;
+            --green-soft: rgba(181, 230, 91, 0.14);
+            --green-glow: rgba(181, 230, 91, 0.35);
+            --text-main: #ffffff;
+            --text-muted: #a8b2a8;
+            --warm: #f97316;
+            --hot: #ef4444;
+            --cool: #38bdf8;
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg-page);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+            min-height: 100%;
+            overflow-x: hidden;
+        }
+
+        .pulse-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 18px 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* ── HEADER ── */
+        .pulse-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 12px;
+        }
+        .pulse-title-group h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .pulse-title-group h1 .accent { color: var(--green); }
+        .pulse-live-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 10px var(--green);
+            display: inline-block;
+            animation: pulseDot 2.2s infinite ease-in-out;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.82); }
+        }
+        .pulse-subtitle {
+            margin: 4px 0 0 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .pulse-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .action-btn {
+            background: var(--bg-elevated);
+            color: #e6ece6;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.18s ease;
+        }
+        .action-btn:hover {
+            border-color: var(--border-green);
+            color: var(--green);
+            background: var(--green-soft);
+        }
+        .action-btn.primary {
+            background: var(--green);
+            color: #0b0b0b;
+            border-color: var(--green);
+            font-weight: 700;
+        }
+        .action-btn.primary:hover {
+            background: #c8f078;
+            color: #0b0b0b;
+        }
+
+        /* ── TOOLBAR (VARIABLES + REGIONES) ── */
+        .pulse-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .tab-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 4px;
+        }
+        .mode-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 6px 12px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.16s ease;
+        }
+        .mode-btn:hover { color: #ffffff; background: rgba(255,255,255,0.06); }
+        .mode-btn.active {
+            background: var(--green);
+            color: #0b0b0b;
+            box-shadow: 0 0 12px var(--green-glow);
+        }
+
+        .region-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .region-pill {
+            background: var(--bg-card);
+            color: #d4dcd4;
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 5px 11px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .region-pill:hover {
+            border-color: var(--border-green);
+            color: #ffffff;
+        }
+        .region-pill.active {
+            background: var(--green-soft);
+            color: var(--green);
+            border-color: var(--green);
+            font-weight: 700;
+        }
+
+        /* ── KPI STRIP ── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .kpi-card.highlight {
+            border-color: var(--border-green);
+            background: linear-gradient(180deg, rgba(181, 230, 91, 0.07) 0%, #0b0b0b 100%);
+        }
+        .kpi-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            color: var(--text-muted);
+        }
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.15;
+            letter-spacing: -0.3px;
+        }
+        .kpi-value.green { color: var(--green); }
+        .kpi-value.warm { color: #fb923c; }
+        .kpi-value.cool { color: #38bdf8; }
+        .kpi-foot {
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+
+        /* ── CHART CONTAINER ── */
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 14px 16px 12px;
+            position: relative;
+        }
+        .chart-top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .chart-heading {
+            font-size: 13px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .chart-heading span {
+            color: var(--green);
+            font-weight: 600;
+            margin-left: 6px;
+            font-size: 11.5px;
+        }
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            font-size: 10.5px;
+            color: #d4dcd4;
+        }
+        .leg-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .leg-swatch {
+            width: 16px;
+            height: 3px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .leg-swatch.dashed {
+            height: 0;
+            border-top: 2px dashed rgba(255, 255, 255, 0.85);
+            background: none;
+        }
+        .leg-swatch.band {
+            width: 14px;
+            height: 9px;
+            background: rgba(255, 255, 255, 0.11);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .svg-stage {
+            position: relative;
+            width: 100%;
+            height: 360px;
+        }
+        .pulse-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        /* ── TOOLTIP ── */
+        .pulse-tooltip {
+            position: absolute;
+            display: none;
+            pointer-events: none;
+            background: rgba(11, 11, 11, 0.96);
+            border: 1px solid var(--border-green);
+            border-radius: 10px;
+            padding: 9px 12px;
+            min-width: 210px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 25;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        .tt-date {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--green);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            padding-bottom: 4px;
+            margin-bottom: 5px;
+            text-transform: capitalize;
+        }
+        .tt-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .tt-row .k { color: var(--text-muted); }
+        .tt-row .v { font-weight: 700; color: #ffffff; }
+        .tt-row .v.green { color: var(--green); }
+        .tt-row .v.warm { color: #fb923c; }
+        .tt-row .v.cool { color: #38bdf8; }
+
+        /* ── FOOTER / DEKAD LEGEND ── */
+        .chart-footer {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+        .decade-scale {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .dec-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+        }
+        .dec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* ── LOADER / ERROR ── */
+        .state-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 11, 11, 0.92);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            z-index: 30;
+            text-align: center;
+            padding: 20px;
+        }
+        .state-overlay.hidden { display: none; }
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255, 255, 255, 0.14);
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin 0.85s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .svg-stage { height: 300px; }
+        }
+        @media (max-width: 560px) {
+            .pulse-shell { padding: 12px; }
+            .pulse-title-group h1 { font-size: 16.5px; }
+            .kpi-value { font-size: 20px; }
+            .svg-stage { height: 250px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="pulse-shell">
+        <!-- HEADER -->
+        <div class="pulse-header">
+            <div class="pulse-title-group">
+                <h1>
+                    <span class="pulse-live-dot"></span>
+                    Pulso Climático de <span class="accent">Guatemala</span>
+                </h1>
+                <p class="pulse-subtitle">
+                    Evolución diaria comparada contra la serie histórica 1981–presente y la Normal OMM 1991–2020 · Reanálisis Copernicus ERA5-Land
+                </p>
+            </div>
+            <div class="pulse-actions">
+                <button class="action-btn" id="btnSmooth" onclick="toggleSmoothing()" title="Alternar suavizado móvil de 7 días">
+                    <i class="fa-solid fa-wave-square"></i> <span id="smoothLabel">Media móvil 7d</span>
+                </button>
+                <button class="action-btn" onclick="exportCsv()" title="Descargar serie diaria en CSV">
+                    <i class="fa-solid fa-download"></i> CSV
+                </button>
+                <a class="action-btn primary" href="https://pulse.climate.copernicus.eu/" target="_blank" rel="noopener noreferrer" title="Abrir referencia global de Copernicus C3S">
+                    <i class="fa-solid fa-earth-americas"></i> Climate Pulse Global <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- TOOLBAR -->
+        <div class="pulse-toolbar">
+            <div class="tab-group" id="modeTabs">
+                <button class="mode-btn active" data-mode="temp" onclick="setMode('temp')">
+                    <i class="fa-solid fa-temperature-half"></i> Temperatura Media (°C)
+                </button>
+                <button class="mode-btn" data-mode="anom" onclick="setMode('anom')">
+                    <i class="fa-solid fa-chart-line"></i> Anomalía Térmica (°C)
+                </button>
+                <button class="mode-btn" data-mode="rainCum" onclick="setMode('rainCum')">
+                    <i class="fa-solid fa-cloud-rain"></i> Lluvia Acumulada Anual (mm)
+                </button>
+            </div>
+            <div class="region-group" id="regionPills">
+                <button class="region-pill active" data-region="nacional" onclick="setRegion('nacional')">Guatemala (Nacional)</button>
+                <button class="region-pill" data-region="peten" onclick="setRegion('peten')">Petén</button>
+                <button class="region-pill" data-region="altiplano" onclick="setRegion('altiplano')">Altiplano</button>
+                <button class="region-pill" data-region="corredor" onclick="setRegion('corredor')">Corredor Seco</button>
+                <button class="region-pill" data-region="pacifico" onclick="setRegion('pacifico')">Pacífico</button>
+                <button class="region-pill" data-region="verapaces" onclick="setRegion('verapaces')">Verapaces</button>
+            </div>
+        </div>
+
+        <!-- KPI STRIP -->
+        <div class="kpi-grid">
+            <div class="kpi-card highlight">
+                <div class="kpi-label" id="kpi1Label">Último Dato Diario</div>
+                <div class="kpi-value green" id="kpi1Val">—</div>
+                <div class="kpi-foot" id="kpi1Foot">Cargando serie ERA5-Land...</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label" id="kpi2Label">Anomalía vs. 1991–2020</div>
+                <div class="kpi-value" id="kpi2Val">—</div>
+                <div class="kpi-foot" id="kpi2Foot">Referencia estándar OMM</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label" id="kpi3Label">Balance del Año (YTD)</div>
+                <div class="kpi-value" id="kpi3Val">—</div>
+                <div class="kpi-foot" id="kpi3Foot">Posición en serie histórica</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label" id="kpi4Label">Normal OMM (1991–2020)</div>
+                <div class="kpi-value" id="kpi4Val">—</div>
+                <div class="kpi-foot" id="kpi4Foot">Rango histórico (1981–2025)</div>
+            </div>
+        </div>
+
+        <!-- MAIN CHART -->
+        <div class="chart-card">
+            <div class="chart-top-bar">
+                <div class="chart-heading" id="chartHeading">
+                    Temperatura Media Diaria en Guatemala <span id="chartSubTag">(1981–2026)</span>
+                </div>
+                <div class="chart-legend" id="chartLegend">
+                    <span class="leg-item"><i class="leg-swatch" style="background:#b5e65b; height:3.5px;"></i> <b id="legCurYear">2026</b></span>
+                    <span class="leg-item"><i class="leg-swatch" style="background:#ffffff;"></i> <span id="legPrevYear">2025</span></span>
+                    <span class="leg-item"><i class="leg-swatch dashed"></i> Normal 1991–2020</span>
+                    <span class="leg-item"><i class="leg-swatch band"></i> Rango P10–P90</span>
+                </div>
+            </div>
+
+            <div class="svg-stage" id="svgStage">
+                <svg class="pulse-svg" id="pulseSvg"></svg>
+                <div class="pulse-tooltip" id="pulseTooltip"></div>
+            </div>
+
+            <div class="chart-footer">
+                <div class="decade-scale">
+                    <span>Décadas históricas:</span>
+                    <span class="dec-chip"><i class="dec-dot" style="background:#64748b;"></i> 1981–1990</span>
+                    <span class="dec-chip"><i class="dec-dot" style="background:#94a3b8;"></i> 1991–2000</span>
+                    <span class="dec-chip"><i class="dec-dot" style="background:#cbd5e1;"></i> 2001–2010</span>
+                    <span class="dec-chip"><i class="dec-dot" style="background:#eab308;"></i> 2011–2020</span>
+                    <span class="dec-chip"><i class="dec-dot" style="background:#f97316;"></i> 2021–2024</span>
+                </div>
+                <div id="footerMeta">Fuente: Copernicus C3S ERA5-Land · Instituto Nacional de Bosques (INAB)</div>
+            </div>
+
+            <div class="state-overlay" id="stateOverlay">
+                <div class="spinner"></div>
+                <div id="stateText" style="font-size:12.5px; color:#e6ece6;">Consultando serie diaria ERA5-Land (1981–presente) sobre 5 macrorregiones de Guatemala...</div>
+                <div style="font-size:11px; color:#a8b2a8;">Primera carga: ~3 segundos · Se almacena en caché local por 12 horas</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const REGIONS = [
+            { id: 'peten',     name: 'Petén',         lat: 16.92, lon: -89.89 },
+            { id: 'altiplano', name: 'Altiplano',     lat: 14.84, lon: -91.52 },
+            { id: 'corredor',  name: 'Corredor Seco', lat: 14.97, lon: -89.53 },
+            { id: 'pacifico',  name: 'Pacífico',      lat: 14.30, lon: -90.79 },
+            { id: 'verapaces', name: 'Verapaces',     lat: 15.47, lon: -90.37 },
+        ];
+        const REGION_LABELS = {
+            nacional: 'Guatemala (Promedio Nacional)',
+            peten: 'Petén — Tierras Bajas del Norte',
+            altiplano: 'Altiplano Occidental',
+            corredor: 'Corredor Seco — Oriente',
+            pacifico: 'Boca Costa y Litoral Pacífico',
+            verapaces: 'Verapaces y Franja Transversal',
+        };
+        const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        const MONTH_FULL  = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const MONTH_START_DOY = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+        const CACHE_KEY = 'inab_pulso_climatico_era5_v1';
+        const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+
+        let rawSeriesByRegion = null; // { regionId: { years: { yyyy: { temp: Float32Array(365), rain: Float32Array(365) } }, startYear, curYear, latestDoy, latestIso } }
+        let activeMode = 'temp';      // 'temp' | 'anom' | 'rainCum'
+        let activeRegion = 'nacional';
+        let useSmoothing = true;
+        let lastRenderCtx = null;
+
+        function fmtIso(d) {
+            return d.toISOString().slice(0, 10);
+        }
+
+        function doyToLabel(doy) {
+            let m = 0;
+            for (let i = 11; i >= 0; i--) {
+                if (doy >= MONTH_START_DOY[i]) { m = i; break; }
+            }
+            const day = doy - MONTH_START_DOY[m] + 1;
+            return `${day} de ${MONTH_FULL[m]}`;
+        }
+
+        function isoToDoy365(iso) {
+            const m = parseInt(iso.slice(5, 7), 10) - 1;
+            const d = parseInt(iso.slice(8, 10), 10);
+            if (m === 1 && d === 29) return -1; // omitir 29 feb para alinear exactamente 365 días
+            return MONTH_START_DOY[m] + (d - 1);
+        }
+
+        function rollingMean7(arr) {
+            const out = new Float32Array(365);
+            out.fill(NaN);
+            for (let i = 0; i < 365; i++) {
+                if (!Number.isFinite(arr[i])) continue;
+                let s = 0, c = 0;
+                for (let k = Math.max(0, i - 3); k <= Math.min(364, i + 3); k++) {
+                    if (Number.isFinite(arr[k])) { s += arr[k]; c++; }
+                }
+                if (c > 0) out[i] = s / c;
+            }
+            return out;
+        }
+
+        function cumulativeSum(arr) {
+            const out = new Float32Array(365);
+            out.fill(NaN);
+            let acc = 0;
+            let seen = false;
+            for (let i = 0; i < 365; i++) {
+                if (!Number.isFinite(arr[i])) {
+                    if (seen) break;
+                    continue;
+                }
+                seen = true;
+                acc += Math.max(0, arr[i]);
+                out[i] = acc;
+            }
+            return out;
+        }
+
+        function parsePayloadToRegions(payload, startYear) {
+            const byReg = {};
+            const allYearsSet = new Set();
+            let latestIsoGlobal = '';
+            let curYearGlobal = startYear;
+
+            // Construir cada una de las 5 regiones
+            REGIONS.forEach((reg, idx) => {
+                const item = Array.isArray(payload) ? payload[idx] : payload;
+                const dly = item.daily || {};
+                const times = dly.time || [];
+                const tArr = dly.temperature_2m_mean || [];
+                const pArr = dly.precipitation_sum || [];
+
+                const years = {};
+                let latestIso = '';
+                for (let i = 0; i < times.length; i++) {
+                    const iso = times[i];
+                    const tv = tArr[i];
+                    const pv = pArr[i];
+                    if (tv === null || tv === undefined) continue;
+                    const y = parseInt(iso.slice(0, 4), 10);
+                    const doy = isoToDoy365(iso);
+                    if (doy < 0 || doy >= 365) continue;
+                    if (!years[y]) {
+                        const tf = new Float32Array(365); tf.fill(NaN);
+                        const pf = new Float32Array(365); pf.fill(NaN);
+                        years[y] = { temp: tf, rain: pf };
+                        allYearsSet.add(y);
+                    }
+                    years[y].temp[doy] = Number(tv);
+                    years[y].rain[doy] = (pv === null || pv === undefined) ? 0 : Math.max(0, Number(pv));
+                    if (iso > latestIso) latestIso = iso;
+                }
+                const yrList = Object.keys(years).map(Number).sort((a, b) => a - b);
+                const curY = yrList[yrList.length - 1];
+                const lDoy = latestIso ? Math.max(0, isoToDoy365(latestIso)) : 0;
+                byReg[reg.id] = { years, startYear: yrList[0] || startYear, curYear: curY, latestDoy: lDoy, latestIso };
+                if (latestIso > latestIsoGlobal) {
+                    latestIsoGlobal = latestIso;
+                    curYearGlobal = curY;
+                }
+            });
+
+            // Promedio nacional ponderado igual sobre las 5 macrorregiones
+            const natYears = {};
+            const sortedYears = Array.from(allYearsSet).sort((a, b) => a - b);
+            sortedYears.forEach(y => {
+                const tf = new Float32Array(365); tf.fill(NaN);
+                const pf = new Float32Array(365); pf.fill(NaN);
+                for (let d = 0; d < 365; d++) {
+                    let ts = 0, tc = 0, ps = 0, pc = 0;
+                    for (const reg of REGIONS) {
+                        const yObj = byReg[reg.id].years[y];
+                        if (!yObj) continue;
+                        if (Number.isFinite(yObj.temp[d])) { ts += yObj.temp[d]; tc++; }
+                        if (Number.isFinite(yObj.rain[d])) { ps += yObj.rain[d]; pc++; }
+                    }
+                    if (tc > 0) tf[d] = ts / tc;
+                    if (pc > 0) pf[d] = ps / pc;
+                }
+                natYears[y] = { temp: tf, rain: pf };
+            });
+
+            byReg.nacional = {
+                years: natYears,
+                startYear: sortedYears[0] || startYear,
+                curYear: curYearGlobal,
+                latestDoy: latestIsoGlobal ? Math.max(0, isoToDoy365(latestIsoGlobal)) : 0,
+                latestIso: latestIsoGlobal,
+            };
+            return byReg;
+        }
+
+        function serializeCompact(byReg) {
+            // Almacenar compacto en localStorage (redondeo a 1 decimal)
+            const out = {};
+            for (const [rk, rv] of Object.entries(byReg)) {
+                const yrs = {};
+                for (const [y, obj] of Object.entries(rv.years)) {
+                    yrs[y] = {
+                        t: Array.from(obj.temp, v => Number.isFinite(v) ? Math.round(v * 10) : null),
+                        r: Array.from(obj.rain, v => Number.isFinite(v) ? Math.round(v * 10) : null),
+                    };
+                }
+                out[rk] = { years: yrs, startYear: rv.startYear, curYear: rv.curYear, latestDoy: rv.latestDoy, latestIso: rv.latestIso };
+            }
+            return out;
+        }
+
+        function deserializeCompact(obj) {
+            const byReg = {};
+            for (const [rk, rv] of Object.entries(obj)) {
+                const yrs = {};
+                for (const [y, yo] of Object.entries(rv.years)) {
+                    const tf = new Float32Array(365);
+                    const pf = new Float32Array(365);
+                    for (let i = 0; i < 365; i++) {
+                        tf[i] = yo.t[i] === null ? NaN : yo.t[i] / 10;
+                        pf[i] = yo.r[i] === null ? NaN : yo.r[i] / 10;
+                    }
+                    yrs[Number(y)] = { temp: tf, rain: pf };
+                }
+                byReg[rk] = { years: yrs, startYear: rv.startYear, curYear: rv.curYear, latestDoy: rv.latestDoy, latestIso: rv.latestIso };
+            }
+            return byReg;
+        }
+
+        async function loadData() {
+            const overlay = document.getElementById('stateOverlay');
+            const stText = document.getElementById('stateText');
+
+            // 1. Revisar caché local (12 h)
+            try {
+                const cachedRaw = localStorage.getItem(CACHE_KEY);
+                if (cachedRaw) {
+                    const parsed = JSON.parse(cachedRaw);
+                    if (parsed && parsed.ts && (Date.now() - parsed.ts) < CACHE_TTL_MS && parsed.data) {
+                        rawSeriesByRegion = deserializeCompact(parsed.data);
+                        overlay.classList.add('hidden');
+                        renderAll();
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            // 2. Descarga real ERA5-Land (1981–hoy-4d) para las 5 macrorregiones en un solo lote
+            const endDt = new Date(Date.now() - 4 * 86400000);
+            const endIso = fmtIso(endDt);
+            const lats = REGIONS.map(r => r.lat).join(',');
+            const lons = REGIONS.map(r => r.lon).join(',');
+
+            const attempts = [
+                { startYear: 1981, url: `https://archive-api.open-meteo.com/v1/archive?latitude=${lats}&longitude=${lons}&start_date=1981-01-01&end_date=${endIso}&daily=temperature_2m_mean,precipitation_sum&timezone=America%2FGuatemala` },
+                { startYear: 1991, url: `https://archive-api.open-meteo.com/v1/archive?latitude=${lats}&longitude=${lons}&start_date=1991-01-01&end_date=${endIso}&daily=temperature_2m_mean,precipitation_sum&timezone=America%2FGuatemala` },
+            ];
+
+            let lastErr = '';
+            for (const att of attempts) {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 28000);
+                    const resp = await fetch(att.url, { signal: ctrl.signal });
+                    clearTimeout(timer);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const json = await resp.json();
+                    rawSeriesByRegion = parsePayloadToRegions(json, att.startYear);
+                    try {
+                        localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: serializeCompact(rawSeriesByRegion) }));
+                    } catch (_) {}
+                    overlay.classList.add('hidden');
+                    renderAll();
+                    return;
+                } catch (err) {
+                    lastErr = err.message || String(err);
+                    stText.textContent = `Reintentando conexión con Copernicus ERA5-Land (${att.startYear})...`;
+                }
+            }
+
+            stText.innerHTML = `<span style="color:#f87171;">No se pudo cargar la serie ERA5-Land (${lastErr}).</span><br><button class="action-btn primary" style="margin-top:10px;" onclick="location.reload()">Reintentar</button>`;
+        }
+
+        function computeModeData(regData, mode, smooth) {
+            const yearsList = Object.keys(regData.years).map(Number).sort((a, b) => a - b);
+            const curYear = regData.curYear;
+            const prevYear = yearsList.includes(curYear - 1) ? curYear - 1 : yearsList[yearsList.length - 2];
+
+            // Preparar series brutas según modo
+            const seriesByYear = {};
+            const baseTempByYear = {};
+
+            for (const y of yearsList) {
+                const rawT = regData.years[y].temp;
+                const procT = smooth ? rollingMean7(rawT) : rawT;
+                baseTempByYear[y] = procT;
+            }
+
+            // Normal OMM 1991-2020 para temperatura (siempre necesaria para anom y temp)
+            const normTemp = new Float32Array(365); normTemp.fill(NaN);
+            for (let d = 0; d < 365; d++) {
+                let s = 0, c = 0;
+                for (let y = 1991; y <= 2020; y++) {
+                    if (baseTempByYear[y] && Number.isFinite(baseTempByYear[y][d])) {
+                        s += baseTempByYear[y][d]; c++;
+                    }
+                }
+                if (c > 0) normTemp[d] = s / c;
+            }
+
+            for (const y of yearsList) {
+                if (mode === 'temp') {
+                    seriesByYear[y] = baseTempByYear[y];
+                } else if (mode === 'anom') {
+                    const arr = new Float32Array(365); arr.fill(NaN);
+                    for (let d = 0; d < 365; d++) {
+                        if (Number.isFinite(baseTempByYear[y][d]) && Number.isFinite(normTemp[d])) {
+                            arr[d] = baseTempByYear[y][d] - normTemp[d];
+                        }
+                    }
+                    seriesByYear[y] = arr;
+                } else {
+                    seriesByYear[y] = cumulativeSum(regData.years[y].rain);
+                }
+            }
+
+            // Estadísticas climatológicas por día (Normal 1991-2020, P10, P90, Máx y Mín históricos)
+            const normal = new Float32Array(365); normal.fill(NaN);
+            const p10 = new Float32Array(365); p10.fill(NaN);
+            const p90 = new Float32Array(365); p90.fill(NaN);
+            const recMax = new Array(365);
+            const recMin = new Array(365);
+
+            for (let d = 0; d < 365; d++) {
+                const normVals = [];
+                let bestMax = { v: -Infinity, y: null };
+                let bestMin = { v: Infinity, y: null };
+                for (const y of yearsList) {
+                    const v = seriesByYear[y][d];
+                    if (!Number.isFinite(v)) continue;
+                    if (y >= 1991 && y <= 2020) normVals.push(v);
+                    if (v > bestMax.v) bestMax = { v, y };
+                    if (v < bestMin.v) bestMin = { v, y };
+                }
+                if (normVals.length > 0) {
+                    normVals.sort((a, b) => a - b);
+                    normal[d] = normVals.reduce((a, b) => a + b, 0) / normVals.length;
+                    p10[d] = normVals[Math.floor(normVals.length * 0.10)];
+                    p90[d] = normVals[Math.min(normVals.length - 1, Math.floor(normVals.length * 0.90))];
+                }
+                recMax[d] = bestMax.y ? bestMax : null;
+                recMin[d] = bestMin.y ? bestMin : null;
+            }
+
+            return { yearsList, curYear, prevYear, seriesByYear, normal, p10, p90, recMax, recMin };
+        }
+
+        function decadeColor(y, curYear, prevYear) {
+            if (y === curYear) return '#b5e65b';
+            if (y === prevYear) return 'rgba(255, 255, 255, 0.78)';
+            if (y <= 1990) return 'rgba(100, 116, 139, 0.28)';
+            if (y <= 2000) return 'rgba(148, 163, 184, 0.30)';
+            if (y <= 2010) return 'rgba(203, 213, 225, 0.30)';
+            if (y <= 2020) return 'rgba(234, 179, 8, 0.32)';
+            return 'rgba(249, 115, 22, 0.44)';
+        }
+
+        function buildPath(arr, xOf, yOf) {
+            let d = '';
+            let penDown = false;
+            for (let i = 0; i < 365; i++) {
+                const v = arr[i];
+                if (!Number.isFinite(v)) { penDown = false; continue; }
+                const x = xOf(i).toFixed(1);
+                const y = yOf(v).toFixed(1);
+                d += penDown ? `L${x},${y}` : `M${x},${y}`;
+                penDown = true;
+            }
+            return d;
+        }
+
+        function renderAll() {
+            if (!rawSeriesByRegion) return;
+            const regData = rawSeriesByRegion[activeRegion];
+            const ctx = computeModeData(regData, activeMode, useSmoothing);
+            lastRenderCtx = { regData, ctx };
+
+            // Actualizar leyendas de años
+            document.getElementById('legCurYear').textContent = ctx.curYear;
+            document.getElementById('legPrevYear').textContent = ctx.prevYear;
+
+            const modeMeta = {
+                temp:    { title: 'Temperatura Media Diaria', unit: '°C', dec: 1 },
+                anom:    { title: 'Anomalía Térmica Diaria vs. Normal OMM 1991–2020', unit: '°C', dec: 2 },
+                rainCum: { title: 'Precipitación Acumulada del Año (desde 1 ene)', unit: 'mm', dec: 0 },
+            }[activeMode];
+
+            document.getElementById('chartHeading').innerHTML =
+                `${modeMeta.title} — ${REGION_LABELS[activeRegion]} <span>(${regData.startYear}–${ctx.curYear})</span>`;
+
+            // Encontrar último día válido del año actual
+            const curArr = ctx.seriesByYear[ctx.curYear];
+            let lastDoy = regData.latestDoy;
+            while (lastDoy > 0 && !Number.isFinite(curArr[lastDoy])) lastDoy--;
+            const curVal = curArr[lastDoy];
+            const normVal = ctx.normal[lastDoy];
+            const diff = (Number.isFinite(curVal) && Number.isFinite(normVal)) ? (curVal - normVal) : NaN;
+
+            // KPIs
+            const datePretty = doyToLabel(lastDoy) + ` ${ctx.curYear}`;
+            const k1v = document.getElementById('kpi1Val');
+            const k2v = document.getElementById('kpi2Val');
+            const k3v = document.getElementById('kpi3Val');
+            const k4v = document.getElementById('kpi4Val');
+
+            if (activeMode === 'temp') {
+                document.getElementById('kpi1Label').textContent = 'Último Registro Diario';
+                k1v.textContent = Number.isFinite(curVal) ? `${curVal.toFixed(1)} °C` : '—';
+                document.getElementById('kpi1Foot').textContent = `${datePretty} (${useSmoothing ? 'media móvil 7d' : 'dato diario'})`;
+
+                document.getElementById('kpi2Label').textContent = 'Anomalía vs. Normal 1991–2020';
+                k2v.textContent = Number.isFinite(diff) ? `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} °C` : '—';
+                k2v.className = 'kpi-value ' + (diff > 0.25 ? 'warm' : (diff < -0.25 ? 'cool' : 'green'));
+                document.getElementById('kpi2Foot').textContent = diff >= 0 ? 'Por encima del promedio histórico' : 'Por debajo del promedio histórico';
+
+                // Promedio YTD y ranking
+                const ytdByYear = ctx.yearsList.map(y => {
+                    const a = ctx.seriesByYear[y];
+                    let s = 0, c = 0;
+                    for (let d = 0; d <= lastDoy; d++) if (Number.isFinite(a[d])) { s += a[d]; c++; }
+                    return { y, v: c > 0 ? s / c : NaN };
+                }).filter(o => Number.isFinite(o.v)).sort((a, b) => b.v - a.v);
+                const rank = ytdByYear.findIndex(o => o.y === ctx.curYear) + 1;
+                const ytdCur = ytdByYear.find(o => o.y === ctx.curYear)?.v;
+                document.getElementById('kpi3Label').textContent = `Promedio ${ctx.curYear} (Ene–Hoy)`;
+                k3v.textContent = Number.isFinite(ytdCur) ? `${ytdCur.toFixed(1)} °C` : '—';
+                k3v.className = 'kpi-value';
+                document.getElementById('kpi3Foot').textContent = rank > 0 ? `${rank}.º año más cálido desde ${regData.startYear}` : 'Serie histórica';
+
+                document.getElementById('kpi4Label').textContent = 'Normal OMM (1991–2020)';
+                k4v.textContent = Number.isFinite(normVal) ? `${normVal.toFixed(1)} °C` : '—';
+                const rmin = ctx.recMin[lastDoy], rmax = ctx.recMax[lastDoy];
+                document.getElementById('kpi4Foot').textContent = (rmin && rmax)
+                    ? `Rango fecha: ${rmin.v.toFixed(1)}° (${rmin.y}) – ${rmax.v.toFixed(1)}° (${rmax.y})`
+                    : 'Referencia OMM-1203';
+            } else if (activeMode === 'anom') {
+                document.getElementById('kpi1Label').textContent = 'Anomalía del Día';
+                k1v.textContent = Number.isFinite(curVal) ? `${curVal >= 0 ? '+' : ''}${curVal.toFixed(2)} °C` : '—';
+                document.getElementById('kpi1Foot').textContent = `${datePretty} respecto a 1991–2020`;
+
+                // Promedio anomalía YTD
+                let s = 0, c = 0;
+                for (let d = 0; d <= lastDoy; d++) if (Number.isFinite(curArr[d])) { s += curArr[d]; c++; }
+                const meanAnom = c > 0 ? s / c : NaN;
+                document.getElementById('kpi2Label').textContent = `Anomalía Media ${ctx.curYear}`;
+                k2v.textContent = Number.isFinite(meanAnom) ? `${meanAnom >= 0 ? '+' : ''}${meanAnom.toFixed(2)} °C` : '—';
+                k2v.className = 'kpi-value ' + (meanAnom > 0.2 ? 'warm' : (meanAnom < -0.2 ? 'cool' : 'green'));
+                document.getElementById('kpi2Foot').textContent = 'Desviación acumulada en lo que va del año';
+
+                // Días por encima de normal
+                let above = 0;
+                for (let d = 0; d <= lastDoy; d++) if (Number.isFinite(curArr[d]) && curArr[d] > 0) above++;
+                const pctAbove = c > 0 ? Math.round((above / c) * 100) : 0;
+                document.getElementById('kpi3Label').textContent = 'Días Sobre la Normal';
+                k3v.textContent = `${pctAbove}%`;
+                k3v.className = 'kpi-value';
+                document.getElementById('kpi3Foot').textContent = `${above} de ${c} días registrados en ${ctx.curYear}`;
+
+                const rmax = ctx.recMax[lastDoy];
+                document.getElementById('kpi4Label').textContent = 'Récord Histórico en Fecha';
+                k4v.textContent = rmax ? `${rmax.v >= 0 ? '+' : ''}${rmax.v.toFixed(2)} °C` : '—';
+                document.getElementById('kpi4Foot').textContent = rmax ? `Registrado en ${rmax.y}` : 'Base 1991–2020';
+            } else {
+                const pct = (Number.isFinite(curVal) && Number.isFinite(normVal) && normVal > 0)
+                    ? ((curVal - normVal) / normVal) * 100 : NaN;
+                document.getElementById('kpi1Label').textContent = `Lluvia Acumulada ${ctx.curYear}`;
+                k1v.textContent = Number.isFinite(curVal) ? `${Math.round(curVal).toLocaleString('es-GT')} mm` : '—';
+                document.getElementById('kpi1Foot').textContent = `Acumulado al ${datePretty}`;
+
+                document.getElementById('kpi2Label').textContent = 'Desviación vs. Normal';
+                k2v.textContent = Number.isFinite(pct) ? `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%` : '—';
+                k2v.className = 'kpi-value ' + (pct < -10 ? 'warm' : (pct > 10 ? 'cool' : 'green'));
+                document.getElementById('kpi2Foot').textContent = Number.isFinite(diff)
+                    ? `${diff >= 0 ? '+' : ''}${Math.round(diff)} mm respecto a 1991–2020` : '—';
+
+                const rankRain = ctx.yearsList
+                    .map(y => ({ y, v: ctx.seriesByYear[y][lastDoy] }))
+                    .filter(o => Number.isFinite(o.v))
+                    .sort((a, b) => b.v - a.v);
+                const posWet = rankRain.findIndex(o => o.y === ctx.curYear) + 1;
+                document.getElementById('kpi3Label').textContent = `Comparación vs. ${ctx.prevYear}`;
+                const prevV = ctx.seriesByYear[ctx.prevYear][lastDoy];
+                k3v.textContent = Number.isFinite(prevV) ? `${Math.round(prevV).toLocaleString('es-GT')} mm` : '—';
+                k3v.className = 'kpi-value';
+                document.getElementById('kpi3Foot').textContent = posWet > 0
+                    ? `Puesto #${posWet} más lluvioso de ${rankRain.length} años` : '—';
+
+                document.getElementById('kpi4Label').textContent = 'Normal Acumulada (1991–2020)';
+                k4v.textContent = Number.isFinite(normVal) ? `${Math.round(normVal).toLocaleString('es-GT')} mm` : '—';
+                const rmin = ctx.recMin[lastDoy], rmax = ctx.recMax[lastDoy];
+                document.getElementById('kpi4Foot').textContent = (rmin && rmax)
+                    ? `Rango: ${Math.round(rmin.v)} (${rmin.y}) – ${Math.round(rmax.v)} mm (${rmax.y})` : '—';
+            }
+
+            renderSvg(regData, ctx, lastDoy, modeMeta);
+        }
+
+        function renderSvg(regData, ctx, lastDoy, modeMeta) {
+            const svg = document.getElementById('pulseSvg');
+            const stage = document.getElementById('svgStage');
+            const W = Math.max(460, stage.clientWidth || 960);
+            const H = Math.max(240, stage.clientHeight || 350);
+            const pad = { top: 14, right: 20, bottom: 28, left: 50 };
+            const innerW = W - pad.left - pad.right;
+            const innerH = H - pad.top - pad.bottom;
+
+            // Determinar rango Y real
+            let yMin = Infinity, yMax = -Infinity;
+            for (const y of ctx.yearsList) {
+                const a = ctx.seriesByYear[y];
+                for (let d = 0; d < 365; d++) {
+                    const v = a[d];
+                    if (Number.isFinite(v)) {
+                        if (v < yMin) yMin = v;
+                        if (v > yMax) yMax = v;
+                    }
+                }
+            }
+            if (activeMode === 'rainCum') yMin = 0;
+            if (activeMode === 'anom') {
+                const absM = Math.max(Math.abs(yMin), Math.abs(yMax), 1.5);
+                yMin = -Math.ceil(absM * 2) / 2;
+                yMax = Math.ceil(absM * 2) / 2;
+            } else {
+                const margin = (yMax - yMin) * 0.08 || 1;
+                yMin = activeMode === 'rainCum' ? 0 : Math.floor((yMin - margin) * 2) / 2;
+                yMax = Math.ceil((yMax + margin) * 2) / 2;
+            }
+
+            const xOf = doy => pad.left + (doy / 364) * innerW;
+            const yOf = val => pad.top + innerH - ((val - yMin) / Math.max(1e-6, yMax - yMin)) * innerH;
+
+            let html = '';
+
+            // Líneas horizontales de grilla (5 pasos)
+            const ySteps = 5;
+            for (let i = 0; i <= ySteps; i++) {
+                const val = yMin + ((yMax - yMin) * i) / ySteps;
+                const yy = yOf(val).toFixed(1);
+                const isZero = activeMode === 'anom' && Math.abs(val) < 0.01;
+                html += `<line x1="${pad.left}" y1="${yy}" x2="${W - pad.right}" y2="${yy}" stroke="${isZero ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.08)'}" stroke-width="${isZero ? '1.3' : '1'}" ${isZero ? 'stroke-dasharray="4,3"' : ''}/>`;
+                const lbl = activeMode === 'rainCum' ? `${Math.round(val)}` : (activeMode === 'anom' ? `${val > 0 ? '+' : ''}${val.toFixed(1)}°` : `${val.toFixed(1)}°`);
+                html += `<text x="${pad.left - 8}" y="${(Number(yy) + 3.5).toFixed(1)}" text-anchor="end" fill="#8f9b8f" font-size="10.5" font-weight="600">${lbl}</text>`;
+            }
+
+            // Guías verticales por mes
+            MONTH_START_DOY.forEach((doy, idx) => {
+                const xx = xOf(doy).toFixed(1);
+                html += `<line x1="${xx}" y1="${pad.top}" x2="${xx}" y2="${H - pad.bottom}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+                const nextDoy = idx < 11 ? MONTH_START_DOY[idx + 1] : 365;
+                const midX = xOf((doy + nextDoy) / 2).toFixed(1);
+                html += `<text x="${midX}" y="${H - 8}" text-anchor="middle" fill="#a8b2a8" font-size="11" font-weight="600">${MONTH_NAMES[idx]}</text>`;
+            });
+
+            // Banda P10–P90 (1991-2020)
+            let bandTop = [], bandBot = [];
+            for (let d = 0; d < 365; d++) {
+                if (Number.isFinite(ctx.p90[d]) && Number.isFinite(ctx.p10[d])) {
+                    bandTop.push(`${xOf(d).toFixed(1)},${yOf(ctx.p90[d]).toFixed(1)}`);
+                    bandBot.unshift(`${xOf(d).toFixed(1)},${yOf(ctx.p10[d]).toFixed(1)}`);
+                }
+            }
+            if (bandTop.length > 10) {
+                html += `<polygon points="${bandTop.concat(bandBot).join(' ')}" fill="rgba(255,255,255,0.065)" stroke="none"/>`;
+            }
+
+            // Curvas históricas (1981..prevYear-1)
+            for (const y of ctx.yearsList) {
+                if (y === ctx.curYear || y === ctx.prevYear) continue;
+                const p = buildPath(ctx.seriesByYear[y], xOf, yOf);
+                if (p) {
+                    html += `<path d="${p}" fill="none" stroke="${decadeColor(y, ctx.curYear, ctx.prevYear)}" stroke-width="1.05" stroke-linejoin="round"/>`;
+                }
+            }
+
+            // Normal OMM 1991-2020
+            const pNorm = buildPath(ctx.normal, xOf, yOf);
+            if (pNorm) {
+                html += `<path d="${pNorm}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+            }
+
+            // Año anterior (2025)
+            const pPrev = buildPath(ctx.seriesByYear[ctx.prevYear], xOf, yOf);
+            if (pPrev) {
+                html += `<path d="${pPrev}" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="1.75" stroke-linejoin="round"/>`;
+            }
+
+            // Año actual (2026) — Verde AstrOnium con halo sutil
+            const pCur = buildPath(ctx.seriesByYear[ctx.curYear], xOf, yOf);
+            if (pCur) {
+                html += `<path d="${pCur}" fill="none" stroke="rgba(181,230,91,0.28)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+                html += `<path d="${pCur}" fill="none" stroke="#b5e65b" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>`;
+            }
+
+            // Punto vivo al final del año actual
+            const lastV = ctx.seriesByYear[ctx.curYear][lastDoy];
+            if (Number.isFinite(lastV)) {
+                const lx = xOf(lastDoy).toFixed(1);
+                const ly = yOf(lastV).toFixed(1);
+                html += `<circle cx="${lx}" cy="${ly}" r="6.5" fill="rgba(181,230,91,0.25)"/>`;
+                html += `<circle cx="${lx}" cy="${ly}" r="3.8" fill="#b5e65b" stroke="#0b0b0b" stroke-width="1.5"/>`;
+            }
+
+            // Crosshair interactivo
+            html += `<line id="hoverLine" x1="0" y1="${pad.top}" x2="0" y2="${H - pad.bottom}" stroke="rgba(181,230,91,0.65)" stroke-width="1.2" stroke-dasharray="3,3" style="display:none;"/>`;
+            html += `<circle id="hoverDotCur" cx="0" cy="0" r="4.5" fill="#b5e65b" stroke="#0b0b0b" stroke-width="1.5" style="display:none;"/>`;
+            html += `<circle id="hoverDotNorm" cx="0" cy="0" r="3.5" fill="#ffffff" stroke="#0b0b0b" stroke-width="1.2" style="display:none;"/>`;
+            html += `<rect id="hoverZone" x="${pad.left}" y="${pad.top}" width="${innerW}" height="${innerH}" fill="transparent" style="cursor:crosshair;"/>`;
+
+            svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            svg.innerHTML = html;
+
+            // Eventos de hover
+            const zone = document.getElementById('hoverZone');
+            const hLine = document.getElementById('hoverLine');
+            const hDotCur = document.getElementById('hoverDotCur');
+            const hDotNorm = document.getElementById('hoverDotNorm');
+            const tooltip = document.getElementById('pulseTooltip');
+
+            function fmtVal(v) {
+                if (!Number.isFinite(v)) return '—';
+                if (activeMode === 'rainCum') return `${Math.round(v).toLocaleString('es-GT')} mm`;
+                if (activeMode === 'anom') return `${v >= 0 ? '+' : ''}${v.toFixed(2)} °C`;
+                return `${v.toFixed(1)} °C`;
+            }
+
+            zone.addEventListener('mousemove', ev => {
+                const rect = svg.getBoundingClientRect();
+                const mx = ((ev.clientX - rect.left) / rect.width) * W;
+                const doy = Math.max(0, Math.min(364, Math.round(((mx - pad.left) / innerW) * 364)));
+                const xx = xOf(doy);
+
+                hLine.setAttribute('x1', xx);
+                hLine.setAttribute('x2', xx);
+                hLine.style.display = 'block';
+
+                const vCur = ctx.seriesByYear[ctx.curYear][doy];
+                const vPrev = ctx.seriesByYear[ctx.prevYear][doy];
+                const vNorm = ctx.normal[doy];
+                const rMax = ctx.recMax[doy];
+                const rMin = ctx.recMin[doy];
+
+                if (Number.isFinite(vCur)) {
+                    hDotCur.setAttribute('cx', xx);
+                    hDotCur.setAttribute('cy', yOf(vCur));
+                    hDotCur.style.display = 'block';
+                } else {
+                    hDotCur.style.display = 'none';
+                }
+                if (Number.isFinite(vNorm)) {
+                    hDotNorm.setAttribute('cx', xx);
+                    hDotNorm.setAttribute('cy', yOf(vNorm));
+                    hDotNorm.style.display = 'block';
+                } else {
+                    hDotNorm.style.display = 'none';
+                }
+
+                let anomRow = '';
+                if (activeMode !== 'anom' && Number.isFinite(vCur) && Number.isFinite(vNorm)) {
+                    const dlt = vCur - vNorm;
+                    const cls = activeMode === 'temp' ? (dlt > 0.2 ? 'warm' : 'cool') : (dlt < 0 ? 'warm' : 'cool');
+                    const dStr = activeMode === 'rainCum'
+                        ? `${dlt >= 0 ? '+' : ''}${Math.round(dlt)} mm (${vNorm > 0 ? ((dlt / vNorm) * 100).toFixed(0) : 0}%)`
+                        : `${dlt >= 0 ? '+' : ''}${dlt.toFixed(2)} °C`;
+                    anomRow = `<div class="tt-row"><span class="k">Desviación:</span><span class="v ${cls}">${dStr}</span></div>`;
+                }
+
+                tooltip.innerHTML = `
+                    <div class="tt-date">${doyToLabel(doy)}</div>
+                    <div class="tt-row"><span class="k">${ctx.curYear} (actual):</span><span class="v green">${fmtVal(vCur)}</span></div>
+                    <div class="tt-row"><span class="k">${ctx.prevYear} (anterior):</span><span class="v">${fmtVal(vPrev)}</span></div>
+                    <div class="tt-row"><span class="k">Normal 1991–2020:</span><span class="v">${fmtVal(vNorm)}</span></div>
+                    ${anomRow}
+                    ${rMax ? `<div class="tt-row" style="margin-top:4px; border-top:1px solid rgba(255,255,255,0.1); padding-top:4px;"><span class="k">Máx histórico:</span><span class="v warm">${fmtVal(rMax.v)} (${rMax.y})</span></div>` : ''}
+                    ${rMin ? `<div class="tt-row"><span class="k">Mín histórico:</span><span class="v cool">${fmtVal(rMin.v)} (${rMin.y})</span></div>` : ''}
+                `;
+                tooltip.style.display = 'block';
+
+                const pxX = (xx / W) * rect.width;
+                const ttW = tooltip.offsetWidth || 215;
+                const leftPos = (pxX + ttW + 24 > rect.width) ? Math.max(8, pxX - ttW - 14) : (pxX + 14);
+                tooltip.style.left = `${leftPos}px`;
+                tooltip.style.top = `12px`;
+            });
+
+            zone.addEventListener('mouseleave', () => {
+                hLine.style.display = 'none';
+                hDotCur.style.display = 'none';
+                hDotNorm.style.display = 'none';
+                tooltip.style.display = 'none';
+            });
+        }
+
+        function setMode(mode) {
+            activeMode = mode;
+            document.querySelectorAll('#modeTabs .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+            const smoothBtn = document.getElementById('btnSmooth');
+            smoothBtn.style.opacity = mode === 'rainCum' ? '0.45' : '1';
+            smoothBtn.style.pointerEvents = mode === 'rainCum' ? 'none' : 'auto';
+            renderAll();
+        }
+
+        function setRegion(regId) {
+            activeRegion = regId;
+            document.querySelectorAll('#regionPills .region-pill').forEach(b => b.classList.toggle('active', b.dataset.region === regId));
+            renderAll();
+        }
+
+        function toggleSmoothing() {
+            useSmoothing = !useSmoothing;
+            document.getElementById('smoothLabel').textContent = useSmoothing ? 'Media móvil 7d' : 'Dato diario exacto';
+            renderAll();
+        }
+
+        function exportCsv() {
+            if (!lastRenderCtx) return;
+            const { ctx } = lastRenderCtx;
+            const lines = [`dia_anio,fecha_calendario,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`];
+            for (let d = 0; d < 365; d++) {
+                const vC = ctx.seriesByYear[ctx.curYear][d];
+                const vP = ctx.seriesByYear[ctx.prevYear][d];
+                const vN = ctx.normal[d];
+                const v10 = ctx.p10[d];
+                const v90 = ctx.p90[d];
+                const fmt = v => Number.isFinite(v) ? v.toFixed(2) : '';
+                lines.push(`${d + 1},"${doyToLabel(d)}",${fmt(vC)},${fmt(vP)},${fmt(vN)},${fmt(v10)},${fmt(v90)}`);
+            }
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `pulso_climatico_${activeRegion}_${activeMode}_${ctx.curYear}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        window.addEventListener('resize', () => {
+            if (rawSeriesByRegion) renderAll();
+        });
+
+        loadData();
+    </script>
+</body>
+</html>
