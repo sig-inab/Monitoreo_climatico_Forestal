@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Monitoreo Climático Forestal — INAB</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M32 10 L48 34 H38 L46 48 H18 L26 34 H16 Z' fill='%2310b981'/%3E%3Crect x='29' y='48' width='6' height='8' fill='%2392400e'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0b'/%3E%3Cpath d='M32 10 L48 34 H38 L46 48 H18 L26 34 H16 Z' fill='%23b5e65b'/%3E%3Crect x='29' y='48' width='6' height='8' fill='%23ffffff'/%3E%3C/svg%3E">
 
     <!-- Leaflet CSS y JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -24,16 +24,45 @@
 
     <style>
         :root {
-            --bg-dark: rgba(15, 23, 42, 0.94);
-            --border-glass: rgba(255, 255, 255, 0.15);
-            --accent-blue: #38bdf8;
-            --accent-green: #4ade80;
-            --accent-pink: #f472b6;
-            --text-light: #f8fafc;
+            --bg-dark: rgba(11, 11, 11, 0.94);
+            --bg-surface: #121412;
+            --border-glass: rgba(255, 255, 255, 0.16);
+            --border-green: rgba(181, 230, 91, 0.45);
+            --accent-blue: #b5e65b;
+            --accent-green: #b5e65b;
+            --accent-green-soft: rgba(181, 230, 91, 0.15);
+            --accent-green-glow: rgba(181, 230, 91, 0.35);
+            --accent-pink: #b5e65b;
+            --text-light: #ffffff;
+            --text-muted: #b5bdb5;
         }
 
-        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; background: #0f172a; }
-        #map { width: 100vw; height: 100vh; background: #1e293b; }
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; background: #000000; }
+        #map { width: 100vw; height: 100vh; background: #0b0b0b; }
+
+        /* Controles nativos Leaflet en modo oscuro AstrOnium */
+        .leaflet-control-zoom.leaflet-bar {
+            border: 1px solid var(--border-glass) !important;
+            border-radius: 10px !important;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.65) !important;
+        }
+        .leaflet-control-zoom a {
+            background: var(--bg-dark) !important;
+            color: #ffffff !important;
+            border-bottom: 1px solid rgba(255,255,255,0.12) !important;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+        .leaflet-control-zoom a:hover {
+            background: #171c13 !important;
+            color: var(--accent-green) !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(10, 10, 10, 0.78) !important;
+            color: #a3aba3 !important;
+        }
+        .leaflet-control-attribution a { color: var(--accent-green) !important; }
 
         /* Capa GEE Climática Opacidad y Color Vivo */
         .gee-tile-layer {
@@ -60,7 +89,7 @@
             backdrop-filter: blur(12px);
             transition: transform 0.2s ease;
         }
-        .hamburger-btn:hover { transform: scale(1.05); color: var(--accent-green); }
+        .hamburger-btn:hover { transform: scale(1.05); color: var(--accent-green); border-color: var(--border-green); }
 
         .inab-drawer {
             position: absolute;
@@ -114,12 +143,12 @@
             gap: 4px;
             min-width: 320px;
         }
-        .legend-title { font-size: 11px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.5px; }
+        .legend-title { font-size: 11px; font-weight: 700; color: #ffffff; letter-spacing: 0.4px; }
         .legend-gradient-bar {
             width: 100%;
             height: 10px;
             border-radius: 6px;
-            border: 1px solid rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.22);
         }
         .legend-ticks {
             display: flex;
@@ -127,7 +156,7 @@
             width: 100%;
             font-size: 8.5px;
             letter-spacing: -0.2px;
-            color: #94a3b8;
+            color: var(--text-muted);
             font-weight: 600;
             margin-top: 2px;
         }
@@ -178,8 +207,8 @@
         .horizon-pills.visible { display: flex; }
         .hz-pill {
             background: rgba(255,255,255,0.06);
-            color: #cbd5e1;
-            border: 1px solid rgba(255,255,255,0.12);
+            color: #e4e8e4;
+            border: 1px solid rgba(255,255,255,0.14);
             border-radius: 12px;
             padding: 2px 8px;
             font-size: 9.5px;
@@ -187,11 +216,11 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .hz-pill:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .hz-pill:hover { background: var(--accent-green-soft); color: #ffffff; border-color: var(--border-green); }
         .hz-pill.active {
-            background: var(--accent-blue);
-            color: #0f172a;
-            border-color: var(--accent-blue);
+            background: var(--accent-green);
+            color: #0b0b0b;
+            border-color: var(--accent-green);
         }
         .legend-meta-row {
             display: flex;
@@ -200,13 +229,13 @@
             flex-wrap: wrap;
             gap: 8px;
             font-size: 9px;
-            color: #94a3b8;
+            color: var(--text-muted);
             margin-top: 2px;
         }
         .legend-meta-badge {
-            background: rgba(74, 222, 128, 0.12);
-            color: #4ade80;
-            border: 1px solid rgba(74, 222, 128, 0.3);
+            background: var(--accent-green-soft);
+            color: var(--accent-green);
+            border: 1px solid var(--border-green);
             padding: 1px 6px;
             border-radius: 8px;
             font-weight: 700;
@@ -219,7 +248,7 @@
             right: 15px;
             z-index: 1002;
             background: var(--bg-dark);
-            color: var(--accent-blue);
+            color: var(--accent-green);
             border: 1px solid var(--border-glass);
             width: 44px;
             height: 44px;
@@ -228,11 +257,11 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.55);
             backdrop-filter: blur(12px);
             transition: all 0.2s ease;
         }
-        .gee-toggle-btn:hover { transform: scale(1.05); color: var(--accent-green); }
+        .gee-toggle-btn:hover { transform: scale(1.05); color: #ffffff; border-color: var(--border-green); }
 
         /* ── BARRA LATERAL DERECHA DE VARIABLES GEE (VERTICAL) ── */
         .right-gee-sidebar {
@@ -288,8 +317,8 @@
         }
 
         .gee-btn {
-            background: rgba(255,255,255,0.06);
-            color: #94a3b8;
+            background: rgba(255,255,255,0.05);
+            color: #d4dad4;
             border: 1px solid transparent;
             padding: 7px 10px;
             border-radius: 10px;
@@ -304,30 +333,33 @@
             width: 100%;
             box-sizing: border-box;
         }
-        .gee-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+        .gee-btn:hover { background: var(--accent-green-soft); color: #ffffff; border-color: rgba(181, 230, 91, 0.3); }
         .gee-btn.active {
-            background: var(--accent-blue);
-            color: #0f172a;
+            background: var(--accent-green);
+            color: #0b0b0b;
             font-weight: 700;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+            box-shadow: 0 0 12px var(--accent-green-glow);
         }
         .gee-btn.anim-btn {
-            background: rgba(244, 114, 182, 0.15);
-            color: var(--accent-pink);
-            border-color: rgba(244, 114, 182, 0.3);
+            background: rgba(181, 230, 91, 0.1);
+            color: var(--accent-green);
+            border-color: rgba(181, 230, 91, 0.35);
         }
         .gee-btn.anim-btn.active {
-            background: var(--accent-pink);
-            color: #0f172a;
+            background: #ffffff;
+            color: #0b0b0b;
+            border-color: var(--accent-green);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
         }
         .gee-btn.contour-btn {
             background: rgba(255, 255, 255, 0.04);
-            border-color: rgba(255, 255, 255, 0.1);
+            color: #e4e8e4;
+            border-color: rgba(255, 255, 255, 0.14);
         }
         .gee-btn.contour-btn.active {
-            background: rgba(56, 189, 248, 0.2);
-            color: #fff;
-            border-color: var(--accent-blue);
+            background: var(--accent-green-soft);
+            color: var(--accent-green);
+            border-color: var(--accent-green);
         }
 
         /* ── BANDERITA DE VALOR PUNTUAL (PUNTO EXACTO DE CLIC · -2PT FUENTE) ── */
@@ -343,12 +375,12 @@
             bottom: 28px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(11, 11, 11, 0.96);
+            border: 1px solid var(--border-green);
             border-radius: 6px;
             padding: 2px 7px;
-            color: #fff;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.75);
             backdrop-filter: blur(8px);
             display: flex;
             flex-direction: column;
@@ -356,8 +388,8 @@
             min-width: 60px;
             white-space: nowrap;
         }
-        .windy-flag-title { font-size: 8px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-        .windy-flag-value { font-size: 13px; font-weight: 800; color: #fff; margin-top: 1px; }
+        .windy-flag-title { font-size: 8px; color: var(--accent-green); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .windy-flag-value { font-size: 13px; font-weight: 800; color: #ffffff; margin-top: 1px; }
         .windy-flag-stem {
             position: absolute;
             bottom: 0;
@@ -365,7 +397,7 @@
             transform: translateX(-50%);
             width: 2px;
             height: 28px;
-            background: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.9);
         }
         .windy-flag-dot {
             position: absolute;
@@ -373,10 +405,10 @@
             left: -4px;
             width: 8px;
             height: 8px;
-            background: #38bdf8;
+            background: var(--accent-green);
             border: 2px solid #ffffff;
             border-radius: 50%;
-            box-shadow: 0 0 6px rgba(56, 189, 248, 0.9);
+            box-shadow: 0 0 6px var(--accent-green-glow);
         }
 
         /* ── PANEL HORIZONTAL DE PRONÓSTICO PUNTUAL (ABAJO) ── */
@@ -405,12 +437,14 @@
             padding-bottom: 6px;
             border-bottom: 1px solid rgba(255,255,255,0.1);
         }
-        .forecast-title { font-size: 13px; font-weight: 700; color: var(--accent-blue); display: flex; align-items: center; gap: 8px; }
-        .forecast-coords { font-size: 11px; color: #94a3b8; }
+        .forecast-title { font-size: 13px; font-weight: 700; color: var(--accent-green); display: flex; align-items: center; gap: 8px; }
+        .forecast-coords { font-size: 11px; color: var(--text-muted); }
         .forecast-tabs { display: flex; gap: 6px; }
-        .tab-btn { background: none; border: none; color: #94a3b8; font-size: 11px; font-weight: 600; cursor: pointer; padding: 3px 10px; border-radius: 6px; }
-        .tab-btn.active { color: #fff; background: rgba(255,255,255,0.15); }
-        .close-btn { cursor: pointer; font-size: 16px; color: #94a3b8; margin-left: 10px; }
+        .tab-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #d4dad4; font-size: 11px; font-weight: 600; cursor: pointer; padding: 3px 10px; border-radius: 6px; transition: all 0.15s ease; }
+        .tab-btn:hover { border-color: var(--border-green); color: #ffffff; }
+        .tab-btn.active { color: #0b0b0b; background: var(--accent-green); border-color: var(--accent-green); font-weight: 700; }
+        .close-btn { cursor: pointer; font-size: 16px; color: var(--text-muted); margin-left: 10px; }
+        .close-btn:hover { color: #ffffff; }
 
         .forecast-grid-horizontal {
             display: flex;
@@ -431,10 +465,10 @@
             gap: 4px;
             flex-shrink: 0;
         }
-        .forecast-card .time { font-size: 10px; color: #94a3b8; font-weight: 600; text-transform: capitalize; }
-        .forecast-card .temp { font-size: 13px; font-weight: 700; color: #f97316; }
-        .forecast-card .rain { font-size: 11px; color: #38bdf8; font-weight: 600; }
-        .forecast-card .desc { font-size: 10px; color: #cbd5e1; }
+        .forecast-card .time { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: capitalize; }
+        .forecast-card .temp { font-size: 13px; font-weight: 700; color: #ffffff; }
+        .forecast-card .rain { font-size: 11px; color: var(--accent-green); font-weight: 600; }
+        .forecast-card .desc { font-size: 10px; color: #d4dad4; }
         
         /* ── ESTILOS DE POPUPS VECTORIALES SCROLLABLES Y ELEGANTES ── */
         .leaflet-popup-content-wrapper {
@@ -513,12 +547,12 @@
             backdrop-filter: blur(12px);
             transition: all 0.2s ease;
         }
-        .hurricane-btn:hover { transform: scale(1.05); color: #f87171; }
+        .hurricane-btn:hover { transform: scale(1.05); color: var(--accent-green); border-color: var(--border-green); }
         .hurricane-btn.active {
-            background: #ef4444;
-            color: #ffffff;
-            border-color: #ef4444;
-            box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
+            background: var(--accent-green);
+            color: #0b0b0b;
+            border-color: var(--accent-green);
+            box-shadow: 0 0 14px var(--accent-green-glow);
         }
 
         /* ── BOTÓN MONITOREO DE MAREAS Y NIVEL DEL MAR (UNESCO-IOC) ── */
@@ -541,32 +575,33 @@
             backdrop-filter: blur(12px);
             transition: all 0.2s ease;
         }
-        .tide-btn:hover { transform: scale(1.05); color: #38bdf8; }
+        .tide-btn:hover { transform: scale(1.05); color: var(--accent-green); border-color: var(--border-green); }
         .tide-btn.active {
-            background: #0284c7;
-            color: #ffffff;
-            border-color: #38bdf8;
-            box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+            background: var(--accent-green);
+            color: #0b0b0b;
+            border-color: var(--accent-green);
+            box-shadow: 0 0 14px var(--accent-green-glow);
         }
 
         .tide-marker-pin {
             width: 32px;
             height: 32px;
-            background: #0284c7;
-            color: #fff;
-            border: 2px solid #ffffff;
+            background: #0b0b0b;
+            color: var(--accent-green);
+            border: 2px solid var(--accent-green);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 0 10px rgba(2, 132, 199, 0.8);
+            box-shadow: 0 0 10px var(--accent-green-glow);
             cursor: pointer;
             font-size: 13px;
             transition: transform 0.2s;
         }
         .tide-marker-pin:hover {
             transform: scale(1.15);
-            background: #0369a1;
+            background: var(--accent-green);
+            color: #0b0b0b;
         }
 
         /* ── PANEL DE CICLONES TROPICALES ── */
@@ -624,23 +659,23 @@
 
         /* Nota de disponibilidad histórica */
         .st-avail-note {
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.3);
+            background: var(--accent-green-soft);
+            border: 1px solid var(--border-green);
             border-radius: 8px;
             padding: 7px 10px;
             font-size: 11px;
-            color: #e2e8f0;
+            color: #ffffff;
             margin-bottom: 10px;
             display: flex;
             align-items: center;
             gap: 8px;
         }
         .st-avail-note i {
-            color: var(--accent-blue);
+            color: var(--accent-green);
             font-size: 12px;
         }
         .st-avail-note b {
-            color: #38bdf8;
+            color: var(--accent-green);
             font-weight: 600;
         }
 
@@ -664,12 +699,12 @@
             backdrop-filter: blur(12px);
             transition: all 0.2s ease;
         }
-        .stations-btn:hover { transform: scale(1.05); color: var(--accent-blue); }
+        .stations-btn:hover { transform: scale(1.05); color: var(--accent-green); border-color: var(--border-green); }
         .stations-btn.active {
-            background: var(--accent-blue);
-            color: #0f172a;
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+            background: var(--accent-green);
+            color: #0b0b0b;
+            border-color: var(--accent-green);
+            box-shadow: 0 0 14px var(--accent-green-glow);
         }
 
         /* ── CAJÓN DE ESTACIONES ANACAFE (PREVENCIÓN DE TRASLAPE) ── */
@@ -745,9 +780,9 @@
         @keyframes stPulse { 0%{opacity:1;} 50%{opacity:0.3;} 100%{opacity:1;} }
 
         .st-refresh-btn {
-            background: rgba(56, 189, 248, 0.15);
-            color: var(--accent-blue);
-            border: 1px solid rgba(56, 189, 248, 0.3);
+            background: var(--accent-green-soft);
+            color: var(--accent-green);
+            border: 1px solid var(--border-green);
             border-radius: 8px;
             padding: 5px 10px;
             font-size: 11px;
@@ -758,7 +793,7 @@
             gap: 6px;
             transition: all 0.2s;
         }
-        .st-refresh-btn:hover { background: var(--accent-blue); color: #0f172a; }
+        .st-refresh-btn:hover { background: var(--accent-green); color: #0b0b0b; }
 
         .st-section-title {
             font-size: 11px;
@@ -791,11 +826,11 @@
         }
         .st-var-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
         .st-var-btn.active {
-            background: var(--accent-blue);
-            color: #0f172a;
-            border-color: var(--accent-blue);
+            background: var(--accent-green);
+            color: #0b0b0b;
+            border-color: var(--accent-green);
             font-weight: 700;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+            box-shadow: 0 0 10px var(--accent-green-glow);
         }
 
         .st-card-widget {
@@ -917,8 +952,8 @@
         }
 
         .st-metric-card {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(20, 22, 20, 0.85);
+            border: 1px solid rgba(255,255,255,0.1);
             border-radius: 10px;
             padding: 8px 10px;
             display: flex;
@@ -964,17 +999,17 @@
             gap: 2px;
         }
         .st-date-field input {
-            background: #1e293b;
-            border: 1px solid rgba(255,255,255,0.15);
-            color: #fff;
+            background: #141714;
+            border: 1px solid rgba(255,255,255,0.16);
+            color: #ffffff;
             padding: 4px 6px;
             border-radius: 6px;
             font-size: 10px;
             outline: none;
         }
         .st-btn-download {
-            background: var(--accent-blue);
-            color: #0f172a;
+            background: var(--accent-green);
+            color: #0b0b0b;
             border: none;
             padding: 7px;
             border-radius: 8px;
@@ -987,7 +1022,7 @@
             gap: 6px;
             transition: transform 0.15s, background 0.15s;
         }
-        .st-btn-download:hover { transform: scale(1.02); background: #34d399; }
+        .st-btn-download:hover { transform: scale(1.02); background: #ffffff; color: #0b0b0b; }
 
         /* ── PIN DE ESTACIÓN EN EL MAPA (SIMBOLOGÍA PRO CON ESCALA DINÁMICA POR ZOOM) ── */
         .st-map-pin {
@@ -1011,10 +1046,10 @@
             z-index: 9999 !important;
         }
         .st-map-pin.selected {
-            outline: 3px solid var(--accent-blue);
+            outline: 3px solid var(--accent-green);
             outline-offset: 2px;
             transform: scale(1.22);
-            box-shadow: 0 0 16px rgba(56, 189, 248, 0.9);
+            box-shadow: 0 0 16px var(--accent-green-glow);
         }
 
         /* ── ESCALA DINÁMICA POR NIVEL DE ZOOM ── */
@@ -1064,9 +1099,10 @@
 
         .legend-source {
             font-size: 9.5px;
-            color: #94a3b8;
+            color: var(--accent-green);
             font-weight: 500;
             letter-spacing: 0.2px;
+            opacity: 0.92;
         }
         @media (max-width: 1120px) {
             .legend-bar-container { min-width: 255px; padding: 7px 14px; }
@@ -1232,7 +1268,7 @@
         <div class="st-status-bar">
             <span id="stActiveCount" class="st-badge-live"><i class="fa-solid fa-circle"></i> Consultando red...</span>
             <div style="display:flex; gap:6px;">
-                <button id="btnToggleStationsPins" class="st-refresh-btn" onclick="toggleStationsVisibility()" title="Mostrar u ocultar pines en el mapa" style="border-color: rgba(56, 189, 248, 0.4);">
+                <button id="btnToggleStationsPins" class="st-refresh-btn" onclick="toggleStationsVisibility()" title="Mostrar u ocultar pines en el mapa" style="border-color: rgba(181, 230, 91, 0.45);">
                     <i id="toggleStationsIcon" class="fa-solid fa-eye-slash"></i> <span id="toggleStationsText">Ocultar</span>
                 </button>
                 <button class="st-refresh-btn" onclick="refreshAnacafe()"><i class="fa-solid fa-arrows-rotate"></i> Actualizar</button>
@@ -1268,7 +1304,7 @@
 
         <!-- Alertas Lluvia -->
         <div class="st-card-widget">
-            <div class="st-widget-header"><i class="fa-solid fa-cloud-showers-heavy" style="color:#38bdf8;"></i> Alertas de Lluvia Intensa (≥ 50 mm / 48 h)</div>
+            <div class="st-widget-header"><i class="fa-solid fa-cloud-showers-heavy" style="color:var(--accent-green);"></i> Alertas de Lluvia Intensa (≥ 50 mm / 48 h)</div>
             <div class="st-alerts-list" id="stRainAlerts">
                 <div style="font-size:10px; color:#94a3b8; padding:4px;">Analizando acumulados...</div>
             </div>
@@ -1354,10 +1390,10 @@
     <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
     <!-- BARRA DE BÚSQUEDA INTEGRADA (MUNICIPIOS / EXPEDIENTES INAB) -->
-    <div class="search-top-bar" style="position:absolute; top:12px; left:60px; z-index:1000; display:flex; align-items:center; background:rgba(15,23,42,0.92); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:3px 8px; box-shadow:0 4px 16px rgba(0,0,0,0.5); backdrop-filter:blur(10px);">
-        <i class="fa-solid fa-magnifying-glass" style="color:#94a3b8; font-size:12px; margin-right:6px;"></i>
-        <input type="text" id="mapSearchInput" placeholder="Buscar municipio, departamento o lugar..." onkeydown="if(event.key==='Enter') executeMapSearch()" style="background:transparent; border:none; color:#fff; font-size:12px; width:220px; outline:none;">
-        <button onclick="executeMapSearch()" style="background:#0284c7; border:none; color:#fff; font-size:11px; font-weight:600; padding:3px 8px; border-radius:5px; cursor:pointer;">Buscar</button>
+    <div class="search-top-bar" style="position:absolute; top:12px; left:60px; z-index:1000; display:flex; align-items:center; background:rgba(11,11,11,0.94); border:1px solid rgba(255,255,255,0.18); border-radius:10px; padding:3px 8px; box-shadow:0 4px 16px rgba(0,0,0,0.65); backdrop-filter:blur(10px);">
+        <i class="fa-solid fa-magnifying-glass" style="color:#b5e65b; font-size:12px; margin-right:6px;"></i>
+        <input type="text" id="mapSearchInput" placeholder="Buscar municipio, departamento o lugar..." onkeydown="if(event.key==='Enter') executeMapSearch()" style="background:transparent; border:none; color:#ffffff; font-size:12px; width:220px; outline:none;">
+        <button onclick="executeMapSearch()" style="background:#b5e65b; border:none; color:#0b0b0b; font-size:11px; font-weight:700; padding:4px 10px; border-radius:6px; cursor:pointer;">Buscar</button>
     </div>
 
 
@@ -1728,13 +1764,13 @@
                     const rings = f.geometry && f.geometry.rings;
                     if (rings && rings.length > 0) {
                         const latLngs = rings[0].map(pt => [pt[1], pt[0]]);
-                        const poly = L.polygon(latLngs, { color: '#0284c7', weight: 2.5, fillColor: '#38bdf8', fillOpacity: 0.15 });
+                        const poly = L.polygon(latLngs, { color: '#b5e65b', weight: 2.5, fillColor: '#b5e65b', fillOpacity: 0.14 });
                         map.fitBounds(poly.getBounds());
                         const p = f.attributes || {};
                         if (searchResultMarker) map.removeLayer(searchResultMarker);
                         searchResultMarker = poly.addTo(map).bindPopup(`
-                            <div style="font-size:12px; color:#0f172a; padding:4px;">
-                                <strong style="color:#0284c7;">${p.MUNICIPIO || q}</strong><br>
+                            <div style="font-size:12px; color:#ffffff; padding:4px;">
+                                <strong style="color:#b5e65b;">${p.MUNICIPIO || q}</strong><br>
                                 <span>Departamento: ${p.DEPARTAMENTO || '-'}</span><br>
                                 <span>Subregión INAB: ${p.SUBREGION || '-'}</span>
                             </div>
@@ -2004,7 +2040,7 @@
                         const lon = lonMin + (c / (mat.width - 1)) * (lonMax - lonMin);
                         const icon = L.divIcon({
                             className: '',
-                            html: `<div style="background:rgba(15,23,42,0.88); color:#7dd3fc; border:1px solid #0284c7; border-radius:4px; padding:1px 4px; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,0.6); pointer-events:none;">${cVal} mm</div>`,
+                            html: `<div style="background:rgba(11,11,11,0.92); color:#b5e65b; border:1px solid rgba(181,230,91,0.55); border-radius:4px; padding:1px 4px; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,0.7); pointer-events:none;">${cVal} mm</div>`,
                             iconSize: [38, 16],
                             iconAnchor: [19, 8]
                         });
@@ -2379,7 +2415,7 @@
                 if (!map.hasLayer(stationsLayerGroup)) map.addLayer(stationsLayerGroup);
                 if (btnText) btnText.textContent = 'Ocultar';
                 if (btnIcon) btnIcon.className = 'fa-solid fa-eye-slash';
-                if (btn) btn.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+                if (btn) btn.style.borderColor = 'rgba(181, 230, 91, 0.45)';
             } else {
                 if (map.hasLayer(stationsLayerGroup)) map.removeLayer(stationsLayerGroup);
                 if (btnText) btnText.textContent = 'Mostrar';
