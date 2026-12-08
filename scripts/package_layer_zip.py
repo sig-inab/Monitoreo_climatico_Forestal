@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 Empaquetador de descargas GeoTIFF + README individual (SIG-INAB).
-Lee el catálogo maestro data/metadata/layer_docs.json y genera un .zip por capa
-que contiene ÚNICAMENTE:
+Lee el catálogo maestro data/metadata/layer_docs.json (Fuente Única de Verdad)
+y genera un .zip por capa que contiene ÚNICAMENTE:
   1. {layer_key}_250m.tif
-  2. README_{layer_key}.txt (documentación y cita exclusiva de esa capa)
+  2. README_{layer_key}.txt (ficha técnica completa, fórmula, umbrales, limitaciones y cita)
 """
 import datetime
 import json
@@ -38,8 +38,17 @@ def build_layer_readme_text(
     unidad = info.get("unidad", "N/A")
     dashboard = info.get("dashboard", "Sistema de Monitoreo Climático Forestal — INAB")
     fuentes = info.get("fuentes", "SIG-INAB")
+    sensor = info.get("sensor_reanalisis", "")
+    res_nat = info.get("resolucion_nativa", "Variable según insumo primario")
+    res_desp = info.get("resolucion_despliegue", meta.get("resolucion_salida", "250 m/pix"))
+    temporalidad = info.get("temporalidad", "Actualización automatizada SIG-INAB")
+    periodo = info.get("periodo_referencia", "Operativo continuo")
     descripcion = info.get("descripcion", "Capa climática georreferenciada generada por el SIG-INAB.")
+    formula = info.get("formula", "")
+    variables = info.get("variables_formula", "")
     metodologia = info.get("metodologia", "Procesamiento automatizado SIG-INAB.")
+    umbrales = info.get("uso_forestal_umbrales", "")
+    limitaciones = info.get("limitaciones", "")
     cita = info.get(
         "cita",
         f"Instituto Nacional de Bosques (INAB). ({year_str}). {nombre} (250 m/pix). Sistema de Monitoreo Climático Forestal de Guatemala.",
@@ -51,32 +60,72 @@ def build_layer_readme_text(
         "==============================================================================",
         f"Capa:                  {nombre}",
         f"Identificador archivo: {layer_key}_250m.tif",
-        f"Módulo:                {dashboard}",
+        f"Módulo / Visor:        {dashboard}",
         f"Dimensional / Unidad:  {unidad}",
-        f"Resolución espacial:   {meta.get('resolucion_salida', '250 m/pix')}",
+        f"Resolución nativa:     {res_nat}",
+        f"Resolución despliegue: {res_desp}",
+        f"Temporalidad:          {temporalidad}",
+        f"Período de referencia: {periodo}",
         f"Sistema de referencia: {meta.get('proyeccion_geotiff', 'WGS 84 (EPSG:4326)')}",
         f"Formato / Tipo dato:   GeoTIFF Float32 comprimido DEFLATE (NoData = -9999.0)",
         f"Fecha de corte (UTC):  {updated_iso}",
         f"Fuentes primarias:     {fuentes}",
+    ]
+    if sensor:
+        lines.append(f"Sensor / Reanálisis:   {sensor}")
+
+    lines.extend([
         "",
-        "DESCRIPCIÓN",
-        "-----------",
+        "1. DESCRIPCIÓN",
+        "--------------",
         descripcion,
+    ])
+
+    if formula:
+        lines.extend([
+            "",
+            "2. FÓRMULA Y VARIABLES",
+            "----------------------",
+            f"Fórmula:   {formula}",
+        ])
+        if variables:
+            lines.append(f"Variables: {variables}")
+
+    lines.extend([
         "",
-        "METODOLOGÍA RESUMIDA",
-        "--------------------",
+        "3. METODOLOGÍA DE PROCESAMIENTO Y CALIBRACIÓN",
+        "---------------------------------------------",
         metodologia,
+    ])
+
+    if umbrales:
+        lines.extend([
+            "",
+            "4. INTERPRETACIÓN Y UMBRALES DE USO FORESTAL",
+            "--------------------------------------------",
+            umbrales,
+        ])
+
+    if limitaciones:
+        lines.extend([
+            "",
+            "5. LIMITACIONES TÉCNICAS",
+            "------------------------",
+            limitaciones,
+        ])
+
+    lines.extend([
         "",
-        "CÓMO CITAR ESTA CAPA",
-        "--------------------",
+        "6. CÓMO CITAR ESTA CAPA",
+        "-----------------------",
         cita,
         "",
-        "CONDICIONES DE USO",
-        "------------------",
+        "7. CONDICIONES DE USO Y ALCANCE",
+        "-------------------------------",
         meta.get("licencia_uso", "Uso técnico, académico e institucional con atribución obligatoria al INAB."),
         "==============================================================================",
         "",
-    ]
+    ])
     return "\n".join(lines)
 
 
