@@ -1207,9 +1207,20 @@
         }
 
         function exportCsv() {
-            if (!lastRenderCtx) return;
+            const btn = document.querySelector('button[onclick="exportCsv()"]');
+            if (!lastRenderCtx) {
+                if (btn) {
+                    const prev = btn.innerHTML;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Cargando...';
+                    setTimeout(() => { btn.innerHTML = prev; }, 1600);
+                }
+                return;
+            }
             const { ctx } = lastRenderCtx;
-            const lines = [`dia_anio,fecha_calendario,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`];
+            const lines = [
+                `# Pulso Climatico de Guatemala (INAB) - Region: ${REGION_LABELS[activeRegion]} - Variable: ${activeMode}`,
+                `dia_anio,fecha_calendario,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`
+            ];
             for (let d = 0; d < 365; d++) {
                 const vC = ctx.seriesByYear[ctx.curYear][d];
                 const vP = ctx.seriesByYear[ctx.prevYear][d];
@@ -1219,12 +1230,38 @@
                 const fmt = v => Number.isFinite(v) ? v.toFixed(2) : '';
                 lines.push(`${d + 1},"${doyToLabel(d)}",${fmt(vC)},${fmt(vP)},${fmt(vN)},${fmt(v10)},${fmt(v90)}`);
             }
-            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `pulso_climatico_${activeRegion}_${activeMode}_${ctx.curYear}.csv`;
-            a.click();
-            URL.revokeObjectURL(a.href);
+            const csvText = '\uFEFF' + lines.join('\r\n');
+            const filename = `pulso_climatico_${activeRegion}_${activeMode}_${ctx.curYear}.csv`;
+
+            try {
+                const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    if (a.parentNode) a.parentNode.removeChild(a);
+                    URL.revokeObjectURL(blobUrl);
+                }, 15000);
+            } catch (_) {
+                const dataUrl = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvText);
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = filename;
+                a.target = '_blank';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
+            }
+
+            if (btn) {
+                const prev = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> CSV listo';
+                setTimeout(() => { btn.innerHTML = prev; }, 1800);
+            }
         }
 
         window.addEventListener('resize', () => {
