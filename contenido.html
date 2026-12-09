@@ -623,6 +623,9 @@
         body.embed-section section.doc-section.embed-only-active { display: flex !important; }
         body.embed-section .raster-gallery.hide-in-table-mode { display: none !important; }
 
+        .embed-boletin-actions { display: none; gap: 8px; flex-wrap: wrap; }
+        body.embed-section .embed-boletin-actions { display: flex; }
+
         @media print {
             body { background: #ffffff; color: #111111; }
             .sticky-nav, .nav-actions, .zonal-filters, .catalog-bar, .doc-footer-actions { display: none !important; }
@@ -744,7 +747,14 @@
                     <span><i class="fa-solid fa-leaf" style="color:var(--green);"></i> Vegetación: <b id="lblNdviSrc">—</b></span>
                     <span><i class="fa-solid fa-calendar" style="color:var(--green);"></i> Climatología: <b id="lblClimPeriod">—</b></span>
                 </div>
-                <span style="font-size:11px; color:var(--muted);">Actualización automática desde GitHub Actions</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:var(--muted);">Actualización automática 2×/día</span>
+                    <div class="embed-boletin-actions">
+                        <button class="btn" onclick="copyBulletinDraft()"><i class="fa-solid fa-file-lines"></i> Copiar Base de Boletín</button>
+                        <button class="btn" onclick="exportZonalCsv()"><i class="fa-solid fa-table"></i> CSV Zonal</button>
+                        <button class="btn primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
+                    </div>
+                </div>
             </div>
 
             <!-- GALERÍA DINÁMICA DE 4 RÁSTERS DEL DÍA Y TEMPORADA -->
