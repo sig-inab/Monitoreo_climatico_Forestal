@@ -24,6 +24,7 @@ La validación se ejecuta contra la **verdad en tierra (*in situ*)** de la Red A
 
 ### Resultados de Referencia — Quincena `2026-12_Q1` (15 días completos)
 
+#### A. Calibración con Red ANACAFE (~128 estaciones, $n \approx 1{,}545$)
 | Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | WRF + DEM 20 m + ANACAFE Calibrado | Mejora Verificada |
 | :--- | ---: | :--- | :--- | :--- |
 | **$T_{\max}$ (°C)** | 1,541 | $R^2 = 0.458$ · RMSE $2.90\text{ °C}$ · MAE $2.35\text{ °C}$ · PBIAS $-5.71\%$ | **$R^2 = 0.679$ · RMSE $2.23\text{ °C}$ · MAE $1.69\text{ °C}$ · PBIAS $-0.31\%$** | Sesgo prácticamente eliminado; $+0.221$ en $R^2$ |
@@ -31,9 +32,38 @@ La validación se ejecuta contra la **verdad en tierra (*in situ*)** de la Red A
 | **$T_{\min}$ (°C)** | 1,542 | $R^2 = 0.266$ · RMSE $2.37\text{ °C}$ · MAE $1.83\text{ °C}$ · PBIAS $-3.85\%$ | **$R^2 = 0.474$ · RMSE $2.01\text{ °C}$ · MAE $1.52\text{ °C}$ · PBIAS $-0.59\%$** | Mayor precisión para alertas de heladas |
 | **Precipitación (mm)** | 1,549 | PBIAS **$-45.15\%$** *(subestima lluvia real)* | **PBIAS $+1.27\%$** *(sesgo eliminado)* | De *Insatisfactorio* a ***Muy Bueno*** |
 
+#### B. Calibración Conjunta ANACAFE + REDMET ICC (~189 estaciones, $n \approx 2{,}293\text{–}2{,}329$)
+| Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | **WRF + DEM 20 m + ANACAFE + ICC** | Mejora al integrar ICC |
+| :--- | ---: | :--- | :--- | :--- |
+| **$T_{\max}$ (°C)** | 2,282 | $R^2 = 0.773$ · RMSE $2.53\text{ °C}$ · PBIAS $-4.80\%$ | **$R^2 = 0.869$ · RMSE $1.93\text{ °C}$ · MAE $1.40\text{ °C}$ · PBIAS $-0.19\%$** | $+0.178$ en $R^2$ vs. solo ANACAFE |
+| **$T_{\text{med}}$ (°C)** | 2,293 | $R^2 = 0.862$ · RMSE $1.62\text{ °C}$ · PBIAS $-1.72\%$ | **$R^2 = 0.890$ · RMSE $1.45\text{ °C}$ · MAE $1.06\text{ °C}$ · PBIAS $-0.22\%$** | Precisión térmica de referencia |
+| **$T_{\min}$ (°C)** | 2,273 | $R^2 = 0.672$ · RMSE $2.23\text{ °C}$ · PBIAS $-0.69\%$ | **$R^2 = 0.775$ · RMSE $1.85\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.40\%$** | $+0.310$ en $R^2$ vs. solo ANACAFE |
+| **Precipitación (mm)** | 2,329 | PBIAS **$-55.00\%$** · RMSE $4.37\text{ mm}$ | **PBIAS $-1.19\%$ · RMSE $4.16\text{ mm}$** | $-0.79\text{ mm}$ en RMSE; *Muy Bueno* |
+
 ---
 
-## 3. Interpretación Técnica del Indicador PBIAS (Porcentaje de Sesgo)
+## 3. Control de Calidad Automático de Estaciones (QA/QC OMM-488 + *Buddy Check*)
+
+Previo a cualquier calibración espacial, las observaciones diarias de ANACAFE e ICC pasan por una arquitectura **Medallion** en tres capas (*Bronce*: crudos intactos en archivo privado; *Plata*: base integrada limpia y etiquetada `estaciones_integradas_limpias.csv`; *Oro*: calibración directa de capas 250 m), implementada en `scripts/qc_estaciones_omm.py`.
+
+### Protección de Eventos Climáticos Extremos (Sin Exclusiones Ciegas)
+Para eliminar fallas reales de sensores sin descartar jamás huracanes, frentes fríos severos, olas de calor o sequías prolongadas, el control de calidad separa estrictamente dos niveles:
+
+1. **Nivel 1 — Fallas determinísticas de hardware (imposibles físicamente):**
+   - **Consistencia interna:** $T_{\min} > T_{\max}$, $T_{\text{med}}$ fuera del intervalo $[T_{\min}, T_{\max}]$, amplitud diurna $< 0.4\text{ °C}$ (sensor congelado o lectura parcial) o $> 28\text{ °C}$.
+   - **Persistencia plana ("sensor pegado"):** repetición idéntica de temperatura ($|\Delta T| < 0.01\text{ °C}$) durante $\ge 3$ días consecutivos.
+   - **Humedad relativa nula:** $\text{HR} \le 2\%$ o $> 100\%$ en condiciones tropicales de Guatemala (sensor desconectado).
+   - **Desvío altitudinal físicamente imposible:** desviación $> \pm 8.5\text{ °C}$ respecto al gradiente altitudinal verificado de Guatemala ($T_{\text{esp}}(z) = 27.5 - 0.0058 \cdot z$), lo cual neutraliza automáticamente estaciones hidrológicas o costeras con termómetros averiados.
+2. **Nivel 2 — Consenso Espacial (*Buddy Check* OMM-488) para preservar extremos reales:**
+   - **Lluvia extrema ($> 200\text{ mm/día}$, ej. tormentas tropicales o huracanes):** se **conserva** como `EXTREMO_VALIDADO` si al menos 1 estación vecina ($< 55\text{ km}$) registró $\ge 45\text{ mm/día}$ en ventana $\pm 1$ día; solo se excluye (`EXCL_LLUVIA_AISLADA`) si es un pico aislado sin respaldo espacial (rebote de balancín).
+   - **Saltos térmicos fuertes ($> 7.5\text{ °C/día}$) o anomalías térmicas ($5.5\text{–}8.5\text{ °C}$):** se **conservan** como `EXTREMO_VALIDADO` cuando las estaciones vecinas ($< 60\text{ km}$, ajustadas por altitud) muestran una señal coherente.
+   - **Pluviómetro obstruido (`0.0 mm` continuos $\ge 30$ días):** solo se excluye (`EXCL_PLUVIO_TAPADO`) si las vecinas ($< 45\text{ km}$) acumularon $\ge 40\text{ mm}$ en las mismas fechas, evitando confundir una sequía real (p. ej. Corredor Seco) con una falla instrumental.
+
+> **Evidencia de la auditoría inicial (diciembre 2026):** La evaluación sobre 23,560 registros diarios identificó en la red auxiliar 6 estaciones costeras/hidrológicas con sensores térmicos averiados (desvíos de $-11\text{ °C}$ a $-25.5\text{ °C}$), 9 sensores congelados entre 4 y 109 días, 1,432 días con amplitud $< 0.3\text{ °C}$ y 543 registros con $\text{HR} \le 1\%$; mientras que en ANACAFE confirmó un gradiente físico limpio ($27.50 - 5.80\text{ °C/km}$) con solo 29 días de amplitud reducida y 2 pluviómetros bajo revisión. Todas las exclusiones se aplican únicamente por variable afectada, conservando válidas las demás variables de la misma estación.
+
+---
+
+## 4. Interpretación Técnica del Indicador PBIAS (Porcentaje de Sesgo)
 
 El indicador **PBIAS** (*Percent Bias*) cuantifica la tendencia sistemática promedio de un modelo a sobreestimar o subestimar las mediciones reales *in situ*:
 
@@ -56,7 +86,7 @@ donde $M_i$ es el valor del modelo (WRF crudo o calibrado) y $O_i$ es el valor o
 
 ---
 
-## 4. Referencias Metodológicas
+## 5. Referencias Metodológicas
 
 - Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., Husak, G., Rowland, J., Harrison, L., Hoell, A., & Michaelsen, J. (2015). *The climate hazards infrared precipitation with stations—a new environmental record for monitoring extremes*. Scientific Data, 2, 150066. https://doi.org/10.1038/sdata.2015.66
 - Moriasi, D. N., Arnold, J. G., Van Liew, M. W., Bingner, R. L., Harmel, R. D., & Veith, T. L. (2007). *Model evaluation guidelines for systematic quantification of accuracy in watershed simulations*. Transactions of the ASABE, 50(3), 885–900.

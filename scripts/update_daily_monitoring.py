@@ -1393,25 +1393,27 @@ def calibrate_and_validate_with_anacafe(
                 p_obs.append(float(po_v))
                 p_mod_raw.append(pm_v)
 
-    # Incorporar en memoria (estrictamente privado, sin guardar en repo) lecturas recientes de Red ICC
+    # Incorporar en memoria (estrictamente privado, sin guardar en repo) lecturas limpias OMM-488 de Red ICC
     icc_added = 0
     try:
         from owncloud_client import resolve_owncloud_connection, resolve_clima_connection, download_remote_file
         import csv as _csv
         oc_b, oc_a = resolve_owncloud_connection()
-        rem_icc = "05_ICC/01_HISTORICO/icc_historico_diario.csv"
+        rem_icc = "05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_limpias.csv"
         if not oc_b or not oc_a:
             oc_b, oc_a = resolve_clima_connection()
-            rem_icc = "GITHUB/05_ICC/01_HISTORICO/icc_historico_diario.csv"
+            rem_icc = "GITHUB/05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_limpias.csv"
         if oc_b and oc_a:
             fd_i, tmp_icc = tempfile.mkstemp(prefix="icc_cal_", suffix=".csv")
             os.close(fd_i)
             try:
-                if download_remote_file(oc_b, rem_icc, tmp_icc, oc_a, timeout=35):
+                if download_remote_file(oc_b, rem_icc, tmp_icc, oc_a, timeout=45):
                     latest_by_st = {}
                     cutoff = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-6))).date() - datetime.timedelta(days=2)).isoformat()
                     with open(tmp_icc, "r", encoding="utf-8-sig", newline="") as ifh:
                         for irow in _csv.DictReader(ifh):
+                            if str(irow.get("fuente") or "").strip().upper() != "ICC":
+                                continue
                             dt_i = str(irow.get("fecha") or "")[:10]
                             sid_i = str(irow.get("id_estacion") or "")
                             if dt_i >= cutoff and sid_i:

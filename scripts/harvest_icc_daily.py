@@ -52,6 +52,7 @@ from owncloud_client import (
     upload_files_to_owncloud,
     upload_files_to_clima,
 )
+from qc_estaciones_omm import run_wmo_qc_on_integrated
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -106,6 +107,9 @@ INTEGRATED_CSV_COLUMNS = [
     "radiacion_media_wm2",
     "punto_rocio_c",
     "humedad_suelo_pct",
+    "qc_temp",
+    "qc_precip",
+    "qc_rh",
 ]
 
 
@@ -439,13 +443,27 @@ def build_integrated_anacafe_icc_csv(icc_rows_by_key: dict, tmp_dir: str) -> tup
             "humedad_suelo_pct": "",
         }
 
-    out_csv = os.path.join(tmp_dir, "estaciones_integradas_diario.csv")
     sorted_keys = sorted(integrated.keys(), key=lambda k: (k[2], k[0], k[1]))
+    raw_integrated_rows = [integrated[k] for k in sorted_keys]
+
+    # Control de calidad automático OMM-488 / OMM-1203 con Buddy Check espacial
+    labeled_rows, clean_rows, qc_report = run_wmo_qc_on_integrated(raw_integrated_rows)
+
+    out_csv = os.path.join(tmp_dir, "estaciones_integradas_diario.csv")
     with open(out_csv, "w", encoding="utf-8-sig", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=INTEGRATED_CSV_COLUMNS)
         w.writeheader()
-        for k in sorted_keys:
-            w.writerow(integrated[k])
+        w.writerows(labeled_rows)
+
+    clean_csv = os.path.join(tmp_dir, "estaciones_integradas_limpias.csv")
+    with open(clean_csv, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=INTEGRATED_CSV_COLUMNS)
+        w.writeheader()
+        w.writerows(clean_rows)
+
+    qc_json = os.path.join(tmp_dir, "reporte_qc_estaciones.json")
+    with open(qc_json, "w", encoding="utf-8") as fh:
+        json.dump(qc_report, fh, ensure_ascii=False, indent=2)
 
     overlap = sorted(ana_dates & icc_dates)
     compat = {
@@ -455,9 +473,11 @@ def build_integrated_anacafe_icc_csv(icc_rows_by_key: dict, tmp_dir: str) -> tup
         "icc_rango": [min(icc_dates), max(icc_dates)] if icc_dates else [],
         "fechas_traslape_comunes": len(overlap),
         "rango_traslape": [overlap[0], overlap[-1]] if overlap else [],
-        "total_filas_integradas": len(sorted_keys),
+        "total_filas_integradas": len(labeled_rows),
+        "total_filas_limpias_qc": len(clean_rows),
+        "qc_resumen_por_fuente": qc_report.get("resumen_por_fuente"),
     }
-    return out_csv, compat
+    return out_csv, clean_csv, qc_json, compat
 
 
 # ── 6. FLUJO PRINCIPAL ───────────────────────────────────────────────────────
@@ -617,9 +637,9 @@ def main():
             monthly_uploads.append({"local_path": mp, "remote_dir": OC_FOLDERS["icc_root"]})
         print(f"✓ Backups mensuales ICC cerrados generados: {len(monthly_uploads)} ({sorted(by_ym.keys())})", flush=True)
 
-        # 7. Construir CSV integrado ANACAFE + ICC (privado en ownCloud)
-        int_csv, compat = build_integrated_anacafe_icc_csv(rows_by_key, tmp_dir)
-        print(f"✓ CSV integrado ANACAFE + ICC generado: {json.dumps(compat, ensure_ascii=False)}", flush=True)
+        # 7. Construir CSV integrado ANACAFE + ICC con limpieza QA/QC OMM-488 (privado en ownCloud)
+        int_csv, clean_csv, qc_json, compat = build_integrated_anacafe_icc_csv(rows_by_key, tmp_dir)
+        print(f"✓ CSV integrado + limpio OMM-488 generado: {json.dumps(compat, ensure_ascii=False)}", flush=True)
 
         # 8. Guardar metadata privada en ownCloud (diagnóstico de unidades, fechas y compatibilidad)
         meta_path = os.path.join(tmp_dir, "icc_metadata.json")
@@ -642,7 +662,9 @@ def main():
         uploads = [
             {"local_path": hist_local, "remote_dir": OC_FOLDERS["icc_historico"]},
             {"local_path": meta_path, "remote_dir": OC_FOLDERS["icc_historico"]},
+            {"local_path": qc_json, "remote_dir": OC_FOLDERS["icc_historico"]},
             {"local_path": int_csv, "remote_dir": OC_FOLDERS["icc_integrado"]},
+            {"local_path": clean_csv, "remote_dir": OC_FOLDERS["icc_integrado"]},
         ] + monthly_uploads
 
         ok_n = upload_to_github_oc(uploads)

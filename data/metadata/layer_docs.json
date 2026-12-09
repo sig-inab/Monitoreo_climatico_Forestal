@@ -699,6 +699,37 @@
         "wrf_crudo": { "r2": 0.072, "rmse": 5.20, "mae": 1.28, "pbias_pct": -45.15 },
         "wrf_calibrado": { "r2": 0.162, "rmse": 4.94, "mae": 1.46, "pbias_pct": 1.27 }
       }
-    ]
+    ],
+    "benchmark_loocv_15d_anacafe_icc": [
+      {
+        "variable": "Tmax (°C)",
+        "n": 2282,
+        "wrf_crudo": { "r2": 0.773, "rmse": 2.53, "mae": 1.98, "pbias_pct": -4.80 },
+        "wrf_calibrado": { "r2": 0.869, "rmse": 1.93, "mae": 1.40, "pbias_pct": -0.19 }
+      },
+      {
+        "variable": "Tmed (°C)",
+        "n": 2293,
+        "wrf_crudo": { "r2": 0.862, "rmse": 1.62, "mae": 1.19, "pbias_pct": -1.72 },
+        "wrf_calibrado": { "r2": 0.890, "rmse": 1.45, "mae": 1.06, "pbias_pct": -0.22 }
+      },
+      {
+        "variable": "Tmin (°C)",
+        "n": 2273,
+        "wrf_crudo": { "r2": 0.672, "rmse": 2.23, "mae": 1.72, "pbias_pct": -0.69 },
+        "wrf_calibrado": { "r2": 0.775, "rmse": 1.85, "mae": 1.37, "pbias_pct": -0.40 }
+      },
+      {
+        "variable": "Precipitación (mm)",
+        "n": 2329,
+        "wrf_crudo": { "r2": 0.090, "rmse": 4.37, "mae": 0.91, "pbias_pct": -55.00 },
+        "wrf_calibrado": { "r2": 0.175, "rmse": 4.16, "mae": 1.10, "pbias_pct": -1.19 }
+      }
+    ],
+    "control_calidad_estaciones_omm488": {
+      "arquitectura": "Medallion (Bronce: crudos privados intactos; Plata: estaciones_integradas_limpias.csv con banderas qc_temp/qc_precip/qc_rh; Oro: calibración directa de capas 250 m).",
+      "nivel_1_hardware": "Descarta exclusivamente fallas físicas imposibles: orden Tmin>Tmax, amplitud <0.4 °C o >28 °C, sensor pegado >=3 días consecutivos, HR<=2% o >100%, y desvío altitudinal >8.5 °C respecto al gradiente de Guatemala (27.5 − 0.0058·z).",
+      "nivel_2_buddy_check_extremos": "Preserva eventos climáticos extremos reales (EXTREMO_VALIDADO): lluvias >200 mm/d se conservan si >=1 vecina (<55 km) reporta >=45 mm/d en ±1 día; saltos térmicos >7.5 °C/d se conservan con señal coherente en vecinas (<60 km); pluviómetros en 0.0 mm >=30d solo se excluyen si vecinas (<45 km) acumulan >=40 mm (no descarta sequías reales)."
+    }
   }
 }

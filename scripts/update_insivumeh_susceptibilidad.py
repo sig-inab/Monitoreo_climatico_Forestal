@@ -433,21 +433,29 @@ def load_anacafe_daily_records(clima_base: str, clima_auth: tuple, cache_dir: st
     is_ephemeral = False
     network_label = "ANACAFE"
 
-    # 1. Prioridad: CSV privado integrado ANACAFE + ICC (solo en memoria temporal)
+    # 1. Prioridad: CSV privado integrado LIMPIO OMM-488 (ANACAFE + ICC, solo en memoria temporal)
     if clima_base and clima_auth:
         fd, tmp_int = tempfile.mkstemp(prefix="inab_int_priv_", suffix=".csv")
         os.close(fd)
         ok_int = download_remote_file(
             clima_base,
-            "GITHUB/05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_diario.csv",
+            "GITHUB/05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_limpias.csv",
             tmp_int,
             clima_auth,
             timeout=60,
         )
+        if not (ok_int and os.path.exists(tmp_int) and os.path.getsize(tmp_int) > 1024):
+            ok_int = download_remote_file(
+                clima_base,
+                "GITHUB/05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_diario.csv",
+                tmp_int,
+                clima_auth,
+                timeout=60,
+            )
         if ok_int and os.path.exists(tmp_int) and os.path.getsize(tmp_int) > 1024:
             csv_path = tmp_int
             is_ephemeral = True
-            network_label = "ANACAFE + ICC (privado)"
+            network_label = "ANACAFE + ICC limpio OMM-488 (privado)"
         else:
             try:
                 os.remove(tmp_int)
