@@ -616,19 +616,13 @@ def summarize_loocv(pairs: list) -> dict:
 # ── FUSIÓN MULTIPLICATIVA DE SESGO CHIRPS v3.0 (OMM-1090 / FUNK ET AL. 2015) ─
 def _discover_chirps_daily_urls(years_list: list) -> tuple:
     """Descubre archivos diarios CHIRPS v3.0 (UCSB CHC) con respaldo automático a v2.0."""
-    try:
-        from update_daily_monitoring import discover_chirps_daily_urls as _disc
-        return _disc(years_list)
-    except Exception:
-        pass
-
     available = {}
     used_v3 = False
 
     def _scan(base_u: str, is_v3: bool):
         nonlocal used_v3
         try:
-            r = requests.get(base_u, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=12)
+            r = requests.get(base_u, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=25)
             if r.status_code != 200:
                 return
             pat = (
@@ -643,22 +637,22 @@ def _discover_chirps_daily_urls(years_list: list) -> tuple:
                     available[d_iso] = base_u + fn
                     if is_v3:
                         used_v3 = True
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"  Aviso escaneo CHIRPS ({base_u}): {type(exc).__name__}", flush=True)
 
     for y_q in years_list:
         for base_u in (
-            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/prelim/sat/cogs/{y_q}/",
             f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/prelim/sat/{y_q}/",
-            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/sat/cogs/{y_q}/",
-            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl/cogs/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/sat/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl/{y_q}/",
         ):
             _scan(base_u, True)
-        for base_u in (
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y_q}/",
-            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y_q}/",
-        ):
-            _scan(base_u, False)
+        if not used_v3:
+            for base_u in (
+                f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y_q}/",
+                f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y_q}/",
+            ):
+                _scan(base_u, False)
 
     return available, ("CHIRPS v3.0" if used_v3 else "CHIRPS v2.0")
 
@@ -1145,7 +1139,6 @@ def fetch_wrf_forecast_15d(
     return {
         "n_days": max(cnt_pp, cnt_t),
         "pp_15d": pp_sum,
-        "pp_by_date": pp_by_date,
         "pp_eff_days": pp_eff_days,
         "cdd_15d": cdd_max,
         "pp72h": pp72h,
