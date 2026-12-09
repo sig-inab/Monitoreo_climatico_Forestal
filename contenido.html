@@ -615,6 +615,14 @@
             .raster-gallery { grid-template-columns: 1fr; }
             .spec-mini { grid-template-columns: 1fr; }
         }
+        body.embed-section .sticky-nav,
+        body.embed-section .page-footer { display: none !important; }
+        body.embed-section .page-wrap { padding: 8px 10px 18px; max-width: 100%; gap: 18px; }
+        body.embed-section .sec-head { display: none !important; }
+        body.embed-section section.doc-section { display: none !important; }
+        body.embed-section section.doc-section.embed-only-active { display: flex !important; }
+        body.embed-section .raster-gallery.hide-in-table-mode { display: none !important; }
+
         @media print {
             body { background: #ffffff; color: #111111; }
             .sticky-nav, .nav-actions, .zonal-filters, .catalog-bar, .doc-footer-actions { display: none !important; }
@@ -909,7 +917,29 @@
         }
 
         // ── 1. CARGA DE DATOS EN VIVO ──────────────────────────────────────────────
+        function applyEmbedSectionMode() {
+            const params = new URLSearchParams(window.location.search);
+            const sec = (params.get('section') || '').toLowerCase();
+            if (!sec) return;
+            document.body.classList.add('embed-section');
+            if (sec === 'boletin' || sec === 'tabla') {
+                const el = document.getElementById('boletin');
+                if (el) el.classList.add('embed-only-active');
+                if (sec === 'tabla') {
+                    const g = document.getElementById('rasterGallery');
+                    if (g) g.classList.add('hide-in-table-mode');
+                }
+            } else if (sec === 'metodologia') {
+                const el = document.getElementById('metodologia');
+                if (el) el.classList.add('embed-only-active');
+            } else if (sec === 'logros') {
+                const el = document.getElementById('logros');
+                if (el) el.classList.add('embed-only-active');
+            }
+        }
+
         async function initPage() {
+            applyEmbedSectionMode();
             const bust = Math.floor(Date.now() / 600000);
             ['imgPrecip', 'imgTemp', 'imgNdvi', 'imgSpei3'].forEach(id => {
                 const el = document.getElementById(id);
