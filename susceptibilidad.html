@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Susceptibilidad Climática Forestal — AstrOnium | INAB</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23b5e65b' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23b5e65b'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/esri-leaflet@3.0.12/dist/esri-leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0b0b;
+      --surface-2: #121212;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-accent: rgba(181, 230, 91, 0.45);
+      --text: #ffffff;
+      --muted: #a3a3a3;
+      --accent: #b5e65b;
+      --accent-dark: #000000;
+      --c1: #16a34a;
+      --c2: #84cc16;
+      --c3: #facc15;
+      --c4: #f97316;
+      --c5: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      background: var(--bg);
+    }
+
+    /* ── BARRA SUPERIOR DE CONTROLES ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .topbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      color: #d4d4d4;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover { color: #ffffff; background: rgba(255,255,255,0.06); }
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .threat-pill {
+      background: #000000;
+      color: #e5e5e5;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .threat-pill:hover { border-color: var(--accent); color: #ffffff; }
+    .threat-pill.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      background: #000000;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .dot-live {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .btn-action {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border-accent);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-action:hover {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    /* ── CUERPO PRINCIPAL 3 COLUMNAS (INSPIRADO EN GESTIÓN DEL FUEGO) ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 245px minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 8px;
+      padding: 8px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* ── COLUMNA 1: FILTROS EN CASCADA ── */
+    .filters-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+    }
+
+    .filter-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .filter-field select {
+      width: 100%;
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .filter-field select:focus { border-color: var(--accent); }
+
+    .btn-reset {
+      width: 100%;
+      margin-top: 2px;
+      padding: 7px;
+      background: #161616;
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+    .validation-box {
+      margin-top: auto;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .validation-box strong { color: #ffffff; }
+    .val-title {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .val-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(255,255,255,0.08);
+      padding: 2px 0;
+    }
+    .val-row:last-child { border-bottom: none; }
+
+    /* ── COLUMNA 2: KPIs + MAPA ── */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 82px;
+    }
+    .kpi-card.highlight { border-color: var(--border-accent); }
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 3px 0;
+      color: #ffffff;
+    }
+    .kpi-value.danger { color: #f97316; }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .map-panel {
+      flex: 1;
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 240px;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #050505;
+    }
+
+    .map-toolbar {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(11, 11, 11, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      backdrop-filter: blur(6px);
+      width: 185px;
+    }
+    .map-toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #e5e5e5;
+      cursor: pointer;
+    }
+    .map-toolbar input[type="checkbox"] { accent-color: var(--accent); }
+    .opacity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .opacity-row input[type="range"] { width: 92px; accent-color: var(--accent); }
+
+    .map-legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 600;
+      background: rgba(11, 11, 11, 0.93);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 168px;
+      backdrop-filter: blur(6px);
+    }
+    .legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: #e5e5e5;
+      margin: 2px 0;
+    }
+    .legend-swatch {
+      width: 12px; height: 12px; border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+
+    /* Leaflet overrides AstrOnium */
+    .leaflet-control-zoom a {
+      background: #0b0b0b !important;
+      color: #ffffff !important;
+      border-color: rgba(255,255,255,0.16) !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: var(--accent) !important;
+      color: #000000 !important;
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #0b0b0b !important;
+      color: #ffffff !important;
+      border: 1px solid var(--border-accent);
+    }
+    .leaflet-control-attribution {
+      background: rgba(0,0,0,0.75) !important;
+      color: #999 !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: var(--accent) !important; }
+
+    /* ── COLUMNA 3: ANALÍTICA, GRÁFICAS Y TABLA ── */
+    .tabs-bar {
+      display: flex;
+      gap: 4px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #050505;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .right-body {
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .chart-card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .chart-card h4 {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chart-card h4 span { color: var(--muted); font-weight: 500; font-size: 10.5px; }
+    .chart-wrap { position: relative; height: 158px; width: 100%; }
+    .chart-wrap.tall { height: 195px; }
+
+    .hidden { display: none !important; }
+
+    /* Tabla ranking */
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #000000;
+      flex: 1;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #141414;
+      color: var(--accent);
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      color: #e5e5e5;
+    }
+    tr:hover td { background: rgba(181, 230, 91, 0.08); cursor: pointer; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge-risk {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    /* Scrollbars oscuros */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050505; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    @media (max-width: 1180px) {
+      html, body { overflow: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      .main-grid { grid-template-columns: 1fr; overflow: visible; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .map-panel { min-height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR -->
+    <div class="topbar">
+      <div class="topbar-group">
+        <div class="seg-group" id="modeGroup">
+          <button class="seg-btn active" data-mode="diagnostico">Diagnóstico (Últimos 15 días)</button>
+          <button class="seg-btn" data-mode="perspectiva">Perspectiva (Próximos 15 días)</button>
+        </div>
+        <div class="topbar-group" id="threatGroup">
+          <button class="threat-pill active" data-threat="integrado">Integrada (IAF)</button>
+          <button class="threat-pill" data-threat="incendios">Incendios (SPPIF)</button>
+          <button class="threat-pill" data-threat="sequia">Sequía (CDI-WRF)</button>
+          <button class="threat-pill" data-threat="deslizamientos">Deslizamientos</button>
+          <button class="threat-pill" data-threat="heladas">Heladas</button>
+          <button class="threat-pill" data-threat="perfil_humedad">Perfil Humedad Suelo</button>
+        </div>
+      </div>
+
+      <div class="topbar-group">
+        <span class="meta-pill" id="metaBadge"><span class="dot-live"></span> Cargando datos WRF INSIVUMEH...</span>
+        <button class="btn-action" id="btnExportCsv" title="Descargar tabla filtrada en CSV (Excel)">Descargar CSV</button>
+      </div>
+    </div>
+
+    <!-- GRILLA 3 COLUMNAS -->
+    <div class="main-grid">
+      <!-- COLUMNA 1: FILTROS EN CASCADA -->
+      <aside class="panel">
+        <div class="panel-header">
+          <span>Filtros Territoriales</span>
+          <span id="filterCountBadge" style="color:#fff;font-size:11px;">340 mun.</span>
+        </div>
+        <div class="filters-body">
+          <div class="filter-field">
+            <label for="selRedd">Región REDD+</label>
+            <select id="selRedd"><option value="">Todas las regiones REDD+</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="selRegInab">Región INAB</label>
+            <select id="selRegInab"><option value="">Todas las regiones INAB</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="selSubreg">Subregión INAB</label>
+            <select id="selSubreg"><option value="">Todas las subregiones</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="selDepto">Departamento</label>
+            <select id="selDepto"><option value="">Todos los departamentos</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="selMuni">Municipio</label>
+            <select id="selMuni"><option value="">Todos los municipios</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="selProg">Patrimonio Forestal</label>
+            <select id="selProg">
+              <option value="ALL">Todos (Incentivos + Repoblación)</option>
+              <option value="PINPEP">PINPEP (Activos)</option>
+              <option value="PROBOSQUE">PROBOSQUE (Activos)</option>
+              <option value="PINFOR">PINFOR (Activos)</option>
+              <option value="REPOBLACION">Obligaciones de Repoblación</option>
+            </select>
+          </div>
+          <button class="btn-reset" id="btnResetFilters">Restablecer filtros</button>
+
+          <div class="validation-box" id="validationBox">
+            <div class="val-title">Calibración WRF + ANACAFE (LOOCV)</div>
+            <div>Cargando métricas de validación...</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMNA 2: KPIs + MAPA INTERACTIVO -->
+      <section class="center-col">
+        <div class="kpi-strip">
+          <div class="kpi-card highlight">
+            <div class="kpi-label" id="kpi1Label">Área Riesgo Alto / Muy Alto</div>
+            <div class="kpi-value danger" id="kpi1Val">—</div>
+            <div class="kpi-sub" id="kpi1Sub">Cargando...</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpi2Label">Patrimonio Forestal Expuesto</div>
+            <div class="kpi-value accent" id="kpi2Val">—</div>
+            <div class="kpi-sub" id="kpi2Sub">PINPEP · PROBOSQUE · Repoblación</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpi3Label">Lluvia 15d / Días Secos</div>
+            <div class="kpi-value" id="kpi3Val">—</div>
+            <div class="kpi-sub" id="kpi3Sub">Tmax · Tmin absoluta</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Humedad Profunda (40–100 cm)</div>
+            <div class="kpi-value" id="kpi4Val">—</div>
+            <div class="kpi-sub" id="kpi4Sub">Perfil WRF vs. superficie</div>
+          </div>
+        </div>
+
+        <div class="map-panel">
+          <div id="map"></div>
+
+          <div class="map-toolbar">
+            <label><input type="checkbox" id="chkSat" /> Mapa base Satelital</label>
+            <label><input type="checkbox" id="chkMunis" checked /> Límites Municipales INAB</label>
+            <label><input type="checkbox" id="chkInc" /> Incentivos (zoom ≥ 11)</label>
+            <label><input type="checkbox" id="chkRep" /> Repoblación (zoom ≥ 11)</label>
+            <div class="opacity-row">
+              <span>Opacidad</span>
+              <input type="range" id="rngOpacity" min="0.15" max="1" step="0.05" value="0.82" />
+            </div>
+          </div>
+
+          <div class="map-legend" id="mapLegend"></div>
+        </div>
+      </section>
+
+      <!-- COLUMNA 3: ANALÍTICA Y TABLA -->
+      <aside class="panel">
+        <div class="tabs-bar" id="rightTabs">
+          <button class="tab-btn active" data-tab="resumen">Gráficas</button>
+          <button class="tab-btn" data-tab="ecosistemas">Ecosistemas y Suelo</button>
+          <button class="tab-btn" data-tab="tabla">Ranking Municipal</button>
+        </div>
+
+        <div class="right-body" id="tabResumen">
+          <div class="chart-card">
+            <h4>Distribución por Nivel de Susceptibilidad <span id="chDistUnit">Hectáreas</span></h4>
+            <div class="chart-wrap"><canvas id="chartDist"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4>Patrimonio Activo en Riesgo Alto / Muy Alto <span>Hectáreas</span></h4>
+            <div class="chart-wrap"><canvas id="chartPat"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4 id="chTopTitle">Top 8 Departamentos con Mayor Riesgo <span>% Alto + Muy Alto</span></h4>
+            <div class="chart-wrap tall"><canvas id="chartTop"></canvas></div>
+          </div>
+        </div>
+
+        <div class="right-body hidden" id="tabEcosistemas">
+          <div class="chart-card">
+            <h4>Perfil de Humedad del Suelo (Plantaciones) <span>Hectáreas</span></h4>
+            <div class="chart-wrap"><canvas id="chartSoil"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4>Ecosistemas Estratégicos en Riesgo Alto / Muy Alto <span>% Superficie</span></h4>
+            <div class="chart-wrap tall"><canvas id="chartEco"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4>Comparativo Regiones REDD+ <span>Índice medio (0–100)</span></h4>
+            <div class="chart-wrap"><canvas id="chartRedd"></canvas></div>
+          </div>
+        </div>
+
+        <div class="right-body hidden" id="tabTabla" style="padding:8px;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Municipio</th>
+                  <th>Depto</th>
+                  <th class="num">Ha Alto/MA</th>
+                  <th class="num">%</th>
+                  <th class="num">Lluvia</th>
+                  <th class="num">Suelo 40-100</th>
+                </tr>
+              </thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const BASE_INAB = 'https://sig.inab.gob.gt/server/rest/services/Hosted';
+      const BBOX_BOUNDS = [[13.70, -92.30], [17.85, -88.15]];
+
+      const THREAT_META = {
+        integrado:      { label: 'Índice Integrado Multi-Amenaza (IAF)', palette: ['#16a34a','#84cc16','#facc15','#f97316','#dc2626'], labels: ['Muy Baja','Baja','Moderada','Alta','Muy Alta'] },
+        incendios:      { label: 'Incendios Forestales (CONAFOR SPPIF / WRF)', palette: ['#16a34a','#84cc16','#facc15','#f97316','#dc2626'], labels: ['Muy Bajo','Bajo','Medio','Alto','Extremo'] },
+        sequia:         { label: 'Sequía Forestal (CDI-WRF + SPEI-3)', palette: ['#16a34a','#84cc16','#facc15','#f97316','#dc2626'], labels: ['Muy Baja','Baja','Moderada','Alta','Muy Alta'] },
+        deslizamientos: { label: 'Deslizamientos en Zonas Forestales', palette: ['#16a34a','#84cc16','#facc15','#f97316','#dc2626'], labels: ['Muy Baja','Baja','Moderada','Alta','Muy Alta'] },
+        heladas:        { label: 'Heladas Forestales (Tmin DEM + ANACAFE)', palette: ['#16a34a','#38bdf8','#3b82f6','#7c3aed','#db2777'], labels: ['Sin riesgo (>10°C)','Baja (6–10°C)','Moderada (3–6°C)','Alta (0.5–3°C)','Muy Alta (≤0.5°C)'] },
+        perfil_humedad: { label: 'Perfil de Humedad del Suelo (40–100 cm)', palette: ['#dc2626','#f59e0b','#22c55e','#2563eb'], labels: ['Déficit profundo','Solo superficie húmeda','Reserva radicular adecuada','Suelo saturado'] }
+      };
+
+      let DATA = null;
+      let state = {
+        mode: 'diagnostico',
+        threat: 'integrado',
+        redd: '',
+        regInab: '',
+        subreg: '',
+        depto: '',
+        muni: '',
+        prog: 'ALL',
+        tab: 'resumen',
+        opacity: 0.82
+      };
+
+      let map, darkTiles, satTiles, rasterOverlay, layerMunis, layerInc, layerRep;
+      let charts = {};
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function fmtHa(n) {
+        if (n == null || !isFinite(n)) return '—';
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + ' M ha';
+        return Math.round(n).toLocaleString('es-GT') + ' ha';
+      }
+
+      function fmtNum(n, dec = 1) {
+        if (n == null || !isFinite(n)) return '—';
+        return Number(n).toLocaleString('es-GT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+
+      function initMap() {
+        map = L.map('map', { center: [15.78, -90.23], zoom: 7, minZoom: 6, maxZoom: 16, zoomControl: true });
+        darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; CARTO &copy; OpenStreetMap | INAB · INSIVUMEH',
+          subdomains: 'abcd', maxZoom: 19
+        }).addTo(map);
+
+        satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Esri Imagery | INAB · INSIVUMEH', maxZoom: 18
+        });
+
+        layerMunis = L.esri.featureLayer({
+          url: `${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0`,
+          minZoom: 7, isModern: false, simplifyFactor: 0.5, precision: 4,
+          fields: ['objectid', 'codigo', 'municipio', 'depto', 'codreg', 'codsubreg'],
+          requestParams: { resultType: 'none', f: 'json' },
+          style: () => ({ color: '#ffffff', weight: 0.7, opacity: 0.35, fillOpacity: 0.02 })
+        }).bindPopup(l => {
+          const p = l.feature.properties || {};
+          const m = findMuniRecord(p.codigo);
+          const tk = state.threat === 'perfil_humedad' ? 'integrado' : state.threat;
+          const extra = m ? `<br><b>Riesgo Alto/MA:</b> ${fmtHa(m.amenazas[tk].ha_alto)} (${m.amenazas[tk].pct_alto}%)<br><b>Lluvia 15d:</b> ${m.clima.pp_15d_mm} mm · <b>Suelo 40–100cm:</b> ${m.clima.soil40_pct}%` : '';
+          return `<div style="font-size:12px;line-height:1.45;"><b style="color:#b5e65b;">${esc(p.municipio || '-')}</b><br><b>Depto:</b> ${esc(p.depto || '-')} · <b>Subregión:</b> ${esc((p.codsubreg || '-').toUpperCase())}${extra}</div>`;
+        }).addTo(map);
+
+        // Capas institucionales (whitelist estricta sin PII, desactivadas al inicio, minZoom 11)
+        layerInc = L.esri.featureLayer({
+          url: `${BASE_INAB}/Incentivos_Forestales_INAB_Vista/FeatureServer/0`,
+          minZoom: 11, isModern: false, simplifyFactor: 0.5, precision: 4,
+          fields: ['objectid', 'programa', 'expediente', 'modalidad', 'estado_proyecto', 'areaactual'],
+          where: "estado_proyecto IN ('APROBADO','APROBADO PARCIAL')",
+          requestParams: { resultType: 'none', f: 'json' },
+          style: () => ({ color: '#b5e65b', weight: 1.5, fillColor: '#b5e65b', fillOpacity: 0.25 })
+        }).bindPopup(l => {
+          const p = l.feature.properties || {};
+          return `<div style="font-size:12px;"><b style="color:#b5e65b;">${esc(p.programa || 'Incentivo')}</b><br>Expediente: ${esc(p.expediente || '-')}<br>Modalidad: ${esc(p.modalidad || '-')}<br>Área: ${fmtNum(p.areaactual, 2)} ha</div>`;
+        });
+
+        layerRep = L.esri.featureLayer({
+          url: `${BASE_INAB}/Obligaciones_de_Repoblaci%C3%B3n_Forestal/FeatureServer/1`,
+          minZoom: 11, isModern: false, simplifyFactor: 0.5, precision: 4,
+          fields: ['objectid', 'codigo_expediente', 'estado', 'tipo_obligacion', 'area_obligacion'],
+          where: "estado IN ('VIGENTE','COBRO')",
+          requestParams: { resultType: 'none', f: 'json' },
+          style: () => ({ color: '#e879f9', weight: 1.5, fillColor: '#e879f9', fillOpacity: 0.28 })
+        }).bindPopup(l => {
+          const p = l.feature.properties || {};
+          return `<div style="font-size:12px;"><b style="color:#e879f9;">Obligación de Repoblación</b><br>Expediente: ${esc(p.codigo_expediente || '-')}<br>Tipo: ${esc(p.tipo_obligacion || '-')}<br>Área: ${fmtNum(p.area_obligacion, 2)} ha</div>`;
+        });
+
+        new ResizeObserver(() => { if (map) map.invalidateSize(); }).observe(document.getElementById('map'));
+      }
+
+      function updateRasterOverlay() {
+        const effMode = (state.threat === 'perfil_humedad') ? 'diagnostico' : state.mode;
+        const ver = DATA && DATA.meta ? encodeURIComponent(DATA.meta.generated_utc || '') : Date.now();
+        const url = `layers/susceptibilidad/${effMode}/${state.threat}.png?v=${ver}`;
+        if (rasterOverlay) map.removeLayer(rasterOverlay);
+        rasterOverlay = L.imageOverlay(url, BBOX_BOUNDS, { opacity: state.opacity, interactive: false }).addTo(map);
+        rasterOverlay.on('error', () => {
+          setTimeout(() => { if (rasterOverlay) rasterOverlay.setUrl(url + '&r=1'); }, 1500);
+        });
+        renderLegend();
+      }
+
+      function renderLegend() {
+        const tm = THREAT_META[state.threat];
+        const el = document.getElementById('mapLegend');
+        el.innerHTML = `<div class="legend-title">${esc(tm.label)}</div>` +
+          tm.labels.map((lbl, i) => `<div class="legend-item"><span class="legend-swatch" style="background:${tm.palette[i]}"></span><span>${esc(lbl)}</span></div>`).join('');
+      }
+
+      function getActiveDataset() {
+        if (!DATA) return null;
+        return DATA[state.mode] || DATA.diagnostico;
+      }
+
+      function findMuniRecord(cod) {
+        const ds = getActiveDataset();
+        if (!ds) return null;
+        return ds.municipios.find(m => Number(m.codigo) === Number(cod)) || null;
+      }
+
+      function getFilteredMunicipios() {
+        const ds = getActiveDataset();
+        if (!ds) return [];
+        return ds.municipios.filter(m => {
+          if (state.redd && m.redd_id !== state.redd) return false;
+          if (state.regInab && m.codreg !== state.regInab) return false;
+          if (state.subreg && m.codsubreg !== state.subreg) return false;
+          if (state.depto && String(m.cod_dep) !== String(state.depto)) return false;
+          if (state.muni && String(m.codigo) !== String(state.muni)) return false;
+          return true;
+        });
+      }
+
+      function populateCascadingSelects() {
+        const ds = getActiveDataset();
+        if (!ds) return;
+        const allM = ds.municipios;
+
+        function fillSelect(id, items, curVal, allLabel) {
+          const sel = document.getElementById(id);
+          sel.innerHTML = `<option value="">${esc(allLabel)}</option>` +
+            items.map(([v, lbl]) => `<option value="${esc(v)}">${esc(lbl)}</option>`).join('');
+          sel.value = items.some(([v]) => String(v) === String(curVal)) ? curVal : '';
+          return sel.value;
+        }
+
+        // REDD+
+        const redds = Array.from(new Map(allM.map(m => [m.redd_id, m.redd_nombre])).entries());
+        state.redd = fillSelect('selRedd', redds, state.redd, 'Todas las regiones REDD+');
+
+        // Región INAB
+        const regsPool = allM.filter(m => !state.redd || m.redd_id === state.redd);
+        const regs = Array.from(new Set(regsPool.map(m => m.codreg))).filter(Boolean).sort().map(r => [r, `Región ${r}`]);
+        state.regInab = fillSelect('selRegInab', regs, state.regInab, 'Todas las regiones INAB');
+
+        // Subregión INAB
+        const subPool = regsPool.filter(m => !state.regInab || m.codreg === state.regInab);
+        const subs = Array.from(new Set(subPool.map(m => m.codsubreg))).filter(Boolean).sort().map(s => [s, s]);
+        state.subreg = fillSelect('selSubreg', subs, state.subreg, 'Todas las subregiones');
+
+        // Departamento
+        const depPool = subPool.filter(m => !state.subreg || m.codsubreg === state.subreg);
+        const deps = Array.from(new Map(depPool.map(m => [String(m.cod_dep), m.depto])).entries()).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+        state.depto = fillSelect('selDepto', deps, state.depto, 'Todos los departamentos');
+
+        // Municipio
+        const munPool = depPool.filter(m => !state.depto || String(m.cod_dep) === String(state.depto));
+        const muns = munPool.map(m => [String(m.codigo), `${m.municipio} (${m.depto})`]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+        state.muni = fillSelect('selMuni', muns, state.muni, 'Todos los municipios');
+      }
+
+      function destroyChart(key) {
+        if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+      }
+
+      function renderAll() {
+        const ds = getActiveDataset();
+        if (!ds) return;
+        const munis = getFilteredMunicipios();
+        document.getElementById('filterCountBadge').textContent = `${munis.length} mun.`;
+
+        const tk = state.threat === 'perfil_humedad' ? 'integrado' : state.threat;
+        const tm = THREAT_META[state.threat];
+
+        // Agregaciones exactas sobre los municipios filtrados
+        let haTotal = 0, c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0;
+        let sp1 = 0, sp2 = 0, sp3 = 0, sp4 = 0;
+        let ppW = 0, effW = 0, cddW = 0, txW = 0, s40W = 0, tnMin = 99;
+        const patTotals = {
+          PINPEP: { ha_alto: 0, proy_alto: 0, ha_total: 0, proyectos: 0 },
+          PROBOSQUE: { ha_alto: 0, proy_alto: 0, ha_total: 0, proyectos: 0 },
+          PINFOR: { ha_alto: 0, proy_alto: 0, ha_total: 0, proyectos: 0 },
+          REPOBLACION: { ha_alto: 0, proy_alto: 0, ha_total: 0, proyectos: 0 }
+        };
+
+        for (const m of munis) {
+          const ha = m.ha_total || 0;
+          haTotal += ha;
+          const am = m.amenazas[tk];
+          c1 += am.ha_c1; c2 += am.ha_c2; c3 += am.ha_c3; c4 += am.ha_c4; c5 += am.ha_c5;
+          sp1 += m.perfil_suelo.c1; sp2 += m.perfil_suelo.c2; sp3 += m.perfil_suelo.c3; sp4 += m.perfil_suelo.c4;
+          ppW += m.clima.pp_15d_mm * ha;
+          effW += m.clima.pp_eff_days * ha;
+          cddW += m.clima.cdd_15d * ha;
+          txW += m.clima.tmax_c * ha;
+          s40W += m.clima.soil40_pct * ha;
+          if (m.clima.tmin_min_c < tnMin) tnMin = m.clima.tmin_min_c;
+
+          for (const pk of Object.keys(patTotals)) {
+            const mp = m.patrimonio[pk];
+            if (!mp) continue;
+            patTotals[pk].proyectos += mp.proyectos;
+            patTotals[pk].ha_total += mp.ha_total;
+            patTotals[pk].ha_alto += mp[tk].ha_alto;
+            patTotals[pk].proy_alto += mp[tk].proy_alto;
+          }
+        }
+
+        const haAlto = c4 + c5;
+        const pctAlto = haTotal > 0 ? (100 * haAlto / haTotal) : 0;
+
+        // Patrimonio según filtro de programa
+        const progKeys = state.prog === 'ALL' ? ['PINPEP', 'PROBOSQUE', 'PINFOR', 'REPOBLACION'] : [state.prog];
+        const patHaAlto = progKeys.reduce((s, k) => s + patTotals[k].ha_alto, 0);
+        const patProyAlto = progKeys.reduce((s, k) => s + patTotals[k].proy_alto, 0);
+        const patHaTot = progKeys.reduce((s, k) => s + patTotals[k].ha_total, 0);
+
+        // KPIs
+        if (state.threat === 'perfil_humedad') {
+          document.getElementById('kpi1Label').textContent = 'Déficit + Solo Superficie Húmeda';
+          const haDef = sp1 + sp2;
+          document.getElementById('kpi1Val').textContent = fmtHa(haDef);
+          document.getElementById('kpi1Sub').textContent = `${fmtNum(haTotal ? 100 * haDef / haTotal : 0)}% del territorio (Superficie: ${fmtHa(sp2)})`;
+        } else {
+          document.getElementById('kpi1Label').textContent = `Riesgo Alto + Muy Alto (${tk.toUpperCase()})`;
+          document.getElementById('kpi1Val').textContent = fmtHa(haAlto);
+          document.getElementById('kpi1Sub').textContent = `${fmtNum(pctAlto)}% de ${fmtHa(haTotal)} · Muy Alta: ${fmtHa(c5)}`;
+        }
+
+        document.getElementById('kpi2Label').textContent = state.prog === 'ALL' ? 'Patrimonio Forestal Expuesto' : `${state.prog} en Riesgo Alto/MA`;
+        document.getElementById('kpi2Val').textContent = fmtHa(patHaAlto);
+        document.getElementById('kpi2Sub').textContent = `${patProyAlto.toLocaleString('es-GT')} proyectos de ${fmtHa(patHaTot)} activos`;
+
+        const ppAvg = haTotal ? ppW / haTotal : 0;
+        const effAvg = haTotal ? effW / haTotal : 0;
+        const cddAvg = haTotal ? cddW / haTotal : 0;
+        const txAvg = haTotal ? txW / haTotal : 0;
+        const s40Avg = haTotal ? s40W / haTotal : 0;
+
+        document.getElementById('kpi3Label').textContent = state.mode === 'diagnostico' ? 'Lluvia 15d / Días Secos (WRF)' : 'Lluvia Esperada 15d (WRF)';
+        document.getElementById('kpi3Val').textContent = `${fmtNum(ppAvg)} mm`;
+        document.getElementById('kpi3Sub').textContent = `Lluvia ≥5mm: ${fmtNum(effAvg)}d · CDD: ${fmtNum(cddAvg)}d · Tmax ${fmtNum(txAvg)}°C`;
+
+        document.getElementById('kpi4Val').textContent = `${fmtNum(s40Avg)}%`;
+        document.getElementById('kpi4Sub').textContent = `Reserva adecuada: ${fmtHa(sp3)} · Tmin abs: ${tnMin < 90 ? fmtNum(tnMin) + '°C' : '—'}`;
+
+        // GRÁFICA 1: Distribución por nivel
+        destroyChart('dist');
+        const distData = state.threat === 'perfil_humedad' ? [sp1, sp2, sp3, sp4] : [c1, c2, c3, c4, c5];
+        charts.dist = new Chart(document.getElementById('chartDist'), {
+          type: 'bar',
+          data: {
+            labels: tm.labels,
+            datasets: [{ data: distData, backgroundColor: tm.palette, borderRadius: 4 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtHa(ctx.raw) } } },
+            scales: {
+              x: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => v >= 1e6 ? (v/1e6).toFixed(1)+'M' : (v>=1e3 ? (v/1e3).toFixed(0)+'k' : v) }, grid: { color: 'rgba(255,255,255,0.06)' } }
+            }
+          }
+        });
+
+        // GRÁFICA 2: Patrimonio Forestal Activo
+        destroyChart('pat');
+        charts.pat = new Chart(document.getElementById('chartPat'), {
+          type: 'bar',
+          data: {
+            labels: ['PROBOSQUE', 'PINPEP', 'PINFOR', 'Repoblación'],
+            datasets: [{
+              label: 'Ha en Riesgo Alto / Muy Alto',
+              data: [patTotals.PROBOSQUE.ha_alto, patTotals.PINPEP.ha_alto, patTotals.PINFOR.ha_alto, patTotals.REPOBLACION.ha_alto],
+              backgroundColor: ['#b5e65b', '#22c55e', '#38bdf8', '#e879f9'],
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtHa(ctx.raw) } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+            }
+          }
+        });
+
+        // GRÁFICA 3: Top 8 Departamentos o Municipios según filtro
+        destroyChart('top');
+        let topRows = [];
+        if (state.depto || state.subreg) {
+          document.getElementById('chTopTitle').innerHTML = `Top 8 Municipios con Mayor Riesgo <span>% Alto + Muy Alto</span>`;
+          topRows = [...munis].sort((a, b) => b.amenazas[tk].pct_alto - a.amenazas[tk].pct_alto).slice(0, 8)
+            .map(m => [m.municipio, m.amenazas[tk].pct_alto]);
+        } else {
+          document.getElementById('chTopTitle').innerHTML = `Top 8 Departamentos con Mayor Riesgo <span>% Alto + Muy Alto</span>`;
+          const depMap = new Map();
+          for (const m of munis) {
+            const cur = depMap.get(m.depto) || { ha: 0, alto: 0 };
+            cur.ha += m.ha_total;
+            cur.alto += m.amenazas[tk].ha_alto;
+            depMap.set(m.depto, cur);
+          }
+          topRows = Array.from(depMap.entries())
+            .map(([name, v]) => [name, v.ha ? (100 * v.alto / v.ha) : 0])
+            .sort((a, b) => b[1] - a[1]).slice(0, 8);
+        }
+        charts.top = new Chart(document.getElementById('chartTop'), {
+          type: 'bar',
+          data: {
+            labels: topRows.map(r => r[0]),
+            datasets: [{
+              data: topRows.map(r => Number(r[1].toFixed(1))),
+              backgroundColor: topRows.map(r => r[1] >= 45 ? '#dc2626' : (r[1] >= 20 ? '#f97316' : '#facc15')),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw + '%' } } },
+            scales: {
+              x: { max: 100, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        // GRÁFICA 4: Perfil Humedad del Suelo (Tab Ecosistemas)
+        destroyChart('soil');
+        charts.soil = new Chart(document.getElementById('chartSoil'), {
+          type: 'doughnut',
+          data: {
+            labels: THREAT_META.perfil_humedad.labels,
+            datasets: [{ data: [sp1, sp2, sp3, sp4], backgroundColor: THREAT_META.perfil_humedad.palette, borderColor: '#000', borderWidth: 2 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '56%',
+            plugins: {
+              legend: { position: 'right', labels: { color: '#e5e5e5', font: { size: 10.5 }, boxWidth: 11 } },
+              tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtHa(ctx.raw)}` } }
+            }
+          }
+        });
+
+        // GRÁFICA 5: Ecosistemas Estratégicos
+        destroyChart('eco');
+        const ecos = ds.ecosistemas || [];
+        charts.eco = new Chart(document.getElementById('chartEco'), {
+          type: 'bar',
+          data: {
+            labels: ecos.map(e => e.tipoecosistema.replace('Ecosistema ', '')),
+            datasets: [{
+              data: ecos.map(e => e.amenazas[tk].pct_alto),
+              backgroundColor: '#b5e65b',
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw + '%' } } },
+            scales: {
+              x: { max: 100, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        // GRÁFICA 6: Comparativo Regiones REDD+
+        destroyChart('redd');
+        const redds = ds.regiones_redd || [];
+        charts.redd = new Chart(document.getElementById('chartRedd'), {
+          type: 'bar',
+          data: {
+            labels: redds.map(r => r.redd_nombre),
+            datasets: [{
+              data: redds.map(r => r.amenazas[tk].score),
+              backgroundColor: redds.map(r => r.amenazas[tk].score >= 60 ? '#f97316' : '#b5e65b'),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { max: 100, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        // TABLA RANKING MUNICIPAL
+        const sortedM = [...munis].sort((a, b) => b.amenazas[tk].ha_alto - a.amenazas[tk].ha_alto);
+        const tbody = document.getElementById('tblBody');
+        tbody.innerHTML = sortedM.slice(0, 120).map(m => {
+          const pct = m.amenazas[tk].pct_alto;
+          const bg = pct >= 50 ? '#dc2626' : (pct >= 25 ? '#f97316' : (pct >= 10 ? '#facc15' : '#84cc16'));
+          return `<tr data-mcod="${m.codigo}">
+            <td><b>${esc(m.municipio)}</b></td>
+            <td>${esc(m.depto)}</td>
+            <td class="num">${Math.round(m.amenazas[tk].ha_alto).toLocaleString('es-GT')}</td>
+            <td class="num"><span class="badge-risk" style="background:${bg}">${fmtNum(pct)}%</span></td>
+            <td class="num">${fmtNum(m.clima.pp_15d_mm)} mm</td>
+            <td class="num">${fmtNum(m.clima.soil40_pct)}%</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderValidationBox() {
+        const meta = DATA.meta || {};
+        const l = meta.loocv || {};
+        const row = (lbl, obj, unit) => {
+          if (!obj || !obj.wrf_calibrado) return `<div class="val-row"><span>${lbl}</span><span>Sin cruces</span></div>`;
+          const c = obj.wrf_calibrado;
+          return `<div class="val-row"><span>${lbl} (n=${obj.n_muestras})</span><strong>R² ${c.r2} · RMSE ${c.rmse}${unit}</strong></div>`;
+        };
+        document.getElementById('validationBox').innerHTML = `
+          <div class="val-title">Calibración WRF + ANACAFE (LOOCV)</div>
+          ${row('Tmax', l.tmax_c, '°C')}
+          ${row('Tmed', l.tmed_c, '°C')}
+          ${row('Tmin', l.tmin_c, '°C')}
+          ${row('Lluvia', l.precip_mm, 'mm')}
+          <div style="margin-top:5px;font-size:10px;color:#737373;">
+            WRF: ${esc(meta.latest_wrf_run || '-')} · ${esc(meta.diag_start || '')} a ${esc(meta.diag_end || '')}
+          </div>
+        `;
+        document.getElementById('metaBadge').innerHTML =
+          `<span class="dot-live"></span> ${esc(meta.period_label || 'Quincenal')} · WRF INSIVUMEH 250 m`;
+      }
+
+      function exportFilteredCsv() {
+        const munis = getFilteredMunicipios();
+        if (!munis.length) return;
+        const tk = state.threat === 'perfil_humedad' ? 'integrado' : state.threat;
+        const hdr = ['Codigo','Municipio','Departamento','Region_INAB','Subregion_INAB','Region_REDD','Ha_Total','Score','Ha_Alto_MuyAlto','Pct_Alto','Lluvia_15d_mm','Dias_Lluvia_5mm','CDD_Dias_Secos','Tmax_C','Tmin_Abs_C','Suelo_40_100cm_Pct','PINPEP_Ha_Alto','PROBOSQUE_Ha_Alto','Repoblacion_Ha_Alto'];
+        const rows = munis.map(m => [
+          m.codigo, `"${m.municipio}"`, `"${m.depto}"`, m.codreg, m.codsubreg, `"${m.redd_nombre}"`,
+          m.ha_total, m.amenazas[tk].score, m.amenazas[tk].ha_alto, m.amenazas[tk].pct_alto,
+          m.clima.pp_15d_mm, m.clima.pp_eff_days, m.clima.cdd_15d, m.clima.tmax_c, m.clima.tmin_min_c, m.clima.soil40_pct,
+          m.patrimonio.PINPEP[tk].ha_alto, m.patrimonio.PROBOSQUE[tk].ha_alto, m.patrimonio.REPOBLACION[tk].ha_alto
+        ].join(','));
+        const csvStr = '\uFEFF' + hdr.join(',') + '\n' + rows.join('\n');
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `susceptibilidad_${state.mode}_${state.threat}_${(DATA.meta && DATA.meta.period_id) || 'inab'}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 15000);
+      }
+
+      function zoomToFilteredTerritory() {
+        if (!map) return;
+        let where = '';
+        if (state.muni) where = `codigo=${Number(state.muni)}`;
+        else if (state.depto) where = `cod_dep=${Number(state.depto)}`;
+        else if (state.subreg) where = `UPPER(codsubreg)='${state.subreg.replace('-', '_')}' OR UPPER(codsubreg)='${state.subreg}'`;
+        else { map.setView([15.78, -90.23], 7); return; }
+
+        fetch(`${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query?where=${encodeURIComponent(where)}&returnExtentOnly=true&outSR=4326&f=json`)
+          .then(r => r.json())
+          .then(d => {
+            if (d && d.extent && isFinite(d.extent.xmin)) {
+              map.fitBounds([[d.extent.ymin, d.extent.xmin], [d.extent.ymax, d.extent.xmax]], { padding: [24, 24], maxZoom: 12 });
+            }
+          }).catch(() => {});
+      }
+
+      function bindEvents() {
+        document.getElementById('modeGroup').addEventListener('click', e => {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('#modeGroup .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateRasterOverlay();
+          renderAll();
+        });
+
+        document.getElementById('threatGroup').addEventListener('click', e => {
+          const btn = e.target.closest('.threat-pill');
+          if (!btn) return;
+          state.threat = btn.dataset.threat;
+          document.querySelectorAll('#threatGroup .threat-pill').forEach(b => b.classList.toggle('active', b === btn));
+          updateRasterOverlay();
+          renderAll();
+        });
+
+        document.getElementById('rightTabs').addEventListener('click', e => {
+          const btn = e.target.closest('.tab-btn');
+          if (!btn) return;
+          state.tab = btn.dataset.tab;
+          document.querySelectorAll('#rightTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('tabResumen').classList.toggle('hidden', state.tab !== 'resumen');
+          document.getElementById('tabEcosistemas').classList.toggle('hidden', state.tab !== 'ecosistemas');
+          document.getElementById('tabTabla').classList.toggle('hidden', state.tab !== 'tabla');
+        });
+
+        const wireSelect = (id, key, cascade) => {
+          document.getElementById(id).addEventListener('change', e => {
+            state[key] = e.target.value;
+            if (cascade) populateCascadingSelects();
+            renderAll();
+            if (key === 'depto' || key === 'muni' || key === 'subreg' || key === 'redd' || key === 'regInab') {
+              zoomToFilteredTerritory();
+            }
+          });
+        };
+        wireSelect('selRedd', 'redd', true);
+        wireSelect('selRegInab', 'regInab', true);
+        wireSelect('selSubreg', 'subreg', true);
+        wireSelect('selDepto', 'depto', true);
+        wireSelect('selMuni', 'muni', false);
+        wireSelect('selProg', 'prog', false);
+
+        document.getElementById('btnResetFilters').addEventListener('click', () => {
+          state.redd = state.regInab = state.subreg = state.depto = state.muni = '';
+          state.prog = 'ALL';
+          document.getElementById('selProg').value = 'ALL';
+          populateCascadingSelects();
+          renderAll();
+          map.setView([15.78, -90.23], 7);
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', exportFilteredCsv);
+
+        document.getElementById('chkSat').addEventListener('change', e => {
+          if (e.target.checked) { map.removeLayer(darkTiles); satTiles.addTo(map); }
+          else { map.removeLayer(satTiles); darkTiles.addTo(map); }
+        });
+        document.getElementById('chkMunis').addEventListener('change', e => {
+          if (e.target.checked) layerMunis.addTo(map); else map.removeLayer(layerMunis);
+        });
+        document.getElementById('chkInc').addEventListener('change', e => {
+          if (e.target.checked) layerInc.addTo(map); else map.removeLayer(layerInc);
+        });
+        document.getElementById('chkRep').addEventListener('change', e => {
+          if (e.target.checked) layerRep.addTo(map); else map.removeLayer(layerRep);
+        });
+        document.getElementById('rngOpacity').addEventListener('input', e => {
+          state.opacity = parseFloat(e.target.value);
+          if (rasterOverlay) rasterOverlay.setOpacity(state.opacity);
+        });
+
+        document.getElementById('tblBody').addEventListener('click', e => {
+          const tr = e.target.closest('tr[data-mcod]');
+          if (!tr) return;
+          state.muni = tr.dataset.mcod;
+          document.getElementById('selMuni').value = state.muni;
+          renderAll();
+          zoomToFilteredTerritory();
+        });
+      }
+
+      async function loadData(attempt = 1) {
+        try {
+          const resp = await fetch(`data/susceptibilidad/susceptibilidad_quincenal.json?v=${Date.now()}`);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          DATA = await resp.json();
+          renderValidationBox();
+          populateCascadingSelects();
+          updateRasterOverlay();
+          renderAll();
+        } catch (err) {
+          if (attempt < 3) {
+            setTimeout(() => loadData(attempt + 1), 1500 * attempt);
+          } else {
+            document.getElementById('metaBadge').textContent = 'Sin datos quincenales aún (ejecute el flujo WRF).';
+          }
+        }
+      }
+
+      initMap();
+      bindEvents();
+      loadData();
+    })();
+  </script>
+</body>
+</html>

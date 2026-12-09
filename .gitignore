@@ -32,10 +32,14 @@ layers_raw/
 !layers/diario/**
 !layers/climatologia/
 !layers/climatologia/**
+!layers/susceptibilidad/
+!layers/susceptibilidad/**
 !data/estaciones/
 !data/estaciones/**
 !data/validacion/
 !data/validacion/**
+!data/susceptibilidad/
+!data/susceptibilidad/**
 
 # 3. Prototipos locales o respaldos con llaves de prueba
 windy.html

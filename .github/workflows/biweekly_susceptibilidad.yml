@@ -1,0 +1,62 @@
+name: Susceptibilidad y Boletín Quincenal WRF (INSIVUMEH) - SIG-INAB
+
+on:
+  schedule:
+    # Se ejecuta quincenalmente los días 1 y 16 de cada mes a las 05:00 AM hora Guatemala (11:00 UTC)
+    - cron: '0 11 1,16 * *'
+  workflow_dispatch:
+    inputs:
+      max_days:
+        description: 'Días de ventana de diagnóstico WRF INSIVUMEH (por defecto 15)'
+        required: false
+        default: '15'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: biweekly-susceptibilidad-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-biweekly-susceptibilidad:
+    name: Generar Susceptibilidad Oficial 250m y Productos Boletín
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Clonar Repositorio
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.11'
+
+      - name: Instalar Librerías Geoespaciales y Cartográficas
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy scipy Pillow requests rasterio matplotlib
+
+      - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE + Sentinel-3 + Mapas 300 DPI
+        env:
+          OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+        run: |
+          MAX_DAYS="${{ github.event.inputs.max_days || '15' }}"
+          python scripts/update_insivumeh_susceptibilidad.py --max-days "$MAX_DAYS"
+
+      - name: Publicar Capas Web y Estadísticas Quincenales en GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add layers/susceptibilidad/ data/susceptibilidad/
+          if git diff --staged --quiet; then
+            echo "Sin cambios nuevos en layers/susceptibilidad/ ni data/susceptibilidad/."
+          else
+            git commit -m "chore(susceptibilidad): actualización quincenal WRF INSIVUMEH 250m + boletín [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
