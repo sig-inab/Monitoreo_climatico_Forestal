@@ -40,6 +40,9 @@ OC_FOLDERS = {
     "anacafe_root": "04_ANACAFE",
     "anacafe_historico": "04_ANACAFE/01_HISTORICO",
     "anacafe_mensuales": "04_ANACAFE",
+    "icc_root": "05_ICC",
+    "icc_historico": "05_ICC/01_HISTORICO",
+    "icc_integrado": "05_ICC/02_INTEGRADO_ANACAFE_ICC",
 }
 
 # Taxonomía raíz CLIMA (Spaces > SIG > CLIMA)

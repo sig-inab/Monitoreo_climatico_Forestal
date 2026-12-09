@@ -420,67 +420,105 @@ def compute_et0_hargreaves(tmed: np.ndarray, tmax: np.ndarray, tmin: np.ndarray,
     return np.clip(et0, 0.5, 11.0).astype(np.float32)
 
 
-# ── CALIBRACIÓN DIARIA CON ESTACIONES ANACAFE + VALIDACIÓN LOOCV ─────────────
+# ── CALIBRACIÓN DIARIA CON ESTACIONES ANACAFE + ICC (PRIVADO) + LOOCV ────────
 def load_anacafe_daily_records(clima_base: str, clima_auth: tuple, cache_dir: str) -> dict:
     """
-    Carga el histórico diario maestro de ANACAFE (desde local o ownCloud GITHUB/04_ANACAFE/01_HISTORICO/).
-    Retorna dict[fecha_YYYY-MM-DD] -> list[dict]
+    Carga el histórico diario integrado ANACAFE + ICC desde la nube privada
+    (GITHUB/05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_diario.csv) en memoria
+    temporal efímera (eliminada inmediatamente tras lectura — CERO almacenamiento local ICC).
+    Si aún no existe, usa anacafe_historico_diario.csv como respaldo automático.
     """
-    local_candidates = [
-        os.path.join(REPO_ROOT, "data", "estaciones", "01_HISTORICO", "anacafe_historico_diario.csv"),
-        os.path.join(cache_dir, "anacafe_historico_diario.csv"),
-    ]
-    csv_path = None
-    for cand in local_candidates:
-        if os.path.exists(cand) and os.path.getsize(cand) > 1024:
-            csv_path = cand
-            break
-
-    if csv_path is None and clima_base and clima_auth:
-        dl_path = os.path.join(cache_dir, "anacafe_historico_diario.csv")
-        ok = download_remote_file(
-            clima_base, "GITHUB/04_ANACAFE/01_HISTORICO/anacafe_historico_diario.csv", dl_path, clima_auth, timeout=45
-        )
-        if ok:
-            csv_path = dl_path
-
     by_date = {}
+    csv_path = None
+    is_ephemeral = False
+    network_label = "ANACAFE"
+
+    # 1. Prioridad: CSV privado integrado ANACAFE + ICC (solo en memoria temporal)
+    if clima_base and clima_auth:
+        fd, tmp_int = tempfile.mkstemp(prefix="inab_int_priv_", suffix=".csv")
+        os.close(fd)
+        ok_int = download_remote_file(
+            clima_base,
+            "GITHUB/05_ICC/02_INTEGRADO_ANACAFE_ICC/estaciones_integradas_diario.csv",
+            tmp_int,
+            clima_auth,
+            timeout=60,
+        )
+        if ok_int and os.path.exists(tmp_int) and os.path.getsize(tmp_int) > 1024:
+            csv_path = tmp_int
+            is_ephemeral = True
+            network_label = "ANACAFE + ICC (privado)"
+        else:
+            try:
+                os.remove(tmp_int)
+            except OSError:
+                pass
+
+    # 2. Respaldo: ANACAFE local o en ownCloud
+    if csv_path is None:
+        local_candidates = [
+            os.path.join(REPO_ROOT, "data", "estaciones", "01_HISTORICO", "anacafe_historico_diario.csv"),
+            os.path.join(cache_dir, "anacafe_historico_diario.csv"),
+        ]
+        for cand in local_candidates:
+            if os.path.exists(cand) and os.path.getsize(cand) > 1024:
+                csv_path = cand
+                break
+        if csv_path is None and clima_base and clima_auth:
+            dl_path = os.path.join(cache_dir, "anacafe_historico_diario.csv")
+            ok = download_remote_file(
+                clima_base, "GITHUB/04_ANACAFE/01_HISTORICO/anacafe_historico_diario.csv", dl_path, clima_auth, timeout=45
+            )
+            if ok:
+                csv_path = dl_path
+
     if not csv_path or not os.path.exists(csv_path):
-        print("  Aviso: histórico ANACAFE no disponible; se usará WRF+DEM sin corrección residual.", flush=True)
+        print("  Aviso: histórico de estaciones no disponible; se usará WRF+DEM sin corrección residual.", flush=True)
         return by_date
 
-    with open(csv_path, "r", encoding="utf-8-sig", newline="") as fh:
-        reader = csv.DictReader(fh)
-        for row in reader:
-            dt = str(row.get("fecha") or "").strip()[:10]
-            if not dt:
-                continue
-            try:
-                lat = float(row.get("latitud") or "")
-                lon = float(row.get("longitud") or "")
-            except ValueError:
-                continue
-            if not (13.6 <= lat <= 18.0 and -92.5 <= lon <= -88.0):
-                continue
-
-            def _f(k):
-                v = row.get(k)
+    try:
+        with open(csv_path, "r", encoding="utf-8-sig", newline="") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                dt = str(row.get("fecha") or "").strip()[:10]
+                if not dt:
+                    continue
                 try:
-                    return float(v) if v not in (None, "", "None") else None
+                    lat = float(row.get("latitud") or "")
+                    lon = float(row.get("longitud") or "")
                 except ValueError:
-                    return None
+                    continue
+                if not (13.6 <= lat <= 18.0 and -92.5 <= lon <= -88.0):
+                    continue
 
-            by_date.setdefault(dt, []).append({
-                "id": row.get("id_estacion"),
-                "lat": lat,
-                "lon": lon,
-                "tmed": _f("temp_media_c"),
-                "tmax": _f("temp_max_c"),
-                "tmin": _f("temp_min_c"),
-                "precip": _f("precipitacion_mm"),
-                "rh": _f("humedad_rel_pct"),
-            })
-    print(f"  ✓ ANACAFE cargado: {len(by_date)} fechas históricas disponibles.", flush=True)
+                def _f(k):
+                    v = row.get(k)
+                    try:
+                        return float(v) if v not in (None, "", "None") else None
+                    except ValueError:
+                        return None
+
+                src_tag = str(row.get("fuente") or "ANACAFE").strip().upper()
+                st_uid = f"{src_tag}:{row.get('id_estacion')}"
+                by_date.setdefault(dt, []).append({
+                    "id": st_uid,
+                    "fuente": src_tag,
+                    "lat": lat,
+                    "lon": lon,
+                    "tmed": _f("temp_media_c"),
+                    "tmax": _f("temp_max_c"),
+                    "tmin": _f("temp_min_c"),
+                    "precip": _f("precipitacion_mm"),
+                    "rh": _f("humedad_rel_pct"),
+                })
+    finally:
+        if is_ephemeral and csv_path and os.path.exists(csv_path):
+            try:
+                os.remove(csv_path)
+            except OSError:
+                pass
+
+    print(f"  ✓ Red de calibración ({network_label}) cargada en memoria: {len(by_date)} fechas históricas.", flush=True)
     return by_date
 
 

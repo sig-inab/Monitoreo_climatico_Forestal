@@ -1393,6 +1393,64 @@ def calibrate_and_validate_with_anacafe(
                 p_obs.append(float(po_v))
                 p_mod_raw.append(pm_v)
 
+    # Incorporar en memoria (estrictamente privado, sin guardar en repo) lecturas recientes de Red ICC
+    icc_added = 0
+    try:
+        from owncloud_client import resolve_owncloud_connection, resolve_clima_connection, download_remote_file
+        import csv as _csv
+        oc_b, oc_a = resolve_owncloud_connection()
+        rem_icc = "05_ICC/01_HISTORICO/icc_historico_diario.csv"
+        if not oc_b or not oc_a:
+            oc_b, oc_a = resolve_clima_connection()
+            rem_icc = "GITHUB/05_ICC/01_HISTORICO/icc_historico_diario.csv"
+        if oc_b and oc_a:
+            fd_i, tmp_icc = tempfile.mkstemp(prefix="icc_cal_", suffix=".csv")
+            os.close(fd_i)
+            try:
+                if download_remote_file(oc_b, rem_icc, tmp_icc, oc_a, timeout=35):
+                    latest_by_st = {}
+                    cutoff = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-6))).date() - datetime.timedelta(days=2)).isoformat()
+                    with open(tmp_icc, "r", encoding="utf-8-sig", newline="") as ifh:
+                        for irow in _csv.DictReader(ifh):
+                            dt_i = str(irow.get("fecha") or "")[:10]
+                            sid_i = str(irow.get("id_estacion") or "")
+                            if dt_i >= cutoff and sid_i:
+                                prev_i = latest_by_st.get(sid_i)
+                                if prev_i is None or dt_i > prev_i[0]:
+                                    latest_by_st[sid_i] = (dt_i, irow)
+                    for _, (_, irow) in latest_by_st.items():
+                        try:
+                            ilat = float(irow.get("latitud") or "")
+                            ilon = float(irow.get("longitud") or "")
+                            ito = float(irow.get("temp_media_c") or "")
+                        except ValueError:
+                            continue
+                        if not (lon_min <= ilon <= lon_max and lat_min <= ilat <= lat_max):
+                            continue
+                        ir = int(np.clip((y_max - float(lat_to_merc_y(ilat))) / (y_max - y_min) * (h - 1), 0, h - 1))
+                        ic = int(np.clip((ilon - lon_min) / (lon_max - lon_min) * (w - 1), 0, w - 1))
+                        itm = float(temp_field[ir, ic])
+                        if math.isfinite(ito) and abs(ito - itm) < 10.0:
+                            st_coords.append([ilat, ilon])
+                            t_obs.append(ito)
+                            t_mod_raw.append(itm)
+                            icc_added += 1
+                            try:
+                                ipo = float(irow.get("precipitacion_mm") or "")
+                                if math.isfinite(ipo) and ipo >= 0.0:
+                                    p_coords.append([ilat, ilon])
+                                    p_obs.append(ipo)
+                                    p_mod_raw.append(float(precip_field[ir, ic]))
+                            except ValueError:
+                                pass
+            finally:
+                if os.path.exists(tmp_icc):
+                    os.remove(tmp_icc)
+    except Exception:
+        pass
+    if icc_added > 0:
+        print(f"  ✓ Calibración diaria reforzada en memoria con +{icc_added} estaciones privadas REDMET ICC.", flush=True)
+
     if len(t_obs) < 5:
         return temp_field, {"status": "estaciones_insuficientes", "n": len(t_obs)}
 

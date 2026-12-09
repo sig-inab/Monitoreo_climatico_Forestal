@@ -1,0 +1,67 @@
+name: Recolección Privada Red REDMET ICC (Solo ownCloud 05_ICC) - SIG-INAB
+
+on:
+  schedule:
+    # Se ejecuta diariamente a las 02:30 AM hora de Guatemala (08:30 UTC), antes del Monitoreo Diario
+    - cron: '30 8 * * *'
+  workflow_dispatch:
+    inputs:
+      days_back:
+        description: 'Días hacia atrás a cosechar (por defecto 45; primera corrida usa 90)'
+        required: false
+        default: '45'
+      start_date:
+        description: 'Opcional: fecha inicial explícita YYYY-MM-DD para backfill histórico'
+        required: false
+        default: ''
+      probe_history:
+        description: 'Sondear año más antiguo disponible en REDMET (true/false)'
+        required: false
+        default: 'true'
+
+# Permiso estrictamente de solo lectura: este flujo JAMÁS escribe ni publica nada en GitHub
+permissions:
+  contents: read
+
+concurrency:
+  group: harvest-icc-private-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  harvest-icc-owncloud:
+    name: Cosechar REDMET ICC y Fusionar ANACAFE+ICC (Solo ownCloud Privado)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Clonar Repositorio (Solo Lectura)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.11'
+
+      - name: Instalar Dependencias Ligeras
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy requests
+
+      - name: Ejecutar Recolector Privado REDMET ICC -> ownCloud 05_ICC
+        env:
+          ICC_API_USER: ${{ secrets.ICC_API_USER }}
+          ICC_API_PASSWORD: ${{ secrets.ICC_API_PASSWORD }}
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+          OWNCLOUD_WEBDAV_URL: ${{ secrets.OWNCLOUD_WEBDAV_URL }}
+          OWNCLOUD_TOKEN: ${{ secrets.OWNCLOUD_TOKEN }}
+          OWNCLOUD_PASSWORD: ${{ secrets.OWNCLOUD_PASSWORD }}
+          OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
+        run: |
+          ARGS="--days-back ${{ github.event.inputs.days_back || '45' }}"
+          if [ -n "${{ github.event.inputs.start_date }}" ]; then
+            ARGS="$ARGS --start-date ${{ github.event.inputs.start_date }}"
+          fi
+          if [ "${{ github.event.inputs.probe_history || 'false' }}" = "true" ]; then
+            ARGS="$ARGS --probe-history"
+          fi
+          python scripts/harvest_icc_daily.py $ARGS
