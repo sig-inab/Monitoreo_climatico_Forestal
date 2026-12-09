@@ -372,7 +372,7 @@ def upload_to_github_oc(uploads: list) -> int:
 
 
 # ── 5. FUSIÓN HOMOLOGADA ANACAFE + ICC (ESTRICTAMENTE PRIVADA EN OWNCLOUD) ──
-def build_integrated_anacafe_icc_csv(icc_rows_by_key: dict, tmp_dir: str) -> tuple:
+def build_integrated_anacafe_icc_csv(icc_rows_by_key: dict, tmp_dir: str, geo: InabGeoLookup = None) -> tuple:
     """
     Combina el histórico maestro de ANACAFE + el histórico maestro del ICC en un
     único CSV estandarizado (estaciones_integradas_diario.csv) guardado solo en ownCloud.
@@ -394,13 +394,21 @@ def build_integrated_anacafe_icc_csv(icc_rows_by_key: dict, tmp_dir: str) -> tup
                 if not dt or not sid:
                     continue
                 ana_dates.add(dt)
+                alt_s = str(r.get("altitud_msnm") or "").strip()
+                if (not alt_s or alt_s in ("0", "0.0", "None")) and geo is not None:
+                    try:
+                        alt_dem, _, _ = geo.lookup(float(r.get("latitud")), float(r.get("longitud")))
+                        if alt_dem:
+                            alt_s = alt_dem
+                    except Exception:
+                        pass
                 integrated[("ANACAFE", sid, dt)] = {
                     "fuente": "ANACAFE",
                     "id_estacion": sid,
                     "codigo": f"ANA-{sid}",
                     "municipio": r.get("municipio", ""),
                     "departamento": r.get("departamento", ""),
-                    "altitud_msnm": r.get("altitud_msnm", ""),
+                    "altitud_msnm": alt_s,
                     "latitud": r.get("latitud", ""),
                     "longitud": r.get("longitud", ""),
                     "gtm_x": r.get("gtm_x", ""),
@@ -638,7 +646,7 @@ def main():
         print(f"✓ Backups mensuales ICC cerrados generados: {len(monthly_uploads)} ({sorted(by_ym.keys())})", flush=True)
 
         # 7. Construir CSV integrado ANACAFE + ICC con limpieza QA/QC OMM-488 (privado en ownCloud)
-        int_csv, clean_csv, qc_json, compat = build_integrated_anacafe_icc_csv(rows_by_key, tmp_dir)
+        int_csv, clean_csv, qc_json, compat = build_integrated_anacafe_icc_csv(rows_by_key, tmp_dir, geo=geo)
         print(f"✓ CSV integrado + limpio OMM-488 generado: {json.dumps(compat, ensure_ascii=False)}", flush=True)
 
         # 8. Guardar metadata privada en ownCloud (diagnóstico de unidades, fechas y compatibilidad)

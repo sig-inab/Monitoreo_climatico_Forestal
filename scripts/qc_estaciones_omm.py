@@ -77,7 +77,7 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
                 "codigo": r.get("codigo", ""),
                 "lat": lat,
                 "lon": lon,
-                "alt": alt if alt is not None else 0.0,
+                "alt": alt,
             }
 
     # Pre-calcular vecinas (< 60 km) para Buddy Check OMM-488
@@ -111,8 +111,8 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
 
     for key, items in by_st.items():
         items.sort(key=lambda t: t[1].get("fecha", ""))
-        m = st_meta.get(key, {"alt": 0.0, "codigo": str(key)})
-        t_exp = _t_expected_gt(m["alt"])
+        m = st_meta.get(key, {"alt": None, "codigo": str(key)})
+        t_exp = _t_expected_gt(m["alt"]) if m.get("alt") is not None else None
 
         # Detección de persistencia plana (sensor pegado >= 3 días exactos)
         t_seq = [(idx, r.get("fecha", ""), _pf(r.get("temp_media_c"))) for idx, r in items]
@@ -154,7 +154,7 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
                 qc_temp[idx] = "EXCL_AMPLITUD"
             elif idx in stuck_indices:
                 qc_temp[idx] = "EXCL_PEGADO"
-            elif tm is not None and abs(tm - t_exp) > 8.5:
+            elif tm is not None and t_exp is not None and abs(tm - t_exp) > 8.5:
                 # Desvío físicamente imposible en Guatemala (ej. 0-12 °C a 5 m s. n. m.)
                 qc_temp[idx] = "EXCL_ALTITUD"
 
@@ -198,23 +198,24 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
     for idx, r in enumerate(rows):
         key = (r.get("fuente", ""), r.get("id_estacion", ""))
         dt = r.get("fecha", "")
-        m = st_meta.get(key, {"alt": 0.0})
-        t_exp = _t_expected_gt(m["alt"])
+        m = st_meta.get(key, {"alt": None})
+        t_exp = _t_expected_gt(m["alt"]) if m.get("alt") is not None else None
         tm = _pf(r.get("temp_media_c"))
         pp = _pf(r.get("precipitacion_mm"))
 
         # Buddy check en temperatura (solo si pasó Nivel 1)
         if qc_temp[idx] == "OK" and tm is not None:
             dt_jump = st_day_dt.get((key, dt))
-            alt_anom = tm - t_exp
-            if (dt_jump is not None and abs(dt_jump) > 7.5) or abs(alt_anom) > 5.5:
+            alt_anom = (tm - t_exp) if t_exp is not None else 0.0
+            if (dt_jump is not None and abs(dt_jump) > 7.5) or (t_exp is not None and abs(alt_anom) > 5.5):
                 # Consultar vecinas limpias en el mismo día (ajustadas por gradiente altitudinal)
                 neigh_anoms = []
                 neigh_jumps = []
                 for nk, _ in neighbors_60.get(key, []):
                     ntm = st_day_tmed.get((nk, dt))
-                    if ntm is not None:
-                        n_exp = _t_expected_gt(st_meta[nk]["alt"])
+                    n_alt = st_meta[nk].get("alt")
+                    if ntm is not None and n_alt is not None:
+                        n_exp = _t_expected_gt(n_alt)
                         neigh_anoms.append(ntm - n_exp)
                     nj = st_day_dt.get((nk, dt))
                     if nj is not None:
@@ -226,7 +227,7 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
                     same_sign = [j for j in neigh_jumps if (j * dt_jump) > 0 and abs(j) >= 3.5]
                     if same_sign:
                         confirmed_ext = True
-                if abs(alt_anom) > 5.5 and neigh_anoms:
+                if t_exp is not None and abs(alt_anom) > 5.5 and neigh_anoms:
                     med_na = float(np.median(neigh_anoms))
                     if abs(alt_anom - med_na) <= 3.8:
                         confirmed_ext = True
@@ -235,7 +236,7 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
                     qc_temp[idx] = "EXTREMO_VALIDADO"
                 elif dt_jump is not None and abs(dt_jump) > 7.5:
                     qc_temp[idx] = "EXCL_SALTO_AISLADO"
-                elif abs(alt_anom) > 5.5 and neigh_anoms:
+                elif t_exp is not None and abs(alt_anom) > 5.5 and neigh_anoms:
                     qc_temp[idx] = "EXCL_ALTITUD"
 
         # Buddy check en lluvia extrema (> 200 mm/día)
