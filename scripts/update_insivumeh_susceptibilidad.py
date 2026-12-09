@@ -44,11 +44,13 @@ import argparse
 import concurrent.futures
 import csv
 import datetime
+import gzip
 import io
 import json
 import math
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -69,6 +71,7 @@ try:
     import rasterio
     from rasterio.transform import from_bounds as rio_from_bounds
     from rasterio.warp import reproject as rio_reproject, Resampling as RioResampling, calculate_default_transform
+    from rasterio.windows import from_bounds as rio_win_from_bounds
     HAS_RASTERIO = True
 except ImportError:
     HAS_RASTERIO = False
@@ -610,6 +613,209 @@ def summarize_loocv(pairs: list) -> dict:
     }
 
 
+# ── FUSIÓN MULTIPLICATIVA DE SESGO CHIRPS v3.0 (OMM-1090 / FUNK ET AL. 2015) ─
+def _discover_chirps_daily_urls(years_list: list) -> tuple:
+    """Descubre archivos diarios CHIRPS v3.0 (UCSB CHC) con respaldo automático a v2.0."""
+    try:
+        from update_daily_monitoring import discover_chirps_daily_urls as _disc
+        return _disc(years_list)
+    except Exception:
+        pass
+
+    available = {}
+    used_v3 = False
+
+    def _scan(base_u: str, is_v3: bool):
+        nonlocal used_v3
+        try:
+            r = requests.get(base_u, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=12)
+            if r.status_code != 200:
+                return
+            pat = (
+                r'href="(chirps-v3\.0[^"]*?(\d{4})\.(\d{2})\.(\d{2})\.(?:tif|cog)(?:\.gz)?)"'
+                if is_v3
+                else r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})\.tif(?:\.gz)?)"'
+            )
+            for m in re.finditer(pat, r.text, flags=re.IGNORECASE):
+                fn, y_s, m_s, d_s = m.groups()
+                d_iso = f"{y_s}-{m_s}-{d_s}"
+                if d_iso not in available or (is_v3 and "CHIRPS-2.0" in available[d_iso]):
+                    available[d_iso] = base_u + fn
+                    if is_v3:
+                        used_v3 = True
+        except Exception:
+            pass
+
+    for y_q in years_list:
+        for base_u in (
+            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/prelim/sat/cogs/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/prelim/sat/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/sat/cogs/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl/cogs/{y_q}/",
+        ):
+            _scan(base_u, True)
+        for base_u in (
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y_q}/",
+        ):
+            _scan(base_u, False)
+
+    return available, ("CHIRPS v3.0" if used_v3 else "CHIRPS v2.0")
+
+
+def _read_chirps_gt_day(url: str, date_iso: str, cache_dir: str, lats_1d: np.ndarray, lons_1d: np.ndarray):
+    """Lee únicamente la ventana de Guatemala de un GeoTIFF/COG diario CHIRPS y lo remuestrea a 250 m."""
+    if not HAS_RASTERIO:
+        return None
+    H, W = len(lats_1d), len(lons_1d)
+    lon_min, lat_min, lon_max, lat_max = BBOX_GT
+    pad_box = (lon_min - 0.25, lat_min - 0.25, lon_max + 0.25, lat_max + 0.25)
+
+    def _extract_from_src(src):
+        win = rio_win_from_bounds(*pad_box, transform=src.transform)
+        arr = src.read(1, window=win, boundless=True, fill_value=-9999.0).astype(np.float32)
+        wtr = src.window_transform(win)
+        arr = np.where((arr < 0.0) | ~np.isfinite(arr), 0.0, arr)
+        lon0, dlon = float(wtr.c), float(wtr.a)
+        lat0, dlat = float(wtr.f), float(wtr.e)
+        rows = (lats_1d - (lat0 + 0.5 * dlat)) / dlat
+        cols = (lons_1d - (lon0 + 0.5 * dlon)) / dlon
+        return map_coordinates(
+            arr,
+            [np.broadcast_to(rows[:, None], (H, W)), np.broadcast_to(cols[None, :], (H, W))],
+            order=1,
+            mode="nearest",
+        ).astype(np.float32)
+
+    try:
+        if not url.endswith(".gz"):
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.cog"):
+                with rasterio.open(url) as src:
+                    return _extract_from_src(src)
+        else:
+            cdir = os.path.join(cache_dir, "chirps_daily")
+            os.makedirs(cdir, exist_ok=True)
+            tif_p = os.path.join(cdir, f"chirps_{date_iso}.tif")
+            if not os.path.exists(tif_p):
+                r = requests.get(url, timeout=35)
+                if r.status_code != 200:
+                    return None
+                with open(tif_p, "wb") as fh:
+                    fh.write(gzip.decompress(r.content))
+            with rasterio.open(tif_p) as src:
+                return _extract_from_src(src)
+    except Exception:
+        return None
+
+
+def apply_chirps_v3_bias_merging(
+    pp_15d: np.ndarray,
+    pp_by_date: dict,
+    anacafe_by_date: dict,
+    dates_used: list,
+    lats_1d: np.ndarray,
+    lons_1d: np.ndarray,
+    gt_mask: np.ndarray,
+    cache_dir: str,
+):
+    """
+    Fusión multiplicativa de sesgo WRF + ANACAFE + CHIRPS v3.0 (OMM-1090 / Funk et al., 2015):
+      - Donde hay cobertura ANACAFE (w_anacafe -> 1), predominan los registros reales in situ.
+      - Donde NO hay estaciones ANACAFE (Petén, Izabal, norte del país; w_anacafe -> 0), aplica
+        el factor suave multiplicativo CHIRPS v3.0 / WRF acotado a [0.55, 1.85], corrigiendo
+        la subestimación convectiva del modelo sin perder la estructura orográfica 250 m.
+    """
+    audit = {
+        "habilitado": False,
+        "version": "CHIRPS v3.0",
+        "dias_emparejados": 0,
+        "pbias_wrf_vs_chirps_antes_pct": None,
+        "pbias_wrf_vs_chirps_despues_pct": None,
+        "factor_medio_sin_estaciones": None,
+    }
+    if not dates_used or not HAS_RASTERIO:
+        return pp_15d, audit
+
+    years = sorted({int(d[:4]) for d in dates_used})
+    avail_urls, ver_label = _discover_chirps_daily_urls(years)
+    audit["version"] = ver_label
+    matched_dates = [d for d in dates_used if d in avail_urls and d in pp_by_date]
+    if len(matched_dates) < 3:
+        print(f"  Aviso {ver_label}: solo {len(matched_dates)} días disponibles en ventana; se conserva WRF+ANACAFE.", flush=True)
+        return pp_15d, audit
+
+    def _fetch_one(d_iso):
+        return d_iso, _read_chirps_gt_day(avail_urls[d_iso], d_iso, cache_dir, lats_1d, lons_1d)
+
+    H, W = pp_15d.shape
+    pp_ch_sum = np.zeros((H, W), dtype=np.float32)
+    pp_wrf_ov = np.zeros((H, W), dtype=np.float32)
+    ok_days = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        for d_iso, ch_arr in ex.map(_fetch_one, matched_dates):
+            if ch_arr is not None:
+                pp_ch_sum += ch_arr
+                pp_wrf_ov += pp_by_date[d_iso]
+                ok_days += 1
+
+    if ok_days < 3:
+        return pp_15d, audit
+
+    # Construir mapa espacial de cobertura ANACAFE (w_anacafe in [0, 1], sigma = 0.35 deg ~38 km)
+    st_coords = {}
+    for d_iso in dates_used:
+        for st in anacafe_by_date.get(d_iso, []):
+            if st.get("precip") is not None and st.get("id"):
+                st_coords[st["id"]] = (st["lat"], st["lon"])
+    ch, cw = 184, 184
+    lon_min, lat_min, lon_max, lat_max = BBOX_GT
+    clats = np.linspace(lat_max, lat_min, ch, dtype=np.float32)
+    clons = np.linspace(lon_min, lon_max, cw, dtype=np.float32)
+    inv_2s2 = 1.0 / (2.0 * 0.35 * 0.35)
+    w_coarse = np.zeros((ch, cw), dtype=np.float32)
+    for lat_s, lon_s in st_coords.values():
+        w_i = np.exp(-((clats[:, None] - lat_s) ** 2 + (clons[None, :] - lon_s) ** 2) * inv_2s2)
+        w_coarse = np.maximum(w_coarse, w_i)  # peso 1 cerca de estación, decae a 0 lejos
+
+    rr = np.linspace(0, ch - 1, H, dtype=np.float32)
+    cc = np.linspace(0, cw - 1, W, dtype=np.float32)
+    w_anacafe = map_coordinates(
+        w_coarse,
+        [np.broadcast_to(rr[:, None], (H, W)), np.broadcast_to(cc[None, :], (H, W))],
+        order=1,
+        mode="nearest",
+    ).astype(np.float32)
+    w_anacafe = np.clip(w_anacafe, 0.0, 1.0)
+
+    # Factor multiplicativo suave (escala ~15 km) preservando micro-relieve WRF 250 m
+    ch_smooth = gaussian_filter(pp_ch_sum, sigma=24.0)
+    wrf_smooth = gaussian_filter(pp_wrf_ov, sigma=24.0)
+    f_chirps = np.clip((ch_smooth + 2.5) / (wrf_smooth + 2.5), 0.55, 1.85).astype(np.float32)
+
+    blend_factor = w_anacafe + (1.0 - w_anacafe) * f_chirps
+    pp_merged = np.maximum(pp_15d * blend_factor, 0.0).astype(np.float32)
+    pp_ov_after = pp_wrf_ov * blend_factor
+
+    ch_tot = float(np.sum(pp_ch_sum[gt_mask]))
+    pb_before = round(100.0 * float(np.sum(pp_wrf_ov[gt_mask] - pp_ch_sum[gt_mask])) / max(ch_tot, 1.0), 2)
+    pb_after = round(100.0 * float(np.sum(pp_ov_after[gt_mask] - pp_ch_sum[gt_mask])) / max(ch_tot, 1.0), 2)
+    no_st_mask = gt_mask & (w_anacafe < 0.25)
+    f_mean = round(float(np.mean(f_chirps[no_st_mask])) if np.any(no_st_mask) else float(np.mean(f_chirps[gt_mask])), 3)
+
+    audit.update({
+        "habilitado": True,
+        "dias_emparejados": int(ok_days),
+        "pbias_wrf_vs_chirps_antes_pct": pb_before,
+        "pbias_wrf_vs_chirps_despues_pct": pb_after,
+        "factor_medio_sin_estaciones": f_mean,
+    })
+    print(
+        f"  ✓ Fusión multiplicativa {ver_label} ({ok_days} días): PBIAS nacional vs {ver_label} {pb_before:+.1f}% -> {pb_after:+.1f}% (factor zonas sin ANACAFE={f_mean}).",
+        flush=True,
+    )
+    return pp_merged, audit
+
+
 # ── DESCARGA PARALELA DE WRF INSIVUMEH DESDE OWNCLOUD (SOLO LECTURA) ─────────
 def fetch_wrf_diagnostic_window(
     clima_base: str,
@@ -696,6 +902,7 @@ def fetch_wrf_diagnostic_window(
     cnt_pp = cnt_t = cnt_rh = cnt_pinc = 0
     loocv_tmax, loocv_tmin, loocv_tmed, loocv_pp = [], [], [], []
     dates_used = []
+    pp_by_date = {}
 
     for rname in selected_runs:
         ymd = rname[:8]
@@ -711,6 +918,7 @@ def fetch_wrf_diagnostic_window(
                 pp, st_day, "precip", lats_1d, lons_1d, max_abs_resid=85.0, is_precip=True
             )
             loocv_pp.extend(pairs_p)
+            pp_by_date[dt_str] = pp
             pp_sum += pp
             pp_eff_days += (pp >= 5.0).astype(np.float32)
             dry_day = pp < 1.0
@@ -799,6 +1007,7 @@ def fetch_wrf_diagnostic_window(
         "n_days": max(cnt_pp, cnt_t),
         "soil_source": asml_source,
         "pp_15d": pp_sum,
+        "pp_by_date": pp_by_date,
         "pp_eff_days": pp_eff_days,
         "cdd_15d": cdd_max,
         "pp72h": pp72h,
@@ -936,6 +1145,7 @@ def fetch_wrf_forecast_15d(
     return {
         "n_days": max(cnt_pp, cnt_t),
         "pp_15d": pp_sum,
+        "pp_by_date": pp_by_date,
         "pp_eff_days": pp_eff_days,
         "cdd_15d": cdd_max,
         "pp72h": pp72h,
@@ -1974,13 +2184,16 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
             f"| {r['redd_nombre']} | {r['amenazas']['integrado']['ha_alto']:,.0f} | {r['amenazas']['integrado']['pct_alto']:.1f}% | {r['amenaza_dominante'].capitalize()} | {r['clima']['pp_15d_mm']} | {r['clima']['tmax_c']} | {r['clima']['tmin_min_c']} | {r['clima']['soil40_pct']}% | {r['clima']['isc']} |"
         )
 
+    ca = meta_info.get("chirps_audit") or {}
     md_lines += [
         "",
-        "## 5. Validación Estadística Diaria LOOCV (WRF Crudo vs. WRF+DEM+ANACAFE)",
+        "## 5. Validación Estadística Diaria LOOCV (WRF Crudo vs. WRF+DEM+ANACAFE) y Fusión CHIRPS v3.0",
         f"- **Tmax (°C):** {json.dumps(loocv.get('tmax_c'), ensure_ascii=False)}",
         f"- **Tmed (°C):** {json.dumps(loocv.get('tmed_c'), ensure_ascii=False)}",
         f"- **Tmin (°C):** {json.dumps(loocv.get('tmin_c'), ensure_ascii=False)}",
         f"- **Precipitación (mm):** {json.dumps(loocv.get('precip_mm'), ensure_ascii=False)}",
+        f"- **Fusión Multiplicativa {ca.get('version', 'CHIRPS v3.0')} (zonas sin cobertura ANACAFE):** {json.dumps(ca, ensure_ascii=False)}",
+        "- **Nota metodológica completa (PBIAS y umbrales Moriasi et al., 2007):** ver `ficha_tecnica_validacion_wrf.md`.",
     ]
 
     md_path = os.path.join(summary_dir, "ficha_climatica_quincenal.md")
@@ -2067,6 +2280,17 @@ def main():
     diag_wx = fetch_wrf_diagnostic_window(
         clima_base, clima_auth, cache_dir, lats_1d, lons_1d, dem_m, dem_smooth_4km, anacafe_by_date, max_days=args.max_days
     )
+    diag_wx["pp_15d"], chirps_audit = apply_chirps_v3_bias_merging(
+        diag_wx["pp_15d"],
+        diag_wx.get("pp_by_date") or {},
+        anacafe_by_date,
+        diag_wx["dates_used"],
+        lats_1d,
+        lons_1d,
+        gt_mask,
+        cache_dir,
+    )
+    diag_wx.pop("pp_by_date", None)
     fcst_wx = fetch_wrf_forecast_15d(
         clima_base, clima_auth, cache_dir, lats_1d, lons_1d, dem_m, dem_smooth_4km, diag_wx["soil40_last"], diag_wx["soil100_last"]
     )
@@ -2110,6 +2334,7 @@ def main():
         "dem_source": "DEM Guatemala 20 m (INAB/IGN) @ 250 m/píxel",
         "fire_model": "Adaptación CONAFOR México (SPPIF: ISC + p_incendios_exp INSIVUMEH + viento + combustible)",
         "loocv": diag_wx["loocv"],
+        "chirps_audit": chirps_audit,
     }
     web_json_path = os.path.join(REPO_ROOT, "data", "susceptibilidad", "susceptibilidad_quincenal.json")
     os.makedirs(os.path.dirname(web_json_path), exist_ok=True)
@@ -2174,6 +2399,11 @@ def main():
 
     # 11. Exportar tablas CSV, JSON y Ficha Climática
     table_files, summary_files = export_csv_tables_and_summary(diag_stats, fcst_stats, meta_info, dir_tables, dir_summary)
+    ficha_val_src = os.path.join(REPO_ROOT, "data", "metadata", "ficha_tecnica_validacion_wrf.md")
+    if os.path.exists(ficha_val_src):
+        ficha_val_dst = os.path.join(dir_summary, "ficha_tecnica_validacion_wrf.md")
+        shutil.copy2(ficha_val_src, ficha_val_dst)
+        summary_files.append(ficha_val_dst)
     # Copiar JSON maestro también en 02_TABLAS_ESTADISTICAS
     json_copy = os.path.join(dir_tables, "susceptibilidad_quincenal.json")
     with open(json_copy, "w", encoding="utf-8") as fh:

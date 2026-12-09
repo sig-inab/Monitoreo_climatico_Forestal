@@ -655,5 +655,50 @@
       "limitaciones": "Indicador regional de humedad modelada; debe complementarse en campo verificando textura, profundidad efectiva y drenaje del sitio.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Perfil de Humedad del Suelo WRF (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB."
     }
+  },
+  "validacion_metodologica": {
+    "titulo": "Validación Estadística LOOCV y Calibración WRF INSIVUMEH + Red ANACAFE + CHIRPS v3.0",
+    "archivo_ficha_completa": "data/metadata/ficha_tecnica_validacion_wrf.md",
+    "quincena_referencia": "2026-12_Q1 (2026-11-24 al 2026-12-08, 15 días completos)",
+    "referencia_en_tierra": "Red de ~128 estaciones meteorológicas automáticas ANACAFE (~1,545 cruces diarios estación–píxel) evaluados por validación cruzada estricta LOOCV (Leave-One-Out Cross-Validation).",
+    "justificacion_chirps": "WRF INSIVUMEH (4 km) es un modelo numérico dinámico de pronóstico sin asimilación de pluviómetros locales en tiempo real. La calibración diaria con estaciones ANACAFE elimina el sesgo donde existe red en tierra, mientras CHIRPS v3.0 corrige multiplicativamente el sesgo convectivo en zonas sin cobertura ANACAFE (Petén, Izabal, norte del país) y aporta la Normal OMM 1991–2020 y la memoria de sequía multimes (SPI-3 / SPEI-3).",
+    "indicador_pbias": {
+      "formula": "PBIAS = 100 × Σ(Modelo − Estación) / Σ(Estación)",
+      "valor_optimo": "0.0% (entre más cercano a cero esté |PBIAS|, menor es el error sistemático)",
+      "interpretacion_negativo": "Signo negativo indica subestimación del modelo respecto a los registros reales en estación (ej. −45.15% implica que por cada 100 mm reales en tierra, WRF crudo estimó ~55 mm).",
+      "interpretacion_positivo_cercano_cero": "Pasar de −45.15% a +1.27% representa un avance sustancial: reduce el sesgo de 45% a solo 1.3% (101.3 mm estimados por cada 100 mm reales).",
+      "umbrales_moriasi_2007": {
+        "muy_bueno": "|PBIAS| < 10% (WRF calibrado: +1.27% lluvia, −0.31% Tmax)",
+        "bueno": "10% <= |PBIAS| < 15%",
+        "satisfactorio": "15% <= |PBIAS| < 25%",
+        "insatisfactorio": "|PBIAS| >= 25% (WRF crudo: −45.15% lluvia)"
+      }
+    },
+    "benchmark_loocv_15d": [
+      {
+        "variable": "Tmax (°C)",
+        "n": 1541,
+        "wrf_crudo": { "r2": 0.458, "rmse": 2.90, "mae": 2.35, "pbias_pct": -5.71 },
+        "wrf_calibrado": { "r2": 0.679, "rmse": 2.23, "mae": 1.69, "pbias_pct": -0.31 }
+      },
+      {
+        "variable": "Tmed (°C)",
+        "n": 1549,
+        "wrf_crudo": { "r2": 0.619, "rmse": 1.78, "mae": 1.35, "pbias_pct": -2.94 },
+        "wrf_calibrado": { "r2": 0.700, "rmse": 1.58, "mae": 1.18, "pbias_pct": -0.42 }
+      },
+      {
+        "variable": "Tmin (°C)",
+        "n": 1542,
+        "wrf_crudo": { "r2": 0.266, "rmse": 2.37, "mae": 1.83, "pbias_pct": -3.85 },
+        "wrf_calibrado": { "r2": 0.474, "rmse": 2.01, "mae": 1.52, "pbias_pct": -0.59 }
+      },
+      {
+        "variable": "Precipitación (mm)",
+        "n": 1549,
+        "wrf_crudo": { "r2": 0.072, "rmse": 5.20, "mae": 1.28, "pbias_pct": -45.15 },
+        "wrf_calibrado": { "r2": 0.162, "rmse": 4.94, "mae": 1.46, "pbias_pct": 1.27 }
+      }
+    ]
   }
 }

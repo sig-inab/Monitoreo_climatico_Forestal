@@ -1130,17 +1130,22 @@
       function renderValidationBox() {
         const meta = DATA.meta || {};
         const l = meta.loocv || {};
+        const ca = meta.chirps_audit || {};
         const row = (lbl, obj, unit) => {
           if (!obj || !obj.wrf_calibrado) return `<div class="val-row"><span>${lbl}</span><span>Sin cruces</span></div>`;
           const c = obj.wrf_calibrado;
           return `<div class="val-row"><span>${lbl} (n=${obj.n_muestras})</span><strong>R² ${c.r2} · RMSE ${c.rmse}${unit}</strong></div>`;
         };
+        const chirpsLine = ca.habilitado
+          ? `<div class="val-row"><span>${esc(ca.version || 'CHIRPS v3.0')} (${ca.dias_emparejados}d)</span><strong>PBIAS ${ca.pbias_wrf_vs_chirps_despues_pct}%</strong></div>`
+          : '';
         document.getElementById('validationBox').innerHTML = `
-          <div class="val-title">Calibración WRF + ANACAFE (LOOCV)</div>
+          <div class="val-title">Calibración WRF + ANACAFE + CHIRPS</div>
           ${row('Tmax', l.tmax_c, '°C')}
           ${row('Tmed', l.tmed_c, '°C')}
           ${row('Tmin', l.tmin_c, '°C')}
           ${row('Lluvia', l.precip_mm, 'mm')}
+          ${chirpsLine}
           <div style="margin-top:5px;font-size:10px;color:#737373;">
             WRF: ${esc(meta.latest_wrf_run || '-')} · ${esc(meta.diag_start || '')} a ${esc(meta.diag_end || '')}
           </div>
