@@ -78,7 +78,7 @@ $$\text{SuscDesliz} = \left(0.45 \times S_{\text{pend}} + 0.30 \times S_{\text{s
 * $S_{\text{pend}} = \min(1.0, \; \text{Pendiente} / 35^\circ)$ (Derivada del DEM SRTM 30m).
 * $S_{\text{suelo}} = \min(1.0, \; \max(0.0, \; (\text{HumedadSuelo} - 0.20) / 0.28))$ (ERA5-Land capa 1).
 * $S_{\text{lluvia}} = \min(1.0, \; \text{LluviaMensual} / 300\text{ mm})$ (CHIRPS acumulada 30 días).
-* $F_{\text{veg}} = 1.2 - (0.4 \times \text{NDVI})$: Factor de amortiguamiento radical por cobertura forestal (MODIS).
+* $F_{\text{veg}} = 1.2 - (0.4 \times \text{NDVI})$: Factor de amortiguamiento radical por cobertura forestal (Copernicus Sentinel-3 OLCI 300 m reesampleado a 250 m; MODIS descontinuado en producción).
 
 | Índice Deslizamiento | Nivel de Riesgo | Acción en Proyectos Forestales |
 | :--- | :--- | :--- |
@@ -381,15 +381,58 @@ Para consumo diferenciado en GitHub Pages y en **ArcGIS Enterprise (`sig.inab.go
 * **Coincidencia exacta Banderita – Mapa – Leyenda:** El valor puntual mostrado en la banderita al hacer clic se extrae **directamente de la misma matriz/ráster calibrado** que renderiza la capa activa y su leyenda (cero discrepancias visuales o numéricas).
 * **Pronóstico por turnos (0–72 h) vs. Extendido (7 días):** Los turnos operativos Mañana (08:00), Tarde (14:00) y Noche (20:00) hasta 72 h provienen de **ECMWF IFS Open Data**. **Open-Meteo** se mantiene exclusivamente en una pestaña separada de *"Pronóstico Extendido (7 días)"*, sin modificar jamás el valor puntual de la banderita.
 
-### 9.4. Gobernanza de Almacenamiento en ownCloud (`Spaces > SIG > CLIMA > GITHUB`)
-Todos los productos generados por los pipelines se organizan automáticamente vía WebDAV (`scripts/owncloud_client.py`) en las 4 carpetas institucionales oficiales:
-* **`01_MONITOREO_DIARIO/`:** Rásteres crudos (*Bronze*) y calibrados a 30 m (*Silver/Gold*) del Dashboard 1 (*Monitoreo Diario*).
-* **`02_CLIMATOLOGIA/`:** Series mensuales, $ET_0$ FAO-56 Penman-Monteith, Balance Hídrico ($P - ET_0$), SPI, SPEI-3/6/12, CDD y normales OMM del Dashboard 2 (*Climatología Forestal*).
-* **`03_ESCENARIOS/`:** Productos de escenarios climáticos, monitoreo del fenómeno El Niño / La Niña (ENSO) y capas prospectivas derivadas.
-* **`04_ANACAFE/`:** Respaldos mensuales cerrados guardados directamente en esta carpeta (`anacafe_mensual_YYYY-MM.csv`, un CSV independiente por cada mes calendario completado).
-  * **`04_ANACAFE/01_HISTORICO/`:** Archivo histórico maestro (`anacafe_historico_diario.csv`, actualizado y sobrescrito diariamente con todas las estaciones sin duplicados) junto con sus capas espaciales (`GeoJSON` / `GPKG`).
+### 9.4. Gobernanza de Almacenamiento en ownCloud (`Spaces > SIG > CLIMA`)
+Todos los productos generados por los pipelines se organizan automáticamente vía WebDAV (`scripts/owncloud_client.py`) respetando separación estricta de lectura/escritura y privacidad:
+* **`CLIMA/INSIVUMEH/` (SOLO LECTURA — prohibida toda escritura):** insumos oficiales WRF (`ecmwf_bmj_4km`, `regional/translated`, `gfsd1/translated`) y carpetas de saturación de suelo.
+* **`CLIMA/GITHUB/` (productos operativos y estaciones):**
+  * **`01_MONITOREO_DIARIO/`:** Rásteres crudos (*Bronze*) y calibrados a 250 m (*Silver/Gold*) del visor *Monitoreo Diario*.
+  * **`02_CLIMATOLOGIA/`:** Series mensuales, $ET_0$ FAO-56 Penman-Monteith, Balance Hídrico ($P - ET_0$), SPI, SPEI-3/6/12, CDD y normales OMM 1991–2020.
+  * **`03_ESCENARIOS/`:** Productos de escenarios climáticos, monitoreo ENSO y series históricas REDD+.
+  * **`04_ANACAFE/`:** Respaldos mensuales cerrados (`anacafe_mensual_YYYY-MM.csv`) y `04_ANACAFE/01_HISTORICO/` (`anacafe_historico_diario.csv` + GeoJSON/GPKG).
+  * **`05_ICC/` (ESTRICTAMENTE PRIVADO — CERO publicación en GitHub):**
+    * `05_ICC/icc_mensual_YYYY-MM.csv`: respaldos mensuales cerrados de la red privada REDMET ICC (61 estaciones activas autorizadas).
+    * `05_ICC/01_HISTORICO/`: `icc_historico_diario.csv` (crudo intacto), `icc_metadata.json` y `reporte_qc_estaciones.json`.
+    * `05_ICC/02_INTEGRADO_ANACAFE_ICC/`: `estaciones_integradas_diario.csv` (etiquetado con banderas `qc_*`) y `estaciones_integradas_limpias.csv` (capa *Plata* lista para calibración conjunta en memoria temporal).
+* **`CLIMA/PRODUCTOS_BOLETIN/YYYY-MM_Q1|Q2/` (entregables quincenales oficiales — días 1 y 16):**
+  * `01_RASTERS_250M/` (GeoTIFFs LZW `EPSG:4326` + `GTM` + `README_BOLETIN.txt`)
+  * `02_TABLAS_ESTADISTICAS/` (CSVs UTF-8 BOM por municipio, departamento, Región/Subregión INAB, Región REDD+, programas PINPEP/PROBOSQUE/PINFOR/Repoblación y ecosistemas + JSON maestro)
+  * `03_GRAFICOS_PNG/` (5 gráficos 300 DPI)
+  * `04_MAPAS_BOLETIN/` (7 mapas cartográficos automáticos 300 DPI en PNG y PDF)
+  * `05_RESUMEN_CLIMATICO/` (`ficha_climatica_quincenal.md/.html` y `ficha_tecnica_validacion_wrf.md`).
 
 ### 9.5. Seguridad de Despliegue y Cero Exposición de Secretos (OWASP A02 / A05)
-* **Prohibición absoluta de secretos en código cliente o repositorio:** Ningún archivo `.html`, `.js`, `.py` ni `.yml` puede contener API keys, tokens de ownCloud/WebDAV, llaves JSON de cuentas de servicio (`*service_account*.json`), `.cdsapirc` ni tokens de CopernicusLAC.
-* **Inyección segura en CI/CD:** Toda credencial se administra exclusivamente en **GitHub Secrets** pasados por bloque `env:`, con permisos mínimos (`permissions: contents: read` a nivel global) y acciones fijadas por hash SHA completo verificado.
+* **Prohibición absoluta de secretos y datos privados en código cliente o repositorio:** Ningún archivo `.html`, `.js`, `.py` ni `.yml` puede contener API keys, tokens WebDAV, credenciales REDMET ICC (`ICC_API_USER` / `ICC_API_PASSWORD`), llaves JSON de cuentas de servicio ni registros crudos de la red privada ICC.
+* **Inyección segura en CI/CD:** Toda credencial se administra exclusivamente en **GitHub Secrets** pasados por bloque `env:`, con permisos mínimos (`permissions: contents: read` a nivel global; `harvest_icc_private.yml` opera 100% en solo lectura sobre GitHub) y acciones fijadas por hash SHA completo verificado.
+
+---
+
+## 10. Control de Calidad OMM-488 (*Buddy Check*), Calibración Conjunta ANACAFE+ICC y Susceptibilidad Quincenal WRF
+
+### 10.1. Arquitectura Medallion de Estaciones y Control de Calidad OMM-488 (`scripts/qc_estaciones_omm.py`)
+Antes de calibrar cualquier capa, los registros diarios de **ANACAFE (~128 estaciones)** y **REDMET ICC (61 estaciones privadas)** pasan por un flujo de limpieza en 2 niveles que elimina fallas instrumentales sin descartar eventos climáticos extremos reales:
+1. **Nivel 1 — Fallas determinísticas de hardware (imposibles físicamente):**
+   * Orden térmico inválido ($T_{\min} > T_{\max}$ o $T_{\text{med}}$ fuera de rango).
+   * Amplitud diurna $< 0.4\text{ °C}$ (sensor congelado / lectura parcial) o $> 28\text{ °C}$.
+   * Persistencia plana ("sensor pegado"): $|\Delta T| < 0.01\text{ °C}$ durante $\ge 3$ días seguidos.
+   * Humedad relativa $\le 2\%$ o $> 100\%$ (sensor desconectado).
+   * Desvío $> \pm 8.5\text{ °C}$ respecto al gradiente altitudinal de Guatemala ($T_{\text{esp}}(z) = 27.5 - 0.0058 \cdot z$, usando `DEM_Guatemala_20m` cuando falta `altitud_msnm`), neutralizando automáticamente estaciones costeras/hidrológicas con termómetros averiados.
+2. **Nivel 2 — Consenso Espacial (*Buddy Check* OMM-488) para preservar extremos reales (`EXTREMO_VALIDADO`):**
+   * **Lluvia $> 200\text{ mm/día}$ (huracanes/tormentas):** se conserva si $\ge 1$ estación vecina ($< 55\text{ km}$) reportó $\ge 45\text{ mm/día}$ en ventana $\pm 1$ día; solo se excluye (`EXCL_LLUVIA_AISLADA`) si es un pico aislado de balancín.
+   * **Saltos térmicos $> 7.5\text{ °C/día}$ o anomalías $5.5\text{–}8.5\text{ °C}$:** se conservan con señal coherente en vecinas ($< 60\text{ km}$, ajustadas por altitud).
+   * **Pluviómetro en `0.0 mm` ($\ge 30$ días):** solo se marca `EXCL_PLUVIO_TAPADO` si vecinas ($< 45\text{ km}$) acumularon $\ge 40\text{ mm}$ en las mismas fechas (jamás confunde sequías reales con sensor tapado).
+   * La exclusión se aplica **por variable individual**, preservando las variables sanas de la misma estación.
+
+### 10.2. Calibración Conjunta WRF + ANACAFE + ICC + CHIRPS v3.0 y Benchmarks LOOCV
+* **Temperatura (`Tmax`, `Tmed`, `Tmin`):** WRF 4 km $\rightarrow$ `DEM_Guatemala_20m` ($-0.0065\text{ °C/m}$) $\rightarrow$ calibración diaria residual con decaimiento gaussiano ($\sigma = 0.35^\circ \approx 38\text{ km}$) usando `estaciones_integradas_limpias.csv` (~189 estaciones). Benchmark verificado (`2026-12_Q1`, $n \approx 2{,}293$): $T_{\text{med}}$ $R^2 = 0.890$ (RMSE $1.45\text{ °C}$, PBIAS $-0.22\%$); $T_{\max}$ $R^2 = 0.869$ (RMSE $1.93\text{ °C}$, PBIAS $-0.19\%$); $T_{\min}$ $R^2 = 0.775$ (RMSE $1.85\text{ °C}$, PBIAS $-0.40\%$).
+* **Precipitación:** calibración diaria con estaciones limpias donde existe cobertura (`PBIAS` de $-55.0\%$ en WRF crudo a **$-1.19\%$**, categoría *Muy Bueno* según Moriasi et al., 2007: $|\text{PBIAS}| < 10\%$) + **fusión multiplicativa CHIRPS v3.0** (`0.55–1.85`, OMM-1090 / Funk et al., 2015) ponderada por $(1 - w_{\text{estaciones}})$ en regiones sin red (Petén, Izabal, norte).
+
+### 10.3. Las 5 Amenazas Oficiales Quincenales + Perfil de Humedad de Suelo (`update_insivumeh_susceptibilidad.py`)
+Todas calculadas sobre la malla maestra 250 m (`1840 × 1840`, con **NDVI Copernicus Sentinel-3 OLCI reesampleado a 250 m**) en doble horizonte (**Diagnóstico últimos 15 días** y **Perspectiva próximos 15 días**):
+1. **Incendios Forestales (CONAFOR México SPPIF adaptado):** $\text{ISC} = 100 \cdot (0.68 \cdot \text{CombMuerto}(T_{\max}, 100-\text{HR}, \text{CDD}, P_{15\text{d}}) + 0.32 \cdot \text{CombVivo}(\text{NDVI}_{250\text{m}}))$; $\text{Peligro} = 0.42\cdot\text{ISC} + 0.33\cdot p_{\text{inc\_exp}}(\text{INSIVUMEH}) + 0.15\cdot V_{\max} + 0.10\cdot F_{\text{eco}}$.
+2. **Sequía Forestal (`CDI-WRF`):** déficit $P_{15\text{d}}$ + humedad profunda WRF (`soilw40_100cm`, `soilw100_200cm`) + $T_{\max}/\text{ET}_0$ + $\text{NDVI}_{250\text{m}}$ + memoria multimes **SPEI-3**.
+3. **Deslizamientos Forestales:** pendiente DEM 20 m + lluvia detonante (`pp72h`, `pp15d`) + saturación del perfil 40–200 cm (`soilw3d` o `ASMU/ASML`) + protección vegetal (`1 - NDVI`).
+4. **Heladas Forestales:** mínimo absoluto quincenal de $T_{\min}$ calibrada + sensación fría `s_frio`.
+5. **Índice Integrado Multi-Amenaza (`IAF`):** $0.55\cdot\max + 0.45\cdot\text{promedio}(\text{top }2)$ + capa de amenaza dominante.
+6. **Perfil de Humedad del Suelo (Boletín Plantaciones):** 4 clases (*Déficit profundo*, *Solo superficie húmeda*, *Reserva radicular adecuada*, *Suelo saturado*) contrastando `soilw40_100cm` frente a `pp72h`.
+
 

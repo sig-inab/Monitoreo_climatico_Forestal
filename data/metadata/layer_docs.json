@@ -4,9 +4,9 @@
     "pais": "República de Guatemala",
     "proyeccion_geotiff": "WGS 84 (EPSG:4326) · Despliegue web en Web-Mercator (EPSG:3857)",
     "resolucion_salida": "250 m/pix (malla nacional homogénea 1840×1840 px basada en DEM_Guatemala_20m INAB/IGN)",
-    "actualizacion": "Monitoreo Diario: 2 ciclos/día (03:00 y 15:00 h GT) · Climatología: 2 actualizaciones/mes · Estaciones ANACAFE: tiempo real",
+    "actualizacion": "Monitoreo Diario: 2 ciclos/día (03:00 y 15:00 h GT) · Boletín WRF Quincenal: días 1 y 16 · Climatología: 2 actualizaciones/mes · Estaciones ANACAFE + ICC (privado): diario con QC OMM-488",
     "licencia_uso": "Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias. Información técnico-referencial para gestión forestal; las alertas oficiales de protección civil y meteorología corresponden a INSIVUMEH y CONRED.",
-    "nota_edicion": "Fuente única de verdad (Single Source of Truth): alimenta simultáneamente la documentación en contenido.html y los archivos README_{capa}.txt empaquetados en cada descarga .zip."
+    "nota_edicion": "Fuente única de verdad (Single Source of Truth): alimenta simultáneamente la página Contenido/Metadatos en Experience Builder y los archivos README_{capa}.txt empaquetados en cada descarga .zip."
   },
   "layers": {
     "precip": {
@@ -33,19 +33,19 @@
       "categoria": "Monitoreo Diario",
       "unidad": "°C",
       "dashboard": "Monitoreo Diario",
-      "fuentes": "ECMWF IFS 0.25° + Red Meteorológica ANACAFE (127+ estaciones) + DEM_Guatemala_20m (INAB/IGN)",
-      "sensor_reanalisis": "Modelo atmosférico global ECMWF IFS Open Data calibrado con estaciones automáticas ANACAFE",
-      "resolucion_nativa": "0.25° (~27 km) + observaciones puntuales in-situ",
+      "fuentes": "ECMWF IFS 0.25° + Red Meteorológica ANACAFE y Red Privada REDMET ICC (~189 estaciones con QC OMM-488) + DEM_Guatemala_20m (INAB/IGN)",
+      "sensor_reanalisis": "Modelo atmosférico global ECMWF IFS Open Data calibrado con estaciones automáticas ANACAFE e ICC (uso privado en memoria, sin publicación de registros ICC)",
+      "resolucion_nativa": "0.25° (~27 km) + observaciones puntuales in-situ depuradas por OMM-488 + Buddy Check",
       "resolucion_despliegue": "250 m/pix (malla nacional INAB)",
       "temporalidad": "Diaria (media 24 h) · Horizontes Hoy, +24 h, +48 h y +72 h · Actualización 2×/día",
       "periodo_referencia": "Operativo diario continuo (ciclos 00/12 UTC)",
-      "descripcion": "Temperatura media diaria del aire a 2 metros sobre el suelo, desagregada por gradiente térmico adiabático y corregida con estaciones meteorológicas locales.",
+      "descripcion": "Temperatura media diaria del aire a 2 metros sobre el suelo, desagregada por gradiente térmico adiabático y corregida con ~189 estaciones meteorológicas locales depuradas por control de calidad OMM-488.",
       "formula": "T_cal(x,y) = T_IFS(x,y) + Γ × (Z_DEM(x,y) − Z_IFS(x,y)) + ε_IDW(x,y)",
-      "variables_formula": "T_IFS: temperatura a 2 m de ECMWF IFS (°C); Γ = −0.0065 °C/m (gradiente adiabático estándar OMM); Z_DEM − Z_IFS: diferencia altitudinal (m); ε_IDW: campo suavizado de residuales observados (T_ANACAFE − T_fisica) interpolado y evaluado mediante validación cruzada LOOCV.",
-      "metodologia": "Desagregación topoclimática física sobre DEM_Guatemala_20m seguida de calibración híbrida de residuales con las estaciones activas de la Red ANACAFE. Cada corrida calcula y publica automáticamente R², RMSE, MAE, PBIAS y NSE mediante LOOCV.",
+      "variables_formula": "T_IFS: temperatura a 2 m de ECMWF IFS (°C); Γ = −0.0065 °C/m (gradiente adiabático estándar OMM); Z_DEM − Z_IFS: diferencia altitudinal (m); ε_IDW: campo suavizado de residuales observados (T_estaciones_limpias − T_fisica, integrando ANACAFE + ICC privado) interpolado y evaluado mediante validación cruzada LOOCV.",
+      "metodologia": "Desagregación topoclimática física sobre DEM_Guatemala_20m seguida de calibración híbrida de residuales con la base limpia OMM-488 (ANACAFE + REDMET ICC en memoria privada). Cada corrida calcula y publica automáticamente R², RMSE, MAE, PBIAS y NSE mediante LOOCV.",
       "uso_forestal_umbrales": "< 10 °C: ambiente frío de alta montaña; 18–28 °C: rango óptimo para la mayoría de especies forestales tropicales y subtropicales; > 34 °C: estrés térmico agudo y alto riesgo de propagación de incendios forestales.",
-      "limitaciones": "La densidad de estaciones ANACAFE es mayor en la franja cafetalera y menor en tierras bajas de Petén, donde predomina el campo físico desagregado de ECMWF IFS.",
-      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Temperatura Superficial Calibrada 2 m (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes primarias: ECMWF IFS y Red ANACAFE."
+      "limitaciones": "La densidad de estaciones ANACAFE + ICC cubre con alta precisión la franja cafetalera, Altiplano y Costa Sur, siendo menor en tierras bajas de Petén donde predomina el campo físico desagregado de ECMWF IFS.",
+      "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Temperatura Superficial Calibrada 2 m (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuentes primarias: ECMWF IFS, Red ANACAFE y Red REDMET ICC."
     },
     "wind": {
       "nombre": "Velocidad y Vectores de Viento (10 m)",
@@ -546,8 +546,8 @@
       "categoria": "Susceptibilidad Quincenal (WRF Oficial)",
       "unidad": "índice 0–100 (5 clases oficiales: Muy Baja a Muy Alta)",
       "dashboard": "Susceptibilidad Climática Forestal (susceptibilidad.html)",
-      "fuentes": "INSIVUMEH (WRF ecmwf_bmj_4km / regional / gfsd1) + Red ANACAFE + DEM_Guatemala_20m (INAB/IGN) + Copernicus Sentinel-3 OLCI NDVI (250 m) + SPEI-3",
-      "sensor_reanalisis": "Modelo numérico mesoescala WRF INSIVUMEH (4 km) calibrado diariamente con estaciones ANACAFE (LOOCV) y Sentinel-3 OLCI",
+      "fuentes": "INSIVUMEH (WRF ecmwf_bmj_4km / regional / gfsd1) + Red ANACAFE + Red Privada REDMET ICC (~189 estaciones, QC OMM-488) + CHIRPS v3.0 + DEM_Guatemala_20m + Copernicus Sentinel-3 OLCI NDVI (250 m) + SPEI-3",
+      "sensor_reanalisis": "Modelo numérico mesoescala WRF INSIVUMEH (4 km) calibrado diariamente con estaciones limpias ANACAFE + ICC (LOOCV), fusión multiplicativa CHIRPS v3.0 y Sentinel-3 OLCI",
       "resolucion_nativa": "WRF 4 km + Sentinel-3 OLCI 300 m + DEM 20 m",
       "resolucion_despliegue": "250 m/pix (WGS84 EPSG:4326 y GTM oficial IGN)",
       "temporalidad": "Quincenal (días 1 y 16) · Doble horizonte: Diagnóstico (últimos 15 días) y Perspectiva (próximos 15 días)",
@@ -555,7 +555,7 @@
       "descripcion": "Envolvente sintética multi-amenaza (0–100) que integra Incendios Forestales (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas, cuantificando hectáreas exactas en GTM por municipio, departamento, Región/Subregión INAB, Región REDD+, PINPEP, PROBOSQUE, Obligaciones de Repoblación y Ecosistemas Estratégicos.",
       "formula": "IAF = 0.55 · max(S_inc, S_seq, S_des, S_hel) + 0.45 · promedio(2 amenazas principales)",
       "variables_formula": "S_inc, S_seq, S_des, S_hel: puntajes continuos (0–100) de Incendios (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas a 250 m/pix.",
-      "metodologia": "Reescalado topográfico diario de corridas WRF 4 km a 250 m con DEM 20 m, calibración diaria residual con estaciones ANACAFE (validación LOOCV) y cruce espacial sin PII contra el patrimonio forestal activo del INAB.",
+      "metodologia": "Reescalado topográfico diario de corridas WRF 4 km a 250 m con DEM 20 m, calibración diaria residual con la base limpia OMM-488 (ANACAFE + ICC privado, validación LOOCV), fusión multiplicativa CHIRPS v3.0 en zonas sin estaciones y cruce espacial sin PII contra el patrimonio forestal activo del INAB.",
       "uso_forestal_umbrales": "0–20 Muy Baja; 20–40 Baja; 40–60 Moderada; 60–80 Alta; 80–100 Muy Alta. Insumo directo para boletines climáticos forestales quincenales.",
       "limitaciones": "Los datos del horizonte Perspectiva (próximos 15 días) reflejan pronóstico dinámico WRF oficial sujeto a incertidumbre sinóptica propia de plazos medios.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Índice Integrado Multi-Amenaza Forestal IAF a 250 m [Conjunto de datos geoespaciales]. Plataforma AstrOnium — Monitoreo Climático Forestal de Guatemala."
@@ -728,8 +728,9 @@
     ],
     "control_calidad_estaciones_omm488": {
       "arquitectura": "Medallion (Bronce: crudos privados intactos; Plata: estaciones_integradas_limpias.csv con banderas qc_temp/qc_precip/qc_rh; Oro: calibración directa de capas 250 m).",
-      "nivel_1_hardware": "Descarta exclusivamente fallas físicas imposibles: orden Tmin>Tmax, amplitud <0.4 °C o >28 °C, sensor pegado >=3 días consecutivos, HR<=2% o >100%, y desvío altitudinal >8.5 °C respecto al gradiente de Guatemala (27.5 − 0.0058·z).",
-      "nivel_2_buddy_check_extremos": "Preserva eventos climáticos extremos reales (EXTREMO_VALIDADO): lluvias >200 mm/d se conservan si >=1 vecina (<55 km) reporta >=45 mm/d en ±1 día; saltos térmicos >7.5 °C/d se conservan con señal coherente en vecinas (<60 km); pluviómetros en 0.0 mm >=30d solo se excluyen si vecinas (<45 km) acumulan >=40 mm (no descarta sequías reales)."
+      "nivel_1_hardware": "Descarta exclusivamente fallas físicas imposibles: orden Tmin>Tmax, amplitud <0.4 °C o >28 °C, sensor pegado >=3 días consecutivos, HR<=2% o >100%, y desvío altitudinal >8.5 °C respecto al gradiente de Guatemala (27.5 − 0.0058·z, completando altitud con DEM_Guatemala_20m).",
+      "nivel_2_buddy_check_extremos": "Preserva eventos climáticos extremos reales (EXTREMO_VALIDADO): lluvias >200 mm/d se conservan si >=1 vecina (<55 km) reporta >=45 mm/d en ±1 día; saltos térmicos >7.5 °C/d se conservan con señal coherente en vecinas (<60 km); pluviómetros en 0.0 mm >=30d solo se excluyen si vecinas (<45 km) acumulan >=40 mm (no descarta sequías reales).",
+      "auditoria_verificada_2026": "23,560 registros evaluados -> 22,766 registros limpios aprobados (ANACAFE: 97.4% temperatura y 100% lluvia válida; ICC privado: 15 tormentas >200 mm/d preservadas por Buddy Check, 1 pico aislado de lluvia rechazado, 2,124 lecturas de sensores térmicos averiados/pegados y 556 registros HR nula filtrados)."
     }
   }
 }
