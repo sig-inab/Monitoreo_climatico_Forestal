@@ -54,6 +54,7 @@ import shutil
 import sys
 import tempfile
 import time
+import xml.sax.saxutils as _sax
 import numpy as np
 import requests
 from PIL import Image
@@ -2247,6 +2248,271 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
     return exported_tables, [md_path, html_path]
 
 
+def _score_to_label_es(score: float) -> str:
+    if score >= 80.0:
+        return "Muy Alta"
+    if score >= 60.0:
+        return "Alta"
+    if score >= 40.0:
+        return "Moderada"
+    if score >= 20.0:
+        return "Baja"
+    return "Muy Baja"
+
+
+def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict, meta_info: dict, out_dir: str) -> list:
+    """
+    Genera la capa vectorial oficial lista para publicar en ArcGIS Enterprise Portal:
+      - municipios_susceptibilidad_WRF.geojson (340 polígonos con atributos planos Diagnóstico + Perspectiva 15d)
+      - municipios_susceptibilidad_WRF.geojson.xml (metadatos estándar ArcGIS / ISO 19115 listos para importar)
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    diag_by_cod = {int(m["codigo"]): m for m in (diag_stats.get("municipios") or [])}
+    fcst_by_cod = {int(m["codigo"]): m for m in (fcst_stats.get("municipios") or [])}
+    if not diag_by_cod:
+        return []
+
+    # Descargar geometrías oficiales de Municipios_SubregionesINAB en WGS84 (EPSG:4326)
+    feats_raw = []
+    offset = 0
+    while True:
+        r = requests.get(
+            f"{BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query",
+            params={
+                "where": "1=1",
+                "outFields": "codigo,municipio",
+                "returnGeometry": "true",
+                "outSR": "4326",
+                "maxAllowableOffset": "0.0008",
+                "resultOffset": str(offset),
+                "resultRecordCount": "500",
+                "f": "geojson",
+            },
+            timeout=60,
+        )
+        r.raise_for_status()
+        batch = r.json().get("features") or []
+        feats_raw.extend(batch)
+        if len(batch) < 500:
+            break
+        offset += len(batch)
+
+    dom_es = {"sequia": "Sequía", "incendios": "Incendios", "deslizamientos": "Deslizamientos", "heladas": "Heladas"}
+    soil_lbls = {
+        "c1": "Déficit profundo",
+        "c2": "Solo superficie húmeda",
+        "c3": "Reserva radicular adecuada",
+        "c4": "Suelo saturado",
+    }
+
+    # Agrupar polígonos por código municipal (en caso de multipolígonos divididos en filas)
+    geoms_by_cod = {}
+    for ft in feats_raw:
+        p = ft.get("properties") or {}
+        cod = int(p.get("codigo") or 0)
+        g = ft.get("geometry")
+        if cod not in diag_by_cod or not g:
+            continue
+        if cod not in geoms_by_cod:
+            geoms_by_cod[cod] = g
+        else:
+            # Combinar en MultiPolygon si hubiera varios registros con el mismo código
+            g0 = geoms_by_cod[cod]
+            p0 = [g0["coordinates"]] if g0["type"] == "Polygon" else list(g0["coordinates"])
+            p1 = [g["coordinates"]] if g["type"] == "Polygon" else list(g["coordinates"])
+            geoms_by_cod[cod] = {"type": "MultiPolygon", "coordinates": p0 + p1}
+
+    out_features = []
+    for cod, geom in sorted(geoms_by_cod.items()):
+        m = diag_by_cod[cod]
+        fm = fcst_by_cod.get(cod) or m
+        am = m["amenazas"]
+        fam = fm["amenazas"]
+        cl = m["clima"]
+        fcl = fm["clima"]
+        ps = m["perfil_suelo"]
+        pt = m["patrimonio"]
+
+        ps_dom_k = max(("c1", "c2", "c3", "c4"), key=lambda k: float(ps.get(k) or 0.0))
+        pat_ha_alto = round(
+            pt["PINPEP"]["integrado"]["ha_alto"]
+            + pt["PROBOSQUE"]["integrado"]["ha_alto"]
+            + pt["PINFOR"]["integrado"]["ha_alto"]
+            + pt["REPOBLACION"]["integrado"]["ha_alto"],
+            2,
+        )
+        pat_proy_alto = int(
+            pt["PINPEP"]["integrado"]["proy_alto"]
+            + pt["PROBOSQUE"]["integrado"]["proy_alto"]
+            + pt["PINFOR"]["integrado"]["proy_alto"]
+            + pt["REPOBLACION"]["integrado"]["proy_alto"]
+        )
+
+        props = {
+            "codigo": cod,
+            "municipio": m["municipio"],
+            "cod_dep": int(m["cod_dep"]),
+            "depto": m["depto"],
+            "region_inab": INAB_REGION_NAMES.get(m["codreg"], m["codreg"]),
+            "codreg": m["codreg"],
+            "subregion_inab": m["codsubreg"],
+            "region_redd": m["redd_nombre"],
+            "ha_total": round(float(m["ha_total"]), 2),
+            "periodo_id": meta_info.get("period_id", ""),
+            "periodo_etiqueta": meta_info.get("period_label", ""),
+            "amenaza_dominante": dom_es.get(m["amenaza_dominante"], m["amenaza_dominante"]),
+            # Diagnóstico 15 días — 5 Amenazas
+            "iaf_score": am["integrado"]["score"],
+            "iaf_nivel": _score_to_label_es(am["integrado"]["score"]),
+            "iaf_ha_alto": am["integrado"]["ha_alto"],
+            "iaf_pct_alto": am["integrado"]["pct_alto"],
+            "inc_score": am["incendios"]["score"],
+            "inc_nivel": _score_to_label_es(am["incendios"]["score"]),
+            "inc_ha_alto": am["incendios"]["ha_alto"],
+            "inc_pct_alto": am["incendios"]["pct_alto"],
+            "seq_score": am["sequia"]["score"],
+            "seq_nivel": _score_to_label_es(am["sequia"]["score"]),
+            "seq_ha_alto": am["sequia"]["ha_alto"],
+            "seq_pct_alto": am["sequia"]["pct_alto"],
+            "des_score": am["deslizamientos"]["score"],
+            "des_nivel": _score_to_label_es(am["deslizamientos"]["score"]),
+            "des_ha_alto": am["deslizamientos"]["ha_alto"],
+            "des_pct_alto": am["deslizamientos"]["pct_alto"],
+            "hel_score": am["heladas"]["score"],
+            "hel_nivel": _score_to_label_es(am["heladas"]["score"]),
+            "hel_ha_alto": am["heladas"]["ha_alto"],
+            "hel_pct_alto": am["heladas"]["pct_alto"],
+            # Clima y Perfil de Humedad de Suelo (Boletín Plantaciones)
+            "pp_15d_mm": cl["pp_15d_mm"],
+            "pp_eff_days": cl["pp_eff_days"],
+            "cdd_15d": cl["cdd_15d"],
+            "tmax_c": cl["tmax_c"],
+            "tmin_min_c": cl["tmin_min_c"],
+            "soil40_pct": cl["soil40_pct"],
+            "soil100_pct": cl["soil100_pct"],
+            "isc_score": cl["isc"],
+            "perfil_suelo_dom": soil_lbls[ps_dom_k],
+            "suelo_deficit_ha": ps["c1"],
+            "suelo_solo_sup_ha": ps["c2"],
+            "suelo_adecuado_ha": ps["c3"],
+            "suelo_saturado_ha": ps["c4"],
+            # Patrimonio Forestal Activo expuesto (CERO PII)
+            "pinpep_ha_alto": pt["PINPEP"]["integrado"]["ha_alto"],
+            "pinpep_proy_alto": pt["PINPEP"]["integrado"]["proy_alto"],
+            "probosque_ha_alto": pt["PROBOSQUE"]["integrado"]["ha_alto"],
+            "probosque_proy_alto": pt["PROBOSQUE"]["integrado"]["proy_alto"],
+            "pinfor_ha_alto": pt["PINFOR"]["integrado"]["ha_alto"],
+            "pinfor_proy_alto": pt["PINFOR"]["integrado"]["proy_alto"],
+            "repob_ha_alto": pt["REPOBLACION"]["integrado"]["ha_alto"],
+            "repob_proy_alto": pt["REPOBLACION"]["integrado"]["proy_alto"],
+            "patrimonio_ha_alto": pat_ha_alto,
+            "patrimonio_proy_alto": pat_proy_alto,
+            # Perspectiva Próximos 15 Días (Pronóstico Oficial WRF)
+            "fcst_iaf_score": fam["integrado"]["score"],
+            "fcst_iaf_nivel": _score_to_label_es(fam["integrado"]["score"]),
+            "fcst_iaf_ha_alto": fam["integrado"]["ha_alto"],
+            "fcst_iaf_pct_alto": fam["integrado"]["pct_alto"],
+            "fcst_inc_ha_alto": fam["incendios"]["ha_alto"],
+            "fcst_seq_ha_alto": fam["sequia"]["ha_alto"],
+            "fcst_pp_15d_mm": fcl["pp_15d_mm"],
+        }
+        out_features.append({"type": "Feature", "geometry": geom, "properties": props})
+
+    gj_path = os.path.join(out_dir, "municipios_susceptibilidad_WRF.geojson")
+    with open(gj_path, "w", encoding="utf-8") as fh:
+        json.dump({"type": "FeatureCollection", "name": "municipios_susceptibilidad_WRF", "features": out_features}, fh, ensure_ascii=False, separators=(",", ":"))
+
+    # Generar XML de metadatos estándar ArcGIS / ISO 19115 listo para importar en Portal / ArcGIS Pro
+    period_lbl = meta_info.get("period_label", "")
+    diag_rng = f"{meta_info.get('diag_start', '')} al {meta_info.get('diag_end', '')}"
+    gen_ymd = datetime.datetime.now(GT_TZ).strftime("%Y%m%d")
+    loocv_txt = json.dumps(meta_info.get("loocv") or {}, ensure_ascii=False)
+    xml_title = _sax.escape(f"Susceptibilidad Climática Forestal Municipal (WRF INSIVUMEH 250 m) — {period_lbl}")
+    xml_purp = _sax.escape(
+        "Cuantificar quincenalmente las hectáreas en riesgo (Muy Bajo a Muy Alto) por Incendios Forestales (CONAFOR SPPIF), "
+        "Sequía (CDI-WRF), Deslizamientos, Heladas e Índice Integrado Multi-Amenaza (IAF), así como el perfil de humedad del suelo "
+        "y la exposición de incentivos PINPEP, PROBOSQUE, PINFOR y Obligaciones de Repoblación en los 340 municipios de Guatemala."
+    )
+    xml_abs = _sax.escape(
+        f"Capa oficial del Sistema de Monitoreo Climático Forestal (AstrOnium — INAB) correspondiente al periodo {period_lbl} "
+        f"(ventana diagnóstico: {diag_rng}; perspectiva oficial WRF: próximos 15 días). Elaborada mediante downscaling topoclimático "
+        f"de WRF INSIVUMEH (4 km a 250 m con DEM_Guatemala_20m), calibración diaria residual con ~189 estaciones in situ "
+        f"(Red ANACAFE + Red Privada REDMET ICC depuradas bajo estándar OMM-488 con consenso espacial Buddy Check), fusión "
+        f"multiplicativa CHIRPS v3.0 en zonas sin cobertura de estaciones, verdor vegetal Copernicus Sentinel-3 OLCI (250 m) y "
+        f"memoria hídrica SPEI-3. Cero datos personales (PII) ni registros crudos privados."
+    )
+    xml_credit = _sax.escape(
+        "Instituto Nacional de Bosques (INAB — Departamento de SIG), INSIVUMEH (Modelo WRF oficial), Red ANACAFE, "
+        "Red Privada REDMET ICC (uso exclusivo para calibración), UCSB CHC (CHIRPS v3.0), Copernicus Sentinel-3 OLCI / ERA5-Land."
+    )
+    xml_lineage = _sax.escape(
+        f"Pipeline automatizado scripts/update_insivumeh_susceptibilidad.py (corrida WRF: {meta_info.get('latest_wrf_run', '')}). "
+        f"Control de calidad OMM-488 (Nivel 1 hardware + Nivel 2 Buddy Check para preservar eventos extremos). "
+        f"Validación LOOCV de la quincena: {loocv_txt}. Superficies normalizadas al catastro municipal oficial INAB en hectáreas GTM."
+    )
+    xml_use = _sax.escape(
+        "Uso institucional, técnico y académico con atribución obligatoria al INAB e INSIVUMEH. Producto de apoyo al sector forestal; "
+        "las alertas oficiales nacionales de meteorología y protección civil corresponden a INSIVUMEH y CONRED."
+    )
+    xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
+<metadata xml:lang="es">
+  <Esri>
+    <CreaDate>{gen_ymd}</CreaDate>
+    <ModDate>{gen_ymd}</ModDate>
+    <ArcGISFormat>1.0</ArcGISFormat>
+    <ArcGISProfile>ISO19139</ArcGISProfile>
+  </Esri>
+  <dataIdInfo>
+    <idCitation>
+      <resTitle>{xml_title}</resTitle>
+      <date><pubDate>{datetime.datetime.now(GT_TZ).strftime('%Y-%m-%d')}</pubDate></date>
+    </idCitation>
+    <idPurp>{xml_purp}</idPurp>
+    <idAbs>{xml_abs}</idAbs>
+    <idCredit>{xml_credit}</idCredit>
+    <searchKeys>
+      <keyword>INAB</keyword>
+      <keyword>INSIVUMEH</keyword>
+      <keyword>WRF</keyword>
+      <keyword>Susceptibilidad Forestal</keyword>
+      <keyword>Incendios Forestales SPPIF</keyword>
+      <keyword>Sequía CDI</keyword>
+      <keyword>Deslizamientos</keyword>
+      <keyword>Heladas</keyword>
+      <keyword>PINPEP</keyword>
+      <keyword>PROBOSQUE</keyword>
+      <keyword>REDD+</keyword>
+      <keyword>Guatemala</keyword>
+    </searchKeys>
+    <resConst>
+      <Consts><useLimit>{xml_use}</useLimit></Consts>
+    </resConst>
+    <dataExt>
+      <geoEle>
+        <GeoBndBox esriExtentType="search">
+          <westBL>-92.30</westBL>
+          <eastBL>-88.15</eastBL>
+          <northBL>17.85</northBL>
+          <southBL>13.70</southBL>
+        </GeoBndBox>
+      </geoEle>
+    </dataExt>
+  </dataIdInfo>
+  <dqInfo>
+    <dataLineage>
+      <statement>{xml_lineage}</statement>
+    </dataLineage>
+  </dqInfo>
+</metadata>
+"""
+    xml_path = os.path.join(out_dir, "municipios_susceptibilidad_WRF.geojson.xml")
+    with open(xml_path, "w", encoding="utf-8") as fh:
+        fh.write(xml_content)
+
+    print(f"✓ Capa Portal lista: {gj_path} ({len(out_features)} municipios, {os.path.getsize(gj_path)/1024:.1f} KB) + XML ArcGIS/ISO.", flush=True)
+    return [gj_path, xml_path]
+
+
 # ── FUNCIÓN PRINCIPAL ────────────────────────────────────────────────────────
 def main():
     parser = argparse.ArgumentParser(description="Pipeline Quincenal de Susceptibilidad WRF INSIVUMEH — SIG-INAB")
@@ -2448,6 +2714,13 @@ def main():
     with open(json_copy, "w", encoding="utf-8") as fh:
         json.dump(web_doc, fh, ensure_ascii=False)
     table_files.append(json_copy)
+
+    # Exportar GeoJSON municipal (340 polígonos) + XML ArcGIS/ISO 19139 listos para ArcGIS Enterprise Portal
+    try:
+        portal_files = export_portal_municipios_geojson_and_xml(diag_stats, fcst_stats, meta_info, dir_tables)
+        table_files.extend(portal_files)
+    except Exception as exc:
+        print(f"  Aviso exportación GeoJSON Portal: {exc}", flush=True)
 
     # 12. Generar 5 gráficos 300 DPI + 7 mapas cartográficos automáticos 300 DPI (PNG + PDF)
     print("Generando gráficos (300 DPI) y mapas cartográficos automáticos (300 DPI PNG + PDF)...", flush=True)
