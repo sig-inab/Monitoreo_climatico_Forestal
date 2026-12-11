@@ -44,6 +44,8 @@ jobs:
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+          ARCGIS_PORTAL_USER: ${{ secrets.ARCGIS_PORTAL_USER }}
+          ARCGIS_PORTAL_PASSWORD: ${{ secrets.ARCGIS_PORTAL_PASSWORD }}
         run: |
           MAX_DAYS="${{ github.event.inputs.max_days || '15' }}"
           python scripts/update_insivumeh_susceptibilidad.py --max-days "$MAX_DAYS"

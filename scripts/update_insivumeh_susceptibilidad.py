@@ -2667,6 +2667,195 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     return [gj_path, xml_path]
 
 
+# ── SINCRONIZACIÓN AUTOMÁTICA CLOUD-TO-CLOUD CON ARCGIS ENTERPRISE PORTAL ────
+PORTAL_BASE = "https://sig.inab.gob.gt/portal"
+PORTAL_SERVICES = {
+    "susceptibilidad": f"{BASE_INAB}/Susceptibilidad_Climatica_Forestal_WRF/FeatureServer/0",
+    "incentivos": f"{BASE_INAB}/estadisticas_incentivos_programas/FeatureServer/0",
+    "ecosistemas": f"{BASE_INAB}/estadisticas_ecosistemas/FeatureServer/0",
+}
+
+
+def _portal_generate_token(username: str, password: str) -> str:
+    """Obtiene token efímero (60 min) de ArcGIS Enterprise Portal sin registrar credenciales."""
+    resp = requests.post(
+        f"{PORTAL_BASE}/sharing/rest/generateToken",
+        data={
+            "username": username,
+            "password": password,
+            "client": "referer",
+            "referer": PORTAL_BASE,
+            "expiration": "60",
+            "f": "json",
+        },
+        headers={"Referer": PORTAL_BASE},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    doc = resp.json()
+    if "error" in doc or not doc.get("token"):
+        err = doc.get("error") or {}
+        raise RuntimeError(f"Error generando token Portal (code={err.get('code')}): {err.get('message', 'sin detalle')}")
+    return str(doc["token"])
+
+
+def _portal_fetch_oid_map(layer_url: str, key_field: str, token: str) -> dict:
+    """Consulta pares (key_field -> objectid) del FeatureServer alojado."""
+    oid_map = {}
+    offset = 0
+    while True:
+        r = requests.get(
+            f"{layer_url}/query",
+            params={
+                "where": "1=1",
+                "outFields": f"objectid,{key_field}",
+                "returnGeometry": "false",
+                "resultOffset": str(offset),
+                "resultRecordCount": "1000",
+                "f": "json",
+                "token": token,
+            },
+            headers={"Referer": PORTAL_BASE},
+            timeout=60,
+        )
+        r.raise_for_status()
+        doc = r.json()
+        if "error" in doc:
+            raise RuntimeError(f"Error consultando {layer_url}: {doc['error']}")
+        batch = doc.get("features") or []
+        for ft in batch:
+            attrs = ft.get("attributes") or {}
+            oid = attrs.get("objectid") if "objectid" in attrs else attrs.get("OBJECTID")
+            kval = attrs.get(key_field)
+            if oid is not None and kval is not None:
+                oid_map[str(kval).strip()] = int(oid)
+        if len(batch) < 1000:
+            break
+        offset += len(batch)
+    return oid_map
+
+
+def _portal_batch_update_attributes(layer_url: str, updates: list, token: str, batch_size: int = 100) -> tuple:
+    """Actualiza solo atributos (sin tocar geometría ni OIDs) vía REST /updateFeatures."""
+    ok_n = 0
+    err_samples = []
+    for i in range(0, len(updates), batch_size):
+        chunk = updates[i : i + batch_size]
+        r = requests.post(
+            f"{layer_url}/updateFeatures",
+            data={
+                "features": json.dumps(chunk, ensure_ascii=False),
+                "rollbackOnFailure": "false",
+                "f": "json",
+                "token": token,
+            },
+            headers={"Referer": PORTAL_BASE},
+            timeout=90,
+        )
+        r.raise_for_status()
+        doc = r.json()
+        if "error" in doc:
+            raise RuntimeError(f"REST updateFeatures error en {layer_url}: {doc['error']}")
+        for ur in doc.get("updateResults") or []:
+            if ur.get("success"):
+                ok_n += 1
+            elif len(err_samples) < 3:
+                err_samples.append(ur.get("error"))
+    return ok_n, err_samples
+
+
+def sync_portal_hosted_layers(geojson_path: str, prog_csv_path: str, eco_csv_path: str) -> dict:
+    """
+    Sincroniza quincenalmente los atributos de los 3 FeatureServers alojados en sig.inab.gob.gt/portal:
+      1. Susceptibilidad_Climatica_Forestal_WRF (343 unidades por id_zona, geometría intacta)
+      2. estadisticas_incentivos_programas (4 programas por programa)
+      3. estadisticas_ecosistemas (4 ecosistemas por id)
+    Requiere variables de entorno ARCGIS_PORTAL_USER y ARCGIS_PORTAL_PASSWORD (GitHub Secrets).
+    """
+    user = os.environ.get("ARCGIS_PORTAL_USER", "").strip()
+    pwd = os.environ.get("ARCGIS_PORTAL_PASSWORD", "").strip()
+    if not user or not pwd:
+        print("  Info Portal: ARCGIS_PORTAL_USER / ARCGIS_PORTAL_PASSWORD no configurados; se omite sincronización automática.", flush=True)
+        return {"skipped": True}
+
+    print("Sincronizando 3 servicios alojados en ArcGIS Enterprise Portal (sig.inab.gob.gt)...", flush=True)
+    token = _portal_generate_token(user, pwd)
+    summary = {}
+
+    # 1. Capa vectorial de 343 unidades (Susceptibilidad_Climatica_Forestal_WRF)
+    if geojson_path and os.path.exists(geojson_path):
+        url_sus = PORTAL_SERVICES["susceptibilidad"]
+        oid_map = _portal_fetch_oid_map(url_sus, "id_zona", token)
+        with open(geojson_path, "r", encoding="utf-8") as fh:
+            gj = json.load(fh)
+        updates = []
+        for ft in gj.get("features") or []:
+            props = dict(ft.get("properties") or {})
+            zkey = str(props.get("id_zona") or "").strip()
+            oid = oid_map.get(zkey)
+            if oid is None:
+                continue
+            props["objectid"] = oid
+            updates.append({"attributes": props})
+        ok_n, errs = _portal_batch_update_attributes(url_sus, updates, token, batch_size=100)
+        summary["susceptibilidad"] = {"updated": ok_n, "total": len(updates), "errors": errs}
+        print(f"  ✓ Portal Susceptibilidad_Climatica_Forestal_WRF: {ok_n}/{len(updates)} registros actualizados.", flush=True)
+        if errs:
+            print(f"    Avisos actualización susceptibilidad: {errs}", flush=True)
+
+    # 2. Tabla estadisticas_incentivos_programas (4 filas)
+    if prog_csv_path and os.path.exists(prog_csv_path):
+        url_inc = PORTAL_SERVICES["incentivos"]
+        oid_map = _portal_fetch_oid_map(url_inc, "programa", token)
+        int_cols = {"proyectos_activos", "iaf_proy_alto"}
+        flt_cols = {"ha_total", "iaf_ha_alto", "incendios_ha_alto", "sequia_ha_alto", "deslizamientos_ha_alto", "heladas_ha_alto"}
+        updates = []
+        with open(prog_csv_path, "r", encoding="utf-8-sig", newline="") as fh:
+            for row in csv.DictReader(fh):
+                prog = str(row.get("programa") or "").strip()
+                oid = oid_map.get(prog)
+                if oid is None:
+                    continue
+                attrs = {"objectid": oid, "programa": prog}
+                for k in int_cols:
+                    if k in row and row[k] != "":
+                        attrs[k] = int(float(row[k]))
+                for k in flt_cols:
+                    if k in row and row[k] != "":
+                        attrs[k] = float(row[k])
+                updates.append({"attributes": attrs})
+        ok_n, errs = _portal_batch_update_attributes(url_inc, updates, token, batch_size=50)
+        summary["incentivos"] = {"updated": ok_n, "total": len(updates), "errors": errs}
+        print(f"  ✓ Portal estadisticas_incentivos_programas: {ok_n}/{len(updates)} filas actualizadas.", flush=True)
+        if errs:
+            print(f"    Avisos actualización incentivos: {errs}", flush=True)
+
+    # 3. Tabla estadisticas_ecosistemas (4 filas)
+    if eco_csv_path and os.path.exists(eco_csv_path):
+        url_eco = PORTAL_SERVICES["ecosistemas"]
+        oid_map = _portal_fetch_oid_map(url_eco, "id", token)
+        flt_cols = {"ha_total", "iaf_ha_alto", "iaf_pct_alto", "incendios_ha_alto", "sequia_ha_alto", "deslizamientos_ha_alto", "heladas_ha_alto"}
+        updates = []
+        with open(eco_csv_path, "r", encoding="utf-8-sig", newline="") as fh:
+            for row in csv.DictReader(fh):
+                eid = str(row.get("id") or "").strip()
+                oid = oid_map.get(eid)
+                if oid is None:
+                    continue
+                attrs = {"objectid": oid, "id": int(eid), "tipoecosistema": str(row.get("tipoecosistema") or "").strip()}
+                for k in flt_cols:
+                    if k in row and row[k] != "":
+                        attrs[k] = float(row[k])
+                updates.append({"attributes": attrs})
+        ok_n, errs = _portal_batch_update_attributes(url_eco, updates, token, batch_size=50)
+        summary["ecosistemas"] = {"updated": ok_n, "total": len(updates), "errors": errs}
+        print(f"  ✓ Portal estadisticas_ecosistemas: {ok_n}/{len(updates)} filas actualizadas.", flush=True)
+        if errs:
+            print(f"    Avisos actualización ecosistemas: {errs}", flush=True)
+
+    return summary
+
+
 # ── FUNCIÓN PRINCIPAL ────────────────────────────────────────────────────────
 def main():
     parser = argparse.ArgumentParser(description="Pipeline Quincenal de Susceptibilidad WRF INSIVUMEH — SIG-INAB")
@@ -2960,6 +3149,16 @@ def main():
         print(f"Subiendo {len(uploads)} archivos a ownCloud [{remote_root}]...", flush=True)
         ok_n = upload_files_to_clima(uploads, max_total_seconds=420)
         print(f"✓ ownCloud PRODUCTOS_BOLETIN sincronizado: {ok_n}/{len(uploads)} archivos.", flush=True)
+
+    # 14. Sincronizar atributos quincenales hacia los 3 FeatureServers alojados en ArcGIS Enterprise Portal
+    try:
+        sync_portal_hosted_layers(
+            os.path.join(dir_tables, "municipios_susceptibilidad_WRF.geojson"),
+            os.path.join(dir_tables, "estadisticas_incentivos_programas.csv"),
+            os.path.join(dir_tables, "estadisticas_ecosistemas.csv"),
+        )
+    except Exception as exc:
+        print(f"  Aviso sincronización automática ArcGIS Portal: {exc}", flush=True)
 
     print(f"=== PIPELINE FINALIZADO EN {time.monotonic() - t_start:.1f}s ===", flush=True)
 
