@@ -176,6 +176,7 @@ INAB_REGION_NAMES = {
     "VII": "VII Noroccidente",
     "VIII": "VIII Petén",
     "IX": "IX Costa Sur",
+    "X": "X Baja Verapaz",
 }
 
 
@@ -1553,6 +1554,12 @@ def compute_all_statistics(
         for p in ("PINPEP", "PROBOSQUE", "PINFOR", "REPOBLACION")
     }
 
+    # Mapa auxiliar de respaldo codigo municipal -> primer zone_id (solo si un centroide cae 1 px fuera de la costa/frontera)
+    cod_to_default_zid = {}
+    for zid_s, zm in muni_catalog.items():
+        c_int = int(zm.get("codigo") or zid_s)
+        cod_to_default_zid.setdefault(c_int, int(zid_s))
+
     for lat, lon, ha, prog, mod, mcod_attr in patrimony_records:
         if prog not in pat_global:
             continue
@@ -1560,7 +1567,9 @@ def compute_all_statistics(
         c = int(round((lon - lon_min) / (lon_max - lon_min) * (W - 1)))
         if not (0 <= r < H and 0 <= c < W):
             continue
-        mcod = int(muni_code_u16[r, c]) or mcod_attr
+        mcod = int(muni_code_u16[r, c])
+        if mcod <= 0 and mcod_attr:
+            mcod = cod_to_default_zid.get(int(mcod_attr), 0)
         if mcod <= 0 or str(mcod) not in muni_catalog:
             continue
 
@@ -1634,7 +1643,8 @@ def compute_all_statistics(
             }
 
         m_rec = {
-            "codigo": mcod,
+            "id_zona": meta.get("id_zona") or f"{int(meta.get('codigo', mcod))}_{meta['codsubreg']}",
+            "codigo": int(meta.get("codigo", mcod)),
             "municipio": meta["municipio"],
             "cod_dep": meta["cod_dep"],
             "depto": meta["depto"],
@@ -2105,9 +2115,9 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
             w.writerows(rows)
         exported_tables.append(path)
 
-    # 1. Municipios
+    # 1. Municipios x Subregión INAB (343 unidades administrativas oficiales)
     m_headers = [
-        "codigo", "municipio", "depto", "region_inab", "subregion_inab", "region_redd", "ha_total",
+        "id_zona", "codigo", "municipio", "depto", "region_inab", "subregion_inab", "region_redd", "ha_total",
         "amenaza_dominante", "iaf_score", "iaf_ha_alto", "iaf_pct_alto",
         "incendios_score", "incendios_ha_alto", "sequia_score", "sequia_ha_alto",
         "deslizamientos_score", "deslizamientos_ha_alto", "heladas_score", "heladas_ha_alto",
@@ -2120,6 +2130,7 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
         cl = m["clima"]
         pt = m["patrimonio"]
         m_rows.append([
+            m.get("id_zona", f"{m['codigo']}_{m['codsubreg']}"),
             m["codigo"], m["municipio"], m["depto"], m["codreg"], m["codsubreg"], m["redd_nombre"], m["ha_total"],
             m["amenaza_dominante"], am["integrado"]["score"], am["integrado"]["ha_alto"], am["integrado"]["pct_alto"],
             am["incendios"]["score"], am["incendios"]["ha_alto"], am["sequia"]["score"], am["sequia"]["ha_alto"],
@@ -2363,17 +2374,23 @@ def _dissolve_and_clean_geometries(geom_list: list) -> dict:
 def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict, meta_info: dict, out_dir: str) -> list:
     """
     Genera la capa vectorial oficial lista para publicar en ArcGIS Enterprise Portal:
-      - municipios_susceptibilidad_WRF.geojson (340 polígonos con atributos planos Diagnóstico + Perspectiva 15d)
+      - municipios_susceptibilidad_WRF.geojson (343 polígonos oficiales Municipio × Subregión INAB:
+        340 municipios preservando las 3 subregiones de Cobán y 2 de Purulhá con geometría exacta)
       - municipios_susceptibilidad_WRF.geojson.xml (metadatos estándar ArcGIS / ISO 19139 listos para importar)
     """
     os.makedirs(out_dir, exist_ok=True)
-    diag_by_cod = {int(m["codigo"]): m for m in (diag_stats.get("municipios") or [])}
-    fcst_by_cod = {int(m["codigo"]): m for m in (fcst_stats.get("municipios") or [])}
-    if not diag_by_cod:
+    def _zkey(m: dict) -> str:
+        if m.get("id_zona"):
+            return str(m["id_zona"]).strip().upper().replace("_", "-") if "_" not in str(m["id_zona"]) else str(m["id_zona"]).strip()
+        return f"{int(m['codigo'])}_{str(m.get('codsubreg') or '').strip().upper().replace('_', '-')}"
+
+    diag_by_zone = {_zkey(m): m for m in (diag_stats.get("municipios") or [])}
+    fcst_by_zone = {_zkey(m): m for m in (fcst_stats.get("municipios") or [])}
+    if not diag_by_zone:
         return []
 
     # Descargar geometrías oficiales exactas de Municipios_SubregionesINAB en WGS84 (EPSG:4326)
-    # SIN maxAllowableOffset para evitar auto-intersecciones y slivers en límites compartidos
+    # SIN maxAllowableOffset para evitar auto-intersecciones y traslapes artificiales entre subregiones
     feats_raw = []
     offset = 0
     while True:
@@ -2381,7 +2398,7 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
             f"{BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query",
             params={
                 "where": "1=1",
-                "outFields": "codigo,municipio",
+                "outFields": "codigo,municipio,codreg,codsubreg",
                 "returnGeometry": "true",
                 "outSR": "4326",
                 "resultOffset": str(offset),
@@ -2405,22 +2422,26 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
         "c4": "Suelo saturado",
     }
 
-    # Agrupar y disolver topológicamente polígonos divididos por subregión (ej. Cobán 3 filas, Purulhá 2 filas)
-    raw_geoms_by_cod = {}
+    # Preservar cada unidad oficial Municipio × Subregión INAB (343 polígonos: Cobán en 3, Purulhá en 2)
+    raw_geoms_by_zone = {}
     for ft in feats_raw:
         p = ft.get("properties") or {}
         cod = int(p.get("codigo") or 0)
+        subreg = str(p.get("codsubreg") or "").strip().upper().replace("_", "-")
+        zkey = f"{cod}_{subreg}"
         g = ft.get("geometry")
-        if cod not in diag_by_cod or not g:
+        if zkey not in diag_by_zone or not g:
             continue
-        raw_geoms_by_cod.setdefault(cod, []).append(g)
+        raw_geoms_by_zone.setdefault(zkey, []).append(g)
 
-    geoms_by_cod = {cod: _dissolve_and_clean_geometries(glist) for cod, glist in raw_geoms_by_cod.items()}
+    geoms_by_zone = {zkey: _dissolve_and_clean_geometries(glist) for zkey, glist in raw_geoms_by_zone.items()}
 
     out_features = []
-    for cod, geom in sorted(geoms_by_cod.items()):
-        m = diag_by_cod[cod]
-        fm = fcst_by_cod.get(cod) or m
+    for zkey in sorted(geoms_by_zone.keys(), key=lambda k: (int(k.split("_")[0]), k)):
+        geom = geoms_by_zone[zkey]
+        m = diag_by_zone[zkey]
+        fm = fcst_by_zone.get(zkey) or m
+        cod = int(m["codigo"])
         am = m["amenazas"]
         fam = fm["amenazas"]
         cl = m["clima"]
@@ -2444,6 +2465,7 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
         )
 
         props = {
+            "id_zona": zkey,
             "codigo": cod,
             "municipio": m["municipio"],
             "cod_dep": int(m["cod_dep"]),
@@ -2526,7 +2548,8 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     xml_purp = _sax.escape(
         "Cuantificar quincenalmente las hectáreas en riesgo (Muy Bajo a Muy Alto) por Incendios Forestales (CONAFOR SPPIF), "
         "Sequía (CDI-WRF), Deslizamientos, Heladas e Índice Integrado Multi-Amenaza (IAF), así como el perfil de humedad del suelo "
-        "y la exposición de incentivos PINPEP, PROBOSQUE, PINFOR y Obligaciones de Repoblación en los 340 municipios de Guatemala."
+        "y la exposición de incentivos PINPEP, PROBOSQUE, PINFOR y Obligaciones de Repoblación en las 343 unidades administrativas "
+        "Municipio × Subregión INAB (340 municipios, preservando la división subregional de Cobán y Purulhá)."
     )
     xml_abs = _sax.escape(
         f"Capa oficial del Sistema de Monitoreo Climático Forestal (AstrOnium — INAB) correspondiente al periodo {period_lbl} "
@@ -2640,7 +2663,7 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     with open(xml_path, "w", encoding="utf-8") as fh:
         fh.write(xml_content)
 
-    print(f"✓ Capa Portal lista: {gj_path} ({len(out_features)} municipios, {os.path.getsize(gj_path)/1024:.1f} KB) + XML ArcGIS/ISO.", flush=True)
+    print(f"✓ Capa Portal lista: {gj_path} ({len(out_features)} unidades Municipio×Subregión, {os.path.getsize(gj_path)/1024:.1f} KB) + XML ArcGIS/ISO.", flush=True)
     return [gj_path, xml_path]
 
 
@@ -2674,14 +2697,14 @@ def main():
     dem_smooth_4km = gaussian_filter(dem_m, sigma=8.0).astype(np.float32)  # ~4 km efectivo (16 px)
 
     mask_npz = np.load(os.path.join(REPO_ROOT, "data", "metadata", "gt_muni_eco_masks_250m.npz"))
-    muni_code_u16 = mask_npz["muni_code_u16"]
+    zone_id_u16 = mask_npz["zone_id_u16"] if "zone_id_u16" in mask_npz else mask_npz["muni_code_u16"]
     eco_id_u8 = mask_npz["eco_id_u8"]
-    gt_mask = muni_code_u16 > 0
-    muni_catalog = json.loads(str(mask_npz["muni_meta_json"]))
+    gt_mask = zone_id_u16 > 0
+    zone_catalog = json.loads(str(mask_npz["zone_meta_json"])) if "zone_meta_json" in mask_npz else json.loads(str(mask_npz["muni_meta_json"]))
     eco_catalog = json.loads(str(mask_npz["eco_meta_json"]))
     with open(os.path.join(REPO_ROOT, "data", "metadata", "gt_deptos_outline.json"), "r", encoding="utf-8") as fh:
         outline_doc = json.load(fh)
-    print(f"✓ Malla maestra 250 m cargada: {dem_m.shape} | {len(muni_catalog)} municipios | {len(eco_catalog)} ecosistemas.", flush=True)
+    print(f"✓ Malla maestra 250 m cargada: {dem_m.shape} | {len(zone_catalog)} unidades Municipio×Subregión | {len(eco_catalog)} ecosistemas.", flush=True)
 
     # 3. Cargar NDVI Sentinel-3 OLCI (reesampleado bilinealmente a 250 m) y SPEI-3 (memoria multimes)
     ndvi_250m = decode_u16_png_to_master(
@@ -2739,9 +2762,9 @@ def main():
 
     # 7. Descargar patrimonio forestal (Incentivos + Repoblación — CERO PII) y calcular estadísticas
     patrimony_records = fetch_patrimony_centroids()
-    print("Calculando estadísticas zonales exactas (340 municipios, 22 deptos, INAB, REDD+, ecosistemas, incentivos)...", flush=True)
-    diag_stats = compute_all_statistics(diag_res, diag_wx, muni_code_u16, eco_id_u8, muni_catalog, eco_catalog, patrimony_records, lats_1d, lons_1d)
-    fcst_stats = compute_all_statistics(fcst_res, fcst_wx, muni_code_u16, eco_id_u8, muni_catalog, eco_catalog, patrimony_records, lats_1d, lons_1d)
+    print("Calculando estadísticas zonales exactas (343 unidades Municipio×Subregión, 22 deptos, INAB, REDD+, ecosistemas, incentivos)...", flush=True)
+    diag_stats = compute_all_statistics(diag_res, diag_wx, zone_id_u16, eco_id_u8, zone_catalog, eco_catalog, patrimony_records, lats_1d, lons_1d)
+    fcst_stats = compute_all_statistics(fcst_res, fcst_wx, zone_id_u16, eco_id_u8, zone_catalog, eco_catalog, patrimony_records, lats_1d, lons_1d)
 
     # 8. Exportar PNGs ligeros Web Mercator para GitHub Pages (susceptibilidad.html)
     web_diag_dir = os.path.join(REPO_ROOT, "layers", "susceptibilidad", "diagnostico")
