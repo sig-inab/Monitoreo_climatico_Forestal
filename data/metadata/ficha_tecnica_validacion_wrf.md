@@ -1,8 +1,8 @@
-# Ficha Técnica de Validación y Calibración — Modelo WRF INSIVUMEH + Red ANACAFE + CHIRPS v3.0
+# Ficha Técnica de Validación y Calibración — Modelo WRF INSIVUMEH + Red ANACAFE + Red Privada REDMET ICC + CHIRPS v3.0
 
 **Plataforma:** AstrOnium — Sistema de Monitoreo Climático Forestal (SIG-INAB)  
-**Ámbito:** Boletines Climáticos Forestales Quincenales y Visor de Susceptibilidad (`250 m/píxel`)  
-**Línea base documentada:** Quincena `2026-12_Q1` (`2026-11-24` al `2026-12-08`, 15 días completos)
+**Ámbito:** Boletines Climáticos Forestales Quincenales y Visor de Susceptibilidad en ArcGIS Experience Builder (`250 m/píxel`, agregación por subregiones, regiones INAB, municipios, departamentos y regiones REDD+)  
+**Línea base documentada:** Quincena `2026-12_Q1` (`2026-11-27` al `2026-12-11`, 15 días completos, corrida WRF `20261211_00Z`)
 
 ---
 
@@ -32,13 +32,13 @@ La validación se ejecuta contra la **verdad en tierra (*in situ*)** de la Red A
 | **$T_{\min}$ (°C)** | 1,542 | $R^2 = 0.266$ · RMSE $2.37\text{ °C}$ · MAE $1.83\text{ °C}$ · PBIAS $-3.85\%$ | **$R^2 = 0.474$ · RMSE $2.01\text{ °C}$ · MAE $1.52\text{ °C}$ · PBIAS $-0.59\%$** | Mayor precisión para alertas de heladas |
 | **Precipitación (mm)** | 1,549 | PBIAS **$-45.15\%$** *(subestima lluvia real)* | **PBIAS $+1.27\%$** *(sesgo eliminado)* | De *Insatisfactorio* a ***Muy Bueno*** |
 
-#### B. Calibración Conjunta ANACAFE + REDMET ICC (~189 estaciones, $n \approx 2{,}293\text{–}2{,}329$)
-| Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | **WRF + DEM 20 m + ANACAFE + ICC** | Mejora al integrar ICC |
+#### B. Calibración Conjunta ANACAFE + REDMET ICC (~189 estaciones limpias OMM-488, $n \approx 2{,}067\text{–}2{,}169$, Run #6)
+| Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | **WRF + DEM 20 m + ANACAFE + ICC** | Mejora Verificada |
 | :--- | ---: | :--- | :--- | :--- |
-| **$T_{\max}$ (°C)** | 2,282 | $R^2 = 0.773$ · RMSE $2.53\text{ °C}$ · PBIAS $-4.80\%$ | **$R^2 = 0.869$ · RMSE $1.93\text{ °C}$ · MAE $1.40\text{ °C}$ · PBIAS $-0.19\%$** | $+0.178$ en $R^2$ vs. solo ANACAFE |
-| **$T_{\text{med}}$ (°C)** | 2,293 | $R^2 = 0.862$ · RMSE $1.62\text{ °C}$ · PBIAS $-1.72\%$ | **$R^2 = 0.890$ · RMSE $1.45\text{ °C}$ · MAE $1.06\text{ °C}$ · PBIAS $-0.22\%$** | Precisión térmica de referencia |
-| **$T_{\min}$ (°C)** | 2,273 | $R^2 = 0.672$ · RMSE $2.23\text{ °C}$ · PBIAS $-0.69\%$ | **$R^2 = 0.775$ · RMSE $1.85\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.40\%$** | $+0.310$ en $R^2$ vs. solo ANACAFE |
-| **Precipitación (mm)** | 2,329 | PBIAS **$-55.00\%$** · RMSE $4.37\text{ mm}$ | **PBIAS $-1.19\%$ · RMSE $4.16\text{ mm}$** | $-0.79\text{ mm}$ en RMSE; *Muy Bueno* |
+| **$T_{\max}$ (°C)** | 2,067 | $R^2 = 0.767$ · RMSE $2.52\text{ °C}$ · PBIAS $-5.08\%$ | **$R^2 = 0.871$ · RMSE $1.88\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.24\%$** | $+0.104$ en $R^2$; sesgo eliminado |
+| **$T_{\text{med}}$ (°C)** | 2,076 | $R^2 = 0.875$ · RMSE $1.55\text{ °C}$ · PBIAS $-1.43\%$ | **$R^2 = 0.902$ · RMSE $1.37\text{ °C}$ · MAE $1.03\text{ °C}$ · PBIAS $-0.26\%$** | Precisión térmica de referencia ($R^2 > 0.90$) |
+| **$T_{\min}$ (°C)** | 2,073 | $R^2 = 0.691$ · RMSE $2.22\text{ °C}$ · PBIAS $+0.82\%$ | **$R^2 = 0.790$ · RMSE $1.83\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.49\%$** | Mayor precisión para alertas de heladas |
+| **Precipitación (mm)** | 2,169 | PBIAS **$-49.79\%$** · RMSE $2.91\text{ mm}$ | **PBIAS $+2.31\%$ · RMSE $2.69\text{ mm}$** | De *Insatisfactorio* a ***Muy Bueno*** ($|\text{PBIAS}| < 10\%$) |
 
 ---
 
