@@ -2260,11 +2260,111 @@ def _score_to_label_es(score: float) -> str:
     return "Muy Baja"
 
 
+def _round_coords_geojson(coords, ndigits: int = 6):
+    if isinstance(coords, (list, tuple)):
+        if coords and isinstance(coords[0], (int, float)):
+            return [round(float(coords[0]), ndigits), round(float(coords[1]), ndigits)]
+        return [_round_coords_geojson(c, ndigits) for c in coords]
+    return coords
+
+
+def _ring_area_deg2(ring) -> float:
+    if not ring or len(ring) < 4:
+        return 0.0
+    area = 0.0
+    for i in range(len(ring) - 1):
+        x1, y1 = ring[i][0], ring[i][1]
+        x2, y2 = ring[i + 1][0], ring[i + 1][1]
+        area += x1 * y2 - x2 * y1
+    return abs(area) * 0.5
+
+
+def _strip_sliver_holes(geom_dict: dict, min_hole_area_deg2: float = 1e-6) -> dict:
+    """Elimina agujeros microscópicos (slivers de costura de punto flotante < ~1.2 ha)."""
+    gtype = geom_dict.get("type")
+    coords = geom_dict.get("coordinates")
+    if gtype == "Polygon" and coords:
+        outer = coords[0]
+        holes = [h for h in coords[1:] if _ring_area_deg2(h) >= min_hole_area_deg2]
+        return {"type": "Polygon", "coordinates": [outer] + holes}
+    if gtype == "MultiPolygon" and coords:
+        parts = []
+        for poly in coords:
+            if not poly:
+                continue
+            outer = poly[0]
+            holes = [h for h in poly[1:] if _ring_area_deg2(h) >= min_hole_area_deg2]
+            parts.append([outer] + holes)
+        if len(parts) == 1:
+            return {"type": "Polygon", "coordinates": parts[0]}
+        return {"type": "MultiPolygon", "coordinates": parts}
+    return geom_dict
+
+
+def _dissolve_and_clean_geometries(geom_list: list) -> dict:
+    """
+    Disuelve limpiamente polígonos divididos por subregión (p. ej. Cobán, Purulhá)
+    sin dejar líneas internas ni slivers, validando topología (Shapely u OGR).
+    """
+    if len(geom_list) == 1:
+        g = _strip_sliver_holes(geom_list[0])
+        return {"type": g["type"], "coordinates": _round_coords_geojson(g["coordinates"], 6)}
+
+    # 1. Intentar con Shapely (entorno GitHub Actions)
+    try:
+        from shapely.geometry import shape, mapping
+        from shapely.ops import unary_union
+
+        shps = []
+        for gd in geom_list:
+            s = shape(gd)
+            if not s.is_valid:
+                s = s.buffer(0)
+            shps.append(s)
+        merged = unary_union(shps)
+        if not merged.is_valid:
+            merged = merged.buffer(0)
+        g = _strip_sliver_holes(mapping(merged))
+        return {"type": g["type"], "coordinates": _round_coords_geojson(g["coordinates"], 6)}
+    except ImportError:
+        pass
+
+    # 2. Respaldo con GDAL/OGR (entorno ArcGIS Pro local)
+    try:
+        from osgeo import ogr
+
+        merged = None
+        for gd in geom_list:
+            og = ogr.CreateGeometryFromJson(json.dumps(gd))
+            if og is None:
+                continue
+            if not og.IsValid():
+                og = og.MakeValid()
+            merged = og if merged is None else merged.Union(og)
+        if merged is not None:
+            if not merged.IsValid():
+                merged = merged.MakeValid()
+            g = _strip_sliver_holes(json.loads(merged.ExportToJson()))
+            return {"type": g["type"], "coordinates": _round_coords_geojson(g["coordinates"], 6)}
+    except ImportError:
+        pass
+
+    # 3. Último recurso si no hay librerías geométricas
+    parts = []
+    for gd in geom_list:
+        if gd["type"] == "Polygon":
+            parts.append(gd["coordinates"])
+        elif gd["type"] == "MultiPolygon":
+            parts.extend(gd["coordinates"])
+    g = _strip_sliver_holes({"type": "MultiPolygon", "coordinates": parts})
+    return {"type": g["type"], "coordinates": _round_coords_geojson(g["coordinates"], 6)}
+
+
 def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict, meta_info: dict, out_dir: str) -> list:
     """
     Genera la capa vectorial oficial lista para publicar en ArcGIS Enterprise Portal:
       - municipios_susceptibilidad_WRF.geojson (340 polígonos con atributos planos Diagnóstico + Perspectiva 15d)
-      - municipios_susceptibilidad_WRF.geojson.xml (metadatos estándar ArcGIS / ISO 19115 listos para importar)
+      - municipios_susceptibilidad_WRF.geojson.xml (metadatos estándar ArcGIS / ISO 19139 listos para importar)
     """
     os.makedirs(out_dir, exist_ok=True)
     diag_by_cod = {int(m["codigo"]): m for m in (diag_stats.get("municipios") or [])}
@@ -2272,7 +2372,8 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     if not diag_by_cod:
         return []
 
-    # Descargar geometrías oficiales de Municipios_SubregionesINAB en WGS84 (EPSG:4326)
+    # Descargar geometrías oficiales exactas de Municipios_SubregionesINAB en WGS84 (EPSG:4326)
+    # SIN maxAllowableOffset para evitar auto-intersecciones y slivers en límites compartidos
     feats_raw = []
     offset = 0
     while True:
@@ -2283,12 +2384,11 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
                 "outFields": "codigo,municipio",
                 "returnGeometry": "true",
                 "outSR": "4326",
-                "maxAllowableOffset": "0.0008",
                 "resultOffset": str(offset),
                 "resultRecordCount": "500",
                 "f": "geojson",
             },
-            timeout=60,
+            timeout=90,
         )
         r.raise_for_status()
         batch = r.json().get("features") or []
@@ -2305,22 +2405,17 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
         "c4": "Suelo saturado",
     }
 
-    # Agrupar polígonos por código municipal (en caso de multipolígonos divididos en filas)
-    geoms_by_cod = {}
+    # Agrupar y disolver topológicamente polígonos divididos por subregión (ej. Cobán 3 filas, Purulhá 2 filas)
+    raw_geoms_by_cod = {}
     for ft in feats_raw:
         p = ft.get("properties") or {}
         cod = int(p.get("codigo") or 0)
         g = ft.get("geometry")
         if cod not in diag_by_cod or not g:
             continue
-        if cod not in geoms_by_cod:
-            geoms_by_cod[cod] = g
-        else:
-            # Combinar en MultiPolygon si hubiera varios registros con el mismo código
-            g0 = geoms_by_cod[cod]
-            p0 = [g0["coordinates"]] if g0["type"] == "Polygon" else list(g0["coordinates"])
-            p1 = [g["coordinates"]] if g["type"] == "Polygon" else list(g["coordinates"])
-            geoms_by_cod[cod] = {"type": "MultiPolygon", "coordinates": p0 + p1}
+        raw_geoms_by_cod.setdefault(cod, []).append(g)
+
+    geoms_by_cod = {cod: _dissolve_and_clean_geometries(glist) for cod, glist in raw_geoms_by_cod.items()}
 
     out_features = []
     for cod, geom in sorted(geoms_by_cod.items()):
@@ -2462,14 +2557,47 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     <ArcGISFormat>1.0</ArcGISFormat>
     <ArcGISProfile>ISO19139</ArcGISProfile>
   </Esri>
+  <mdLang>
+    <languageCode value="spa"/>
+    <countryCode value="GTM"/>
+  </mdLang>
+  <mdChar>
+    <CharSetCd value="004"/>
+  </mdChar>
+  <mdHrLv>
+    <ScopeCd value="005"/>
+  </mdHrLv>
+  <mdHrLvName>dataset</mdHrLvName>
+  <mdContact>
+    <rpIndName>Departamento de Sistemas de Información Geográfica (SIG-INAB)</rpIndName>
+    <rpOrgName>Instituto Nacional de Bosques (INAB)</rpOrgName>
+    <rpPosName>Monitoreo Climático Forestal</rpPosName>
+    <role>
+      <RoleCd value="007"/>
+    </role>
+  </mdContact>
+  <mdDateSt>{gen_ymd}</mdDateSt>
   <dataIdInfo>
     <idCitation>
       <resTitle>{xml_title}</resTitle>
-      <date><pubDate>{datetime.datetime.now(GT_TZ).strftime('%Y-%m-%d')}</pubDate></date>
+      <date><pubDate>{datetime.datetime.now(GT_TZ).strftime('%Y-%m-%d')}T00:00:00</pubDate></date>
     </idCitation>
     <idPurp>{xml_purp}</idPurp>
     <idAbs>{xml_abs}</idAbs>
     <idCredit>{xml_credit}</idCredit>
+    <dataLang>
+      <languageCode value="spa"/>
+      <countryCode value="GTM"/>
+    </dataLang>
+    <dataChar>
+      <CharSetCd value="004"/>
+    </dataChar>
+    <tpCat>
+      <TopicCatCd value="004"/>
+    </tpCat>
+    <tpCat>
+      <TopicCatCd value="007"/>
+    </tpCat>
     <searchKeys>
       <keyword>INAB</keyword>
       <keyword>INSIVUMEH</keyword>
@@ -2499,6 +2627,9 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     </dataExt>
   </dataIdInfo>
   <dqInfo>
+    <dqScope>
+      <scpLvl><ScopeCd value="005"/></scpLvl>
+    </dqScope>
     <dataLineage>
       <statement>{xml_lineage}</statement>
     </dataLineage>
