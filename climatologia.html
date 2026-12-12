@@ -1389,6 +1389,7 @@
             zoom: 7,
             maxZoom: 18,
             minZoom: 2,
+            preferCanvas: true,
             worldCopyJump: true,
             zoomControl: false,
             zoomAnimation: true,
@@ -1423,24 +1424,29 @@
         map.on('zoomend', updateMapZoomClass);
         updateMapZoomClass();
 
-        // 3. CAPA DE RELIEVE 3D HILLSHADE (ESRI WORLD HILLSHADE - GRATUITO Y RÁPIDO)
+        // 3. CAPA DE RELIEVE 3D HILLSHADE (OPCIONAL, APAGADA POR DEFECTO PARA NO SATURAR server.arcgisonline.com NI TAPAR SATELITAL)
         const hillshadeLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
             maxNativeZoom: 16,
             maxZoom: 19,
-            opacity: 0.65
-        }).addTo(map);
+            updateWhenZooming: false,
+            updateWhenIdle: true,
+            opacity: 0.55
+        });
 
         function toggleHillshade(isChecked) {
             if (isChecked) map.addLayer(hillshadeLayer);
             else map.removeLayer(hillshadeLayer);
         }
 
-        // 3b. CAPA GLOBAL DE LÍMITES POLÍTICOS, PAÍSES Y ETIQUETAS (ESRI WORLD BOUNDARIES & PLACES)
-        const boundariesLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-            maxNativeZoom: 15,
+        // 3b. ETIQUETAS DE CABECERAS Y LUGARES (CARTO DARK LABELS RETINA — CDN SEPARADO a/b/c/d, SIN DUPLICADOS NI CONGELAMIENTO)
+        const boundariesLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {
+            subdomains: 'abcd',
             maxZoom: 19,
+            updateWhenZooming: false,
+            updateWhenIdle: true,
+            keepBuffer: 3,
             pane: 'labelsPane',
-            opacity: 0.95
+            opacity: 0.96
         }).addTo(map);
 
         function toggleBoundaries(isChecked) {
@@ -1448,10 +1454,22 @@
             else map.removeLayer(boundariesLayer);
         }
 
-        // 4. MAPAS BASE
+        // 4. MAPAS BASE (CON BUFFER Y SIN TORMENTAS DE TESELAS DURANTE EL ZOOM)
         const baseLayers = {
-            sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map),
-            topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
+            sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxNativeZoom: 17,
+                maxZoom: 19,
+                updateWhenZooming: false,
+                updateWhenIdle: true,
+                keepBuffer: 3
+            }).addTo(map),
+            topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxNativeZoom: 17,
+                maxZoom: 19,
+                updateWhenZooming: false,
+                updateWhenIdle: true,
+                keepBuffer: 3
+            })
         };
 
         // 5. CAPAS INAB ARCGIS
@@ -1544,10 +1562,10 @@
                 fullCountry: true,
                 style: (f) => {
                     const t = String((f && f.properties && f.properties.tipoecosistema) || '').toLowerCase();
-                    if (t.includes('nuboso')) return { color: '#0284c7', weight: 1.4, fillColor: '#38bdf8', fillOpacity: 0.34 };
-                    if (t.includes('seco')) return { color: '#d97706', weight: 1.4, fillColor: '#fbbf24', fillOpacity: 0.34 };
-                    if (t.includes('tierras bajas')) return { color: '#15803d', weight: 1.4, fillColor: '#4ade80', fillOpacity: 0.30 };
-                    return { color: '#64748b', weight: 1.1, fillColor: '#94a3b8', fillOpacity: 0.22 };
+                    if (t.includes('nuboso')) return { color: '#0284c7', weight: 2.0, fillColor: '#38bdf8', fillOpacity: 0.36 };
+                    if (t.includes('seco')) return { color: '#ea580c', weight: 2.0, fillColor: '#fb923c', fillOpacity: 0.36 };
+                    if (t.includes('tierras bajas')) return { color: '#16a34a', weight: 2.0, fillColor: '#4ade80', fillOpacity: 0.30 };
+                    return { color: '#e2e8f0', weight: 1.6, fillColor: '#94a3b8', fillOpacity: 0.24 };
                 },
                 popup: (p) => `
                     <div class="popup-info-box">
@@ -1694,14 +1712,15 @@
                 data: windData,
                 maxVelocity: 18,
                 velocityScale: 0.005,
-                particleAge: 160,
-                particleMultiplier: 1 / 400,
-                lineWidth: 1.6,
+                frameRate: 15,
+                particleAge: 90,
+                particleMultiplier: 1 / 650,
+                lineWidth: 1.5,
                 colorScale: [
-                    "rgba(220, 226, 235, 0.75)",
+                    "rgba(220, 226, 235, 0.72)",
                     "rgba(220, 226, 235, 0.85)"
                 ],
-                opacity: 0.82
+                opacity: 0.80
             });
             if (windAnimActive) velocityLayer.addTo(map);
         }
