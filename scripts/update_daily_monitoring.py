@@ -1548,33 +1548,22 @@ def render_visual_and_u16_pngs(
     os.makedirs(os.path.dirname(out_vis_png), exist_ok=True)
     h, w = arr.shape
 
-    # 1. Renderizado visual PNG indexado optimizado para carga web instantánea (máx 920×920 px, 96 niveles)
-    #    Visualmente nítido en mapa web, 6x-8x más ligero (~120-220 KB) manteniendo GeoTIFF 250 m y u16 intactos.
-    WEB_VIS_SIZE = 920
-    if h > WEB_VIS_SIZE or w > WEB_VIS_SIZE:
-        rv_idx = np.linspace(0, h - 1, WEB_VIS_SIZE).round().astype(np.int32)
-        cv_idx = np.linspace(0, w - 1, WEB_VIS_SIZE).round().astype(np.int32)
-        arr_vis = arr[np.ix_(rv_idx, cv_idx)]
-        mask_vis = mask[np.ix_(rv_idx, cv_idx)]
-    else:
-        arr_vis = arr
-        mask_vis = mask
-
+    # 1. Renderizado visual PNG indexado a resolución nativa completa 1840×1840 (250 m/pix, 255 niveles)
+    #    Máxima nitidez al hacer zoom (sin degradar resolución espacial) con compresión PNG óptima.
     stops = [hex_to_rgb(c) for c in spec["palette"]]
     n_stops = len(stops)
     stops_np = np.stack(stops, axis=0)  # (S, 3)
 
-    # Tabla LUT de 96 niveles suaves (0 = transparente, 1..96 = rampa continua exacta -> compresión DEFLATE óptima)
-    n_lut = 96
-    t_lut = np.linspace(0.0, n_stops - 1, n_lut, dtype=np.float32)
+    # Tabla LUT de 255 niveles suaves (0 = transparente, 1..255 = rampa continua exacta)
+    t_lut = np.linspace(0.0, n_stops - 1, 255, dtype=np.float32)
     i0_lut = np.minimum(np.floor(t_lut).astype(np.int32), n_stops - 2)
     f_lut = (t_lut - i0_lut)[:, None]
     rgb_lut = np.clip(np.round(stops_np[i0_lut] + f_lut * (stops_np[i0_lut + 1] - stops_np[i0_lut])), 0, 255).astype(np.uint8)
-    palette_flat = [0, 0, 0] + rgb_lut.ravel().tolist() + [0, 0, 0] * (255 - n_lut)
+    palette_flat = [0, 0, 0] + rgb_lut.ravel().tolist()
 
     vmin, vmax = float(spec["vis_min"]), float(spec["vis_max"])
-    norm01 = np.clip((arr_vis - vmin) / max(1e-6, vmax - vmin), 0.0, 1.0)
-    idx_img = np.where(mask_vis, (1 + np.round(norm01 * float(n_lut - 1))).astype(np.uint8), np.uint8(0))
+    norm01 = np.clip((arr - vmin) / max(1e-6, vmax - vmin), 0.0, 1.0)
+    idx_img = np.where(mask, (1 + np.round(norm01 * 254.0)).astype(np.uint8), np.uint8(0))
 
     pil_p = Image.fromarray(idx_img, mode="P")
     pil_p.putpalette(palette_flat)

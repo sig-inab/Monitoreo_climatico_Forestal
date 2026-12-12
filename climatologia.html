@@ -1405,6 +1405,11 @@
         map.getPane('climateRasterPane').style.zIndex = 250;
         map.getPane('climateRasterPane').style.pointerEvents = 'none';
 
+        // Pane dedicado para etiquetas y límites políticos
+        map.createPane('labelsPane');
+        map.getPane('labelsPane').style.zIndex = 460;
+        map.getPane('labelsPane').style.pointerEvents = 'none';
+
         // Ajustar escala dinámica de la simbología según el nivel de zoom
         function updateMapZoomClass() {
             const z = map.getZoom();
@@ -1420,6 +1425,7 @@
 
         // 3. CAPA DE RELIEVE 3D HILLSHADE (ESRI WORLD HILLSHADE - GRATUITO Y RÁPIDO)
         const hillshadeLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 16,
             maxZoom: 19,
             opacity: 0.65
         }).addTo(map);
@@ -1431,9 +1437,9 @@
 
         // 3b. CAPA GLOBAL DE LÍMITES POLÍTICOS, PAÍSES Y ETIQUETAS (ESRI WORLD BOUNDARIES & PLACES)
         const boundariesLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 15,
             maxZoom: 19,
-            pane: 'overlayPane',
-            zIndex: 450,
+            pane: 'labelsPane',
             opacity: 0.95
         }).addTo(map);
 
