@@ -1707,20 +1707,19 @@
             }, 220);
         });
 
-        // 6. ANIMACIÓN VECTORIAL REAL DE VIENTO 10m (PRIORIDAD LOCAL wind_gt.json -> CARGA INSTANTÁNEA)
+        // 6. ANIMACIÓN VECTORIAL GLOBAL DE VIENTO 10m (Cobertura regional/oceánica continua; respaldo local)
         let velocityLayer = null;
         let windAnimActive = true;
 
         async function initWindAnimation() {
             let windData = null;
             try {
-                const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
-                if (rLocal.ok) windData = await rLocal.json();
-            } catch (err) {}
-            if (!windData) {
+                const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
+                if (r.ok) windData = await r.json();
+            } catch (err) {
                 try {
-                    const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
-                    if (r.ok) windData = await r.json();
+                    const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
+                    if (rLocal.ok) windData = await rLocal.json();
                 } catch (e2) {}
             }
 
@@ -1759,7 +1758,7 @@
             }
         }
 
-        initWindAnimation();
+        setTimeout(() => { initWindAnimation(); }, 450);
 
         // ESTADO GLOBAL HOISTEADO
         let currentLayerOpacity = 0.82;
@@ -2044,7 +2043,6 @@
         }
 
         const rasterOverlayCache = {};
-        let rasterPrefetchDone = false;
 
         function activateGeeLayer(key, keepHorizon) {
             if (!keepHorizon && !FORECAST_CAPABLE_KEYS.has(key)) {
@@ -2070,22 +2068,15 @@
             const cacheKey = `${effKey}@${rasterCacheBust}`;
             const imgUrl = `layers/diario/${effKey}.png?v=${encodeURIComponent(rasterCacheBust)}`;
 
-            const swapToOverlay = (nextOverlay) => {
-                if (currentGeeLayer && currentGeeLayer !== nextOverlay) {
-                    map.removeLayer(currentGeeLayer);
-                }
-                nextOverlay.setOpacity(currentLayerOpacity);
-                if (!map.hasLayer(nextOverlay)) nextOverlay.addTo(map);
-                currentGeeLayer = nextOverlay;
-                showInabToast(null);
-            };
+            if (currentGeeLayer && map.hasLayer(currentGeeLayer)) {
+                map.removeLayer(currentGeeLayer);
+            }
 
-            // Si ya fue cargada antes, el cambio es instantáneo (0 ms)
             if (rasterOverlayCache[cacheKey]) {
-                swapToOverlay(rasterOverlayCache[cacheKey]);
+                currentGeeLayer = rasterOverlayCache[cacheKey];
+                currentGeeLayer.setOpacity(currentLayerOpacity);
+                currentGeeLayer.addTo(map);
             } else {
-                const prevOverlay = currentGeeLayer;
-                showInabToast(`<i class="fa-solid fa-spinner fa-spin" style="color:#b5e65b;"></i> Cargando capa...`, false);
                 const nextOverlay = L.imageOverlay(imgUrl, DAILY_BOUNDS, {
                     opacity: currentLayerOpacity,
                     interactive: false,
@@ -2095,18 +2086,6 @@
                 });
                 nextOverlay.once('load', () => {
                     rasterOverlayCache[cacheKey] = nextOverlay;
-                    if (prevOverlay && prevOverlay !== nextOverlay && map.hasLayer(prevOverlay)) {
-                        map.removeLayer(prevOverlay);
-                    }
-                    if (activeGeeKey === key) showInabToast(null);
-                    if (!rasterPrefetchDone) {
-                        rasterPrefetchDone = true;
-                        setTimeout(() => {
-                            ['temp', 'ndvi'].forEach(pk => {
-                                if (pk !== key) { const im = new Image(); im.src = `layers/diario/${pk}.png?v=${encodeURIComponent(rasterCacheBust)}`; }
-                            });
-                        }, 1200);
-                    }
                 });
                 nextOverlay.addTo(map);
                 currentGeeLayer = nextOverlay;
@@ -2219,6 +2198,8 @@
             drawer.classList.toggle('open', shouldOpen);
         }
 
+        let anacafeBootstrapped = false;
+
         function toggleStationsDrawer(forceState) {
             const drawer = document.getElementById('stationsDrawer');
             const btn = document.getElementById('btnToggleStations');
@@ -2227,6 +2208,10 @@
                 toggleDrawer(false);
                 toggleHurricaneDrawer(false);
                 document.getElementById('forecast-panel').style.display = 'none';
+                if (!anacafeBootstrapped) {
+                    anacafeBootstrapped = true;
+                    initAnacafe();
+                }
             }
             drawer.classList.toggle('open', shouldOpen);
             if (btn) btn.classList.toggle('active', shouldOpen);
@@ -2678,7 +2663,7 @@
             let loadedCount = 0;
             let activeCount = 0;
 
-            const poolSize = 8;
+            const poolSize = 4;
             let idx = 0;
 
             async function worker() {
@@ -3575,10 +3560,7 @@
             if (sb) sb.classList.add('collapsed');
         }
 
-        // Iniciar carga de ANACAFE al cargar la página
-        setTimeout(() => {
-            initAnacafe();
-        }, 800);
+        // Estaciones ANACAFE se cargan bajo demanda al abrir el panel (evita 129 peticiones simultáneas al iniciar el mapa)
 
     </script>
 </body>

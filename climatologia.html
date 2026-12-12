@@ -1669,17 +1669,13 @@
         async function initWindAnimation() {
             let windData = null;
             try {
-                const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
-                if (rLocal.ok) windData = await rLocal.json();
-            } catch (e) {}
-
-            if (!windData) {
+                const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
+                if (r.ok) windData = await r.json();
+            } catch (err) {
                 try {
-                    const r = await fetch('https://onaci.github.io/leaflet-velocity/wind-global.json');
-                    if (r.ok) windData = await r.json();
-                } catch (err) {
-                    console.warn('Viento alternativo no disponible:', err);
-                }
+                    const rLocal = await fetch(`layers/diario/wind_gt.json?v=${encodeURIComponent(rasterCacheBust)}`);
+                    if (rLocal.ok) windData = await rLocal.json();
+                } catch (e) {}
             }
 
             if (!windData) return;
@@ -1717,7 +1713,7 @@
             }
         }
 
-        initWindAnimation();
+        // La animación de viento en climatología se carga bajo demanda solo al activarla
 
         // ESTADO GLOBAL HOISTEADO
         let currentLayerOpacity = 0.82;
@@ -1979,7 +1975,6 @@
         }
 
         const rasterOverlayCache = {};
-        let rasterPrefetchDone = false;
 
         function activateGeeLayer(key) {
             activeGeeKey = key;
@@ -1988,11 +1983,11 @@
             });
             updateLegend(key);
 
+            if (currentGeeLayer && map.hasLayer(currentGeeLayer)) {
+                map.removeLayer(currentGeeLayer);
+            }
+
             if (key === 'ensoGlobal') {
-                if (currentGeeLayer) {
-                    map.removeLayer(currentGeeLayer);
-                    currentGeeLayer = null;
-                }
                 // Capa global cruda oficial NOAA / NASA GHRSST L4 MUR SST Anomalies (WMTS EPSG:3857, 1 km)
                 currentGeeLayer = L.tileLayer(
                     'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
@@ -2005,7 +2000,6 @@
                         attribution: 'NOAA / NASA GIBS GHRSST MUR'
                     }
                 ).addTo(map);
-                showInabToast(null);
                 return;
             }
 
@@ -2013,16 +2007,10 @@
             const imgUrl = `layers/climatologia/${key}.png?v=${encodeURIComponent(rasterCacheBust)}`;
 
             if (rasterOverlayCache[cacheKey]) {
-                if (currentGeeLayer && currentGeeLayer !== rasterOverlayCache[cacheKey]) {
-                    map.removeLayer(currentGeeLayer);
-                }
-                rasterOverlayCache[cacheKey].setOpacity(currentLayerOpacity);
-                if (!map.hasLayer(rasterOverlayCache[cacheKey])) rasterOverlayCache[cacheKey].addTo(map);
                 currentGeeLayer = rasterOverlayCache[cacheKey];
-                showInabToast(null);
+                currentGeeLayer.setOpacity(currentLayerOpacity);
+                currentGeeLayer.addTo(map);
             } else {
-                const prevOverlay = currentGeeLayer;
-                showInabToast(`<i class="fa-solid fa-spinner fa-spin" style="color:#b5e65b;"></i> Cargando capa...`, false);
                 const nextOverlay = L.imageOverlay(imgUrl, DAILY_BOUNDS, {
                     opacity: currentLayerOpacity,
                     interactive: false,
@@ -2032,18 +2020,6 @@
                 });
                 nextOverlay.once('load', () => {
                     rasterOverlayCache[cacheKey] = nextOverlay;
-                    if (prevOverlay && prevOverlay !== nextOverlay && map.hasLayer(prevOverlay)) {
-                        map.removeLayer(prevOverlay);
-                    }
-                    if (activeGeeKey === key) showInabToast(null);
-                    if (!rasterPrefetchDone) {
-                        rasterPrefetchDone = true;
-                        setTimeout(() => {
-                            ['spei3', 'bhc'].forEach(pk => {
-                                if (pk !== key) { const im = new Image(); im.src = `layers/climatologia/${pk}.png?v=${encodeURIComponent(rasterCacheBust)}`; }
-                            });
-                        }, 1200);
-                    }
                 });
                 nextOverlay.addTo(map);
                 currentGeeLayer = nextOverlay;
