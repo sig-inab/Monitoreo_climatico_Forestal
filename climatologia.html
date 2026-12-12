@@ -1503,25 +1503,22 @@
                     </div>
                 `;
             }, popupOptionsRight),
-            incentivos: L.esri.featureLayer({
+            incentivos: L.layerGroup(),
+            ecosistemas: L.layerGroup(),
+            repoblacion: L.layerGroup()
+        };
+
+        // ── MOTOR GEOJSON RÁPIDO PARA CAPAS INAB (SIN FALLAS DE ESRI-LEAFLET NI BLOQUEOS POR ZOOM) ──
+        const INAB_LAYER_CONFIG = {
+            incentivos: {
+                label: 'Incentivos Forestales',
                 url: `${BASE_INAB}/Incentivos_Forestales_INAB_Vista/FeatureServer/0`,
-                minZoom: 11,
-                simplifyFactor: 0.5,
-                precision: 4,
-                isModern: false,
-                fields: ['objectid', 'programa', 'expediente', 'modalidad', 'tipoproyec', 'estado_proyecto', 'especies_concat'],
-                requestParams: { resultType: 'none', f: 'json' },
-                style: function() {
-                    return { 
-                        color: '#9333ea',        // Borde Morado / Púrpura Intenso (Alto Contraste)
-                        weight: 2, 
-                        fillColor: '#c084fc',    // Relleno Violeta Claro
-                        fillOpacity: 0.45 
-                    };
-                }
-            }).bindPopup(l => {
-                const p = l.feature.properties;
-                return `
+                fields: 'objectid,programa,expediente,modalidad,tipoproyec,estado_proyecto,especies_concat',
+                minZoom: 10,
+                maxOffset: 0.0003,
+                fullCountry: false,
+                style: () => ({ color: '#9333ea', weight: 1.8, fillColor: '#c084fc', fillOpacity: 0.42 }),
+                popup: (p) => `
                     <div class="popup-info-box">
                         <div class="popup-title">🌲 Incentivo Forestal</div>
                         <b>Programa:</b> ${p.programa || '-'}<br>
@@ -1530,64 +1527,140 @@
                         <b>Tipo Proyecto:</b> ${p.tipoproyec || '-'}<br>
                         <b>Estado Proyecto:</b> ${p.estado_proyecto || '-'}<br>
                         <b>Especies:</b> ${p.especies_concat || '-'}
-                    </div>
-                `;
-            }, popupOptionsRight),
-            ecosistemas: L.esri.featureLayer({
+                    </div>`
+            },
+            ecosistemas: {
+                label: 'Tipos de Ecosistemas',
                 url: `${BASE_INAB}/TipoEcosistemasGuatemala_Geo/FeatureServer/1`,
-                minZoom: 10,
-                simplifyFactor: 0.5,
-                precision: 4,
-                isModern: false,
-                fields: ['objectid', 'tipoecosistema'],
-                requestParams: { resultType: 'none', f: 'json' },
-                style: function() {
-                    return { 
-                        color: '#0284c7',        // Borde Azul Cian
-                        weight: 1.5, 
-                        fillColor: '#38bdf8',    // Relleno Cian Celeste
-                        fillOpacity: 0.3 
-                    };
-                }
-            }).bindPopup(l => {
-                const p = l.feature.properties;
-                return `
+                fields: 'objectid,tipoecosistema',
+                minZoom: 6,
+                maxOffset: 0.002,
+                fullCountry: true,
+                style: (f) => {
+                    const t = String((f && f.properties && f.properties.tipoecosistema) || '').toLowerCase();
+                    if (t.includes('nuboso')) return { color: '#0284c7', weight: 1.4, fillColor: '#38bdf8', fillOpacity: 0.34 };
+                    if (t.includes('seco')) return { color: '#d97706', weight: 1.4, fillColor: '#fbbf24', fillOpacity: 0.34 };
+                    if (t.includes('tierras bajas')) return { color: '#15803d', weight: 1.4, fillColor: '#4ade80', fillOpacity: 0.30 };
+                    return { color: '#64748b', weight: 1.1, fillColor: '#94a3b8', fillOpacity: 0.22 };
+                },
+                popup: (p) => `
                     <div class="popup-info-box">
-                        <div class="popup-title">🌳 Ecosistema</div>
+                        <div class="popup-title">🌳 Ecosistema Estratégico</div>
                         <b>Tipo Ecosistema:</b> ${p.tipoecosistema || '-'}
-                    </div>
-                `;
-            }, popupOptionsRight),
-            repoblacion: L.esri.featureLayer({
+                    </div>`
+            },
+            repoblacion: {
+                label: 'Obligaciones de Repoblación',
                 url: `${BASE_INAB}/Obligaciones_de_Repoblaci%C3%B3n_Forestal/FeatureServer/1`,
-                minZoom: 11,
-                simplifyFactor: 0.5,
-                precision: 4,
-                isModern: false,
-                fields: ['objectid', 'codigo_expediente', 'estado', 'tipo_obligacion', 'area_obligacion'],
-                requestParams: { resultType: 'none', f: 'json' },
-                style: function() {
-                    return { 
-                        color: '#c026d3',        // Borde Magenta / Fucsia Intenso (Alto Contraste)
-                        weight: 2, 
-                        fillColor: '#e879f9',    // Relleno Magenta Claro
-                        fillOpacity: 0.45 
-                    };
+                fields: 'objectid,codigo_expediente,estado,tipo_obligacion,area_obligacion',
+                minZoom: 10,
+                maxOffset: 0.0003,
+                fullCountry: false,
+                style: () => ({ color: '#c026d3', weight: 1.8, fillColor: '#e879f9', fillOpacity: 0.42 }),
+                popup: (p) => {
+                    const areaStr = p.area_obligacion ? parseFloat(p.area_obligacion).toFixed(2) + ' ha' : '-';
+                    return `
+                        <div class="popup-info-box">
+                            <div class="popup-title">📜 Repoblación Forestal</div>
+                            <b>Expediente:</b> ${p.codigo_expediente || '-'}<br>
+                            <b>Estado:</b> ${p.estado || '-'}<br>
+                            <b>Tipo Obligación:</b> ${p.tipo_obligacion || '-'}<br>
+                            <b>Área Obligación:</b> ${areaStr}
+                        </div>`;
                 }
-            }).bindPopup(l => {
-                const p = l.feature.properties;
-                const areaStr = p.area_obligacion ? parseFloat(p.area_obligacion).toFixed(2) + ' ha' : '-';
-                return `
-                    <div class="popup-info-box">
-                        <div class="popup-title">📜 Repoblación Forestal</div>
-                        <b>Expediente:</b> ${p.codigo_expediente || '-'}<br>
-                        <b>Estado:</b> ${p.estado || '-'}<br>
-                        <b>Tipo Obligación:</b> ${p.tipo_obligacion || '-'}<br>
-                        <b>Área Obligación:</b> ${areaStr}
-                    </div>
-                `;
-            }, popupOptionsRight)
+            }
         };
+
+        const inabActiveDynamic = new Set();
+        const inabAbortCtrls = {};
+        const inabCachedGeo = {};
+        let inabToastEl = null;
+
+        function showInabToast(html, showZoomBtn) {
+            if (!inabToastEl) {
+                inabToastEl = document.createElement('div');
+                inabToastEl.id = 'inabStatusToast';
+                inabToastEl.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:1200;background:rgba(11,11,11,0.94);color:#ffffff;border:1px solid rgba(181,230,91,0.55);border-radius:10px;padding:7px 14px;font-size:12px;display:none;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,0.65);backdrop-filter:blur(8px);max-width:90vw;';
+                document.body.appendChild(inabToastEl);
+            }
+            if (!html) { inabToastEl.style.display = 'none'; return; }
+            inabToastEl.innerHTML = html + (showZoomBtn ? ' <button onclick="map.setZoom(11)" style="background:#b5e65b;color:#000;border:none;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;">Acercar</button>' : '');
+            inabToastEl.style.display = 'flex';
+        }
+
+        async function refreshInabDynamicLayer(key) {
+            const cfg = INAB_LAYER_CONFIG[key];
+            if (!cfg || !inabActiveDynamic.has(key)) return;
+            const grp = inabLayers[key];
+            const z = map.getZoom();
+
+            if (z < cfg.minZoom) {
+                grp.clearLayers();
+                showInabToast(`<i class="fa-solid fa-magnifying-glass-plus" style="color:#b5e65b;"></i> <b>${cfg.label}:</b> acércate al zoom ${cfg.minZoom}+ para ver los polígonos (actual: ${z})`, true);
+                return;
+            }
+
+            if (cfg.fullCountry && inabCachedGeo[key]) {
+                if (grp.getLayers().length === 0) {
+                    L.geoJSON(inabCachedGeo[key], {
+                        style: cfg.style,
+                        onEachFeature: (f, l) => l.bindPopup(() => cfg.popup(f.properties || {}), popupOptionsRight)
+                    }).addTo(grp);
+                }
+                showInabToast(null);
+                return;
+            }
+
+            if (inabAbortCtrls[key]) inabAbortCtrls[key].abort();
+            const ctrl = new AbortController();
+            inabAbortCtrls[key] = ctrl;
+            showInabToast(`<i class="fa-solid fa-spinner fa-spin" style="color:#b5e65b;"></i> Cargando <b>${cfg.label}</b>...`, false);
+
+            try {
+                const params = new URLSearchParams({
+                    where: '1=1',
+                    outFields: cfg.fields,
+                    outSR: '4326',
+                    maxAllowableOffset: String(cfg.maxOffset),
+                    resultRecordCount: '1000',
+                    f: 'geojson'
+                });
+                if (!cfg.fullCountry) {
+                    const b = map.getBounds();
+                    params.set('geometry', `${b.getWest().toFixed(4)},${b.getSouth().toFixed(4)},${b.getEast().toFixed(4)},${b.getNorth().toFixed(4)}`);
+                    params.set('geometryType', 'esriGeometryEnvelope');
+                    params.set('inSR', '4326');
+                    params.set('spatialRel', 'esriSpatialRelIntersects');
+                }
+                const resp = await fetch(`${cfg.url}/query?${params.toString()}`, { signal: ctrl.signal });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const gj = await resp.json();
+                if (gj.error) throw new Error(gj.error.message || 'Error ArcGIS');
+                if (!inabActiveDynamic.has(key)) return;
+                if (cfg.fullCountry) inabCachedGeo[key] = gj;
+
+                grp.clearLayers();
+                L.geoJSON(gj, {
+                    style: cfg.style,
+                    onEachFeature: (f, l) => l.bindPopup(() => cfg.popup(f.properties || {}), popupOptionsRight)
+                }).addTo(grp);
+                showInabToast(null);
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.warn(`Error cargando ${key}:`, err);
+                showInabToast(`<i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24;"></i> No se pudo cargar <b>${cfg.label}</b> (servidor SIG-INAB ocupado).`, false);
+                setTimeout(() => showInabToast(null), 4000);
+            }
+        }
+
+        let inabMoveDebounce = null;
+        map.on('moveend zoomend', () => {
+            if (inabActiveDynamic.size === 0) return;
+            clearTimeout(inabMoveDebounce);
+            inabMoveDebounce = setTimeout(() => {
+                inabActiveDynamic.forEach(k => refreshInabDynamicLayer(k));
+            }, 220);
+        });
 
         // 6. ANIMACIÓN VECTORIAL REAL DE VIENTO 10m (ECMWF IFS -> GRIS CLARO MONOCROMÁTICO)
         let velocityLayer = null;
@@ -1771,15 +1844,24 @@
             }
         }
 
+        function isEmbeddedInIframe() {
+            try { return window.self !== window.top; } catch (_) { return true; }
+        }
+
         function downloadActiveRaster() {
             if (activeGeeKey === 'ensoGlobal') {
                 window.open('https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1', '_blank', 'noopener');
                 return;
             }
             const zipUrl = `${RELEASE_TIF_BASE}/${activeGeeKey}_250m.zip`;
+            if (isEmbeddedInIframe()) {
+                const win = window.open(zipUrl, '_blank', 'noopener');
+                if (win) return;
+            }
             const a = document.createElement('a');
             a.href = zipUrl;
             a.download = `INAB_Climatologia_${activeGeeKey}_250m.zip`;
+            a.target = '_blank';
             a.rel = 'noopener';
             document.body.appendChild(a);
             a.click();
@@ -1896,6 +1978,9 @@
             }
         }
 
+        const rasterOverlayCache = {};
+        let rasterPrefetchDone = false;
+
         function activateGeeLayer(key) {
             activeGeeKey = key;
             document.querySelectorAll('.right-gee-sidebar .gee-btn:not(.contour-btn)').forEach(btn => {
@@ -1903,11 +1988,11 @@
             });
             updateLegend(key);
 
-            if (currentGeeLayer) {
-                map.removeLayer(currentGeeLayer);
-                currentGeeLayer = null;
-            }
             if (key === 'ensoGlobal') {
+                if (currentGeeLayer) {
+                    map.removeLayer(currentGeeLayer);
+                    currentGeeLayer = null;
+                }
                 // Capa global cruda oficial NOAA / NASA GHRSST L4 MUR SST Anomalies (WMTS EPSG:3857, 1 km)
                 currentGeeLayer = L.tileLayer(
                     'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
@@ -1920,17 +2005,50 @@
                         attribution: 'NOAA / NASA GIBS GHRSST MUR'
                     }
                 ).addTo(map);
+                showInabToast(null);
                 return;
             }
+
+            const cacheKey = `${key}@${rasterCacheBust}`;
             const imgUrl = `layers/climatologia/${key}.png?v=${encodeURIComponent(rasterCacheBust)}`;
-            currentGeeLayer = L.imageOverlay(imgUrl, DAILY_BOUNDS, {
-                opacity: currentLayerOpacity,
-                interactive: false,
-                crossOrigin: 'anonymous',
-                pane: 'climateRasterPane',
-                className: 'gee-tile-layer'
-            }).addTo(map);
-            attachImageOverlayRetry(currentGeeLayer, imgUrl);
+
+            if (rasterOverlayCache[cacheKey]) {
+                if (currentGeeLayer && currentGeeLayer !== rasterOverlayCache[cacheKey]) {
+                    map.removeLayer(currentGeeLayer);
+                }
+                rasterOverlayCache[cacheKey].setOpacity(currentLayerOpacity);
+                if (!map.hasLayer(rasterOverlayCache[cacheKey])) rasterOverlayCache[cacheKey].addTo(map);
+                currentGeeLayer = rasterOverlayCache[cacheKey];
+                showInabToast(null);
+            } else {
+                const prevOverlay = currentGeeLayer;
+                showInabToast(`<i class="fa-solid fa-spinner fa-spin" style="color:#b5e65b;"></i> Cargando capa...`, false);
+                const nextOverlay = L.imageOverlay(imgUrl, DAILY_BOUNDS, {
+                    opacity: currentLayerOpacity,
+                    interactive: false,
+                    crossOrigin: 'anonymous',
+                    pane: 'climateRasterPane',
+                    className: 'gee-tile-layer'
+                });
+                nextOverlay.once('load', () => {
+                    rasterOverlayCache[cacheKey] = nextOverlay;
+                    if (prevOverlay && prevOverlay !== nextOverlay && map.hasLayer(prevOverlay)) {
+                        map.removeLayer(prevOverlay);
+                    }
+                    if (activeGeeKey === key) showInabToast(null);
+                    if (!rasterPrefetchDone) {
+                        rasterPrefetchDone = true;
+                        setTimeout(() => {
+                            ['spei3', 'bhc'].forEach(pk => {
+                                if (pk !== key) { const im = new Image(); im.src = `layers/climatologia/${pk}.png?v=${encodeURIComponent(rasterCacheBust)}`; }
+                            });
+                        }, 1200);
+                    }
+                });
+                nextOverlay.addTo(map);
+                currentGeeLayer = nextOverlay;
+                attachImageOverlayRetry(nextOverlay, imgUrl);
+            }
 
             // Cargar matriz numérica u16 bajo demanda (solo si ya hay banderita abierta o al hacer clic)
             if (flagMarker && currentClickLat !== null && currentClickLon !== null) {
@@ -1972,6 +2090,20 @@
         }
 
         function toggleInabLayer(layerKey, isChecked) {
+            if (INAB_LAYER_CONFIG[layerKey]) {
+                if (isChecked) {
+                    inabActiveDynamic.add(layerKey);
+                    if (!map.hasLayer(inabLayers[layerKey])) map.addLayer(inabLayers[layerKey]);
+                    refreshInabDynamicLayer(layerKey);
+                } else {
+                    inabActiveDynamic.delete(layerKey);
+                    if (inabAbortCtrls[layerKey]) inabAbortCtrls[layerKey].abort();
+                    inabLayers[layerKey].clearLayers();
+                    if (map.hasLayer(inabLayers[layerKey])) map.removeLayer(inabLayers[layerKey]);
+                    if (inabActiveDynamic.size === 0) showInabToast(null);
+                }
+                return;
+            }
             if (isChecked) map.addLayer(inabLayers[layerKey]);
             else map.removeLayer(inabLayers[layerKey]);
         }

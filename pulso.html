@@ -540,6 +540,32 @@
         let activeRegion = 'nacional';
         let useSmoothing = true;
         let lastRenderCtx = null;
+        let pendingAutoCsv = false;
+
+        // Soporte para descarga directa al escapar del sandbox iframe de ArcGIS Experience Builder
+        (function initUrlParams() {
+            try {
+                const sp = new URLSearchParams(window.location.search);
+                const r = sp.get('region');
+                const m = sp.get('mode');
+                const sm = sp.get('smooth');
+                if (r && REGION_LABELS[r]) activeRegion = r;
+                if (m && ['temp', 'anom', 'rainCum'].includes(m)) activeMode = m;
+                if (sm === '0') useSmoothing = false;
+                if (sp.get('autodownload') === 'csv') pendingAutoCsv = true;
+            } catch (_) {}
+        })();
+
+        function isEmbeddedInIframe() {
+            try { return window.self !== window.top; } catch (_) { return true; }
+        }
+
+        function maybeRunAutoCsv() {
+            if (!pendingAutoCsv || !lastRenderCtx) return;
+            pendingAutoCsv = false;
+            exportCsv(true);
+            setTimeout(() => { try { window.close(); } catch (_) {} }, 1800);
+        }
 
         function fmtIso(d) {
             return d.toISOString().slice(0, 10);
@@ -776,6 +802,7 @@
                         rawSeriesByRegion = hydrateStaticReddJson(doc);
                         overlay.classList.add('hidden');
                         renderAll();
+                        maybeRunAutoCsv();
                         return;
                     }
                 }
@@ -790,6 +817,7 @@
                         rawSeriesByRegion = deserializeCompact(parsed.data);
                         overlay.classList.add('hidden');
                         renderAll();
+                        maybeRunAutoCsv();
                         return;
                     }
                 }
@@ -1272,7 +1300,7 @@
             renderAll();
         }
 
-        function exportCsv() {
+        function exportCsv(forceDirect) {
             const btn = document.querySelector('button[onclick="exportCsv()"]');
             if (!lastRenderCtx) {
                 if (btn) {
@@ -1283,8 +1311,26 @@
                 return;
             }
             const { ctx } = lastRenderCtx;
+            const filename = `Serie_Temporal_Gt_${ctx.curYear}.csv`;
+
+            // En Experience Builder el iframe bloquea <a download> (sin flag allow-downloads):
+            // abrir pestaña auxiliar de primer nivel que descarga automáticamente y se cierra.
+            if (!forceDirect && isEmbeddedInIframe()) {
+                const base = window.location.href.split('?')[0].split('#')[0];
+                const dlUrl = `${base}?autodownload=csv&region=${encodeURIComponent(activeRegion)}&mode=${encodeURIComponent(activeMode)}&smooth=${useSmoothing ? '1' : '0'}`;
+                const win = window.open(dlUrl, '_blank', 'noopener');
+                if (win) {
+                    if (btn) {
+                        const prev = btn.innerHTML;
+                        btn.innerHTML = `<i class="fa-solid fa-check"></i> ${filename}`;
+                        setTimeout(() => { btn.innerHTML = prev; }, 2200);
+                    }
+                    return;
+                }
+            }
+
             const lines = [
-                `# Pulso Climatico de Guatemala (INAB) - Region: ${REGION_LABELS[activeRegion]} - Variable: ${activeMode}`,
+                `# Serie Temporal Climatica de Guatemala (INAB) - Region: ${REGION_LABELS[activeRegion]} - Variable: ${activeMode}`,
                 `dia_anio,fecha_calendario,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`
             ];
             for (let d = 0; d < 365; d++) {
@@ -1297,7 +1343,6 @@
                 lines.push(`${d + 1},"${doyToLabel(d)}",${fmt(vC)},${fmt(vP)},${fmt(vN)},${fmt(v10)},${fmt(v90)}`);
             }
             const csvText = '\uFEFF' + lines.join('\r\n');
-            const filename = `pulso_climatico_${activeRegion}_${activeMode}_${ctx.curYear}.csv`;
 
             try {
                 const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });

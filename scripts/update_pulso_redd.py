@@ -9,12 +9,20 @@ Salida: data/pulso/pulso_era5_redd.json
 - Ejecuciones diarias subsecuentes: actualiza únicamente el año en curso (< 2 s).
 """
 
+import csv
 import datetime
 import json
 import os
 import sys
 import time
 import requests
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from owncloud_client import OC_FOLDERS, upload_files_to_owncloud
+except ImportError:
+    OC_FOLDERS = {"escenarios": "03_ESCENARIOS"}
+    upload_files_to_owncloud = None
 
 REDD_REGIONS = [
     {"id": "tierras_bajas",   "name": "Tierras Bajas del Norte", "lat": 16.92, "lon": -89.89},
@@ -142,6 +150,85 @@ def main():
 
     size_kb = os.path.getsize(out_path) / 1024.0
     print(f"✓ JSON compacto REDD+ publicado en {out_path} ({size_kb:.1f} KB, hasta {doc['latest_iso']}).", flush=True)
+
+    # Exportar CSV anual oficial (Serie_Temporal_Gt_{AÑO}.csv) y respaldar en ownCloud
+    active_year = int(doc["cur_year"])
+    csv_name = f"Serie_Temporal_Gt_{active_year}.csv"
+    csv_path = os.path.join(out_dir, csv_name)
+    _export_annual_series_csv(doc, csv_path, active_year)
+    print(f"✓ CSV anual generado: {csv_path} ({os.path.getsize(csv_path)/1024:.1f} KB).", flush=True)
+
+    if upload_files_to_owncloud is not None:
+        oc_sub = f"{OC_FOLDERS.get('escenarios', '03_ESCENARIOS')}/01_SERIES_TEMPORALES_REDD"
+        try:
+            ok_oc = upload_files_to_owncloud([
+                {"local_path": out_path, "remote_dir": oc_sub, "remote_name": "pulso_era5_redd.json"},
+                {"local_path": csv_path, "remote_dir": oc_sub, "remote_name": csv_name},
+            ])
+            print(f"✓ Backup ownCloud ({oc_sub}): {ok_oc}/2 archivos sincronizados.", flush=True)
+        except Exception as exc_oc:
+            print(f"  Aviso backup ownCloud series temporales: {exc_oc}", flush=True)
+
+
+def _export_annual_series_csv(doc: dict, csv_path: str, cur_year: int):
+    """Exporta Serie_Temporal_Gt_{AÑO}.csv (UTF-8 BOM) con temperatura y lluvia diaria Nacional + 5 Regiones REDD+."""
+    regions = doc.get("regions") or {}
+    scale = float(doc.get("scale") or 10.0)
+    y_cur = str(cur_year)
+    y_prev = str(cur_year - 1)
+    rids = [r["id"] for r in REDD_REGIONS]
+    month_names = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+    month_len = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+    def _doy_label(d0: int) -> str:
+        rem = d0
+        for mi, ml in enumerate(month_len):
+            if rem < ml:
+                return f"{rem + 1:02d}-{month_names[mi]}"
+            rem -= ml
+        return "31-Dic"
+
+    def _nat_val(yr_str: str, key: str, d0: int):
+        vals = []
+        for rid in rids:
+            arr = ((regions.get(rid) or {}).get(yr_str) or {}).get(key)
+            if arr and d0 < len(arr) and arr[d0] is not None:
+                vals.append(float(arr[d0]) / scale)
+        return round(sum(vals) / len(vals), 2) if vals else ""
+
+    def _norm_val(key: str, d0: int):
+        vals = []
+        for yr in range(1991, 2021):
+            v = _nat_val(str(yr), key, d0)
+            if v != "":
+                vals.append(v)
+        return round(sum(vals) / len(vals), 2) if vals else ""
+
+    headers = [
+        "dia_anio", "fecha_calendario",
+        f"temp_nacional_{y_cur}_c", f"temp_nacional_{y_prev}_c", "temp_normal_1991_2020_c",
+        f"lluvia_nacional_{y_cur}_mm", f"lluvia_nacional_{y_prev}_mm", "lluvia_normal_1991_2020_mm",
+    ]
+    for r in REDD_REGIONS:
+        headers.append(f"temp_{r['id']}_{y_cur}_c")
+        headers.append(f"lluvia_{r['id']}_{y_cur}_mm")
+
+    with open(csv_path, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(headers)
+        for d0 in range(365):
+            row = [
+                d0 + 1, _doy_label(d0),
+                _nat_val(y_cur, "t", d0), _nat_val(y_prev, "t", d0), _norm_val("t", d0),
+                _nat_val(y_cur, "r", d0), _nat_val(y_prev, "r", d0), _norm_val("r", d0),
+            ]
+            for rid in rids:
+                yobj = (regions.get(rid) or {}).get(y_cur) or {}
+                tv = yobj.get("t", [None] * 365)[d0]
+                rv = yobj.get("r", [None] * 365)[d0]
+                row.append(round(float(tv) / scale, 2) if tv is not None else "")
+                row.append(round(float(rv) / scale, 2) if rv is not None else "")
+            w.writerow(row)
 
 
 if __name__ == "__main__":
