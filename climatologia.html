@@ -1438,15 +1438,15 @@
             else map.removeLayer(hillshadeLayer);
         }
 
-        // 3b. ETIQUETAS DE CABECERAS Y LUGARES (CARTO DARK LABELS RETINA — CDN SEPARADO a/b/c/d, SIN DUPLICADOS NI CONGELAMIENTO)
-        const boundariesLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {
-            subdomains: 'abcd',
+        // 3b. ETIQUETAS DE CABECERAS Y LÍMITES POLÍTICOS (ESRI OFICIAL SIN API KEY)
+        const boundariesLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 15,
             maxZoom: 19,
             updateWhenZooming: false,
             updateWhenIdle: true,
             keepBuffer: 3,
             pane: 'labelsPane',
-            opacity: 0.96
+            opacity: 0.95
         }).addTo(map);
 
         function toggleBoundaries(isChecked) {
