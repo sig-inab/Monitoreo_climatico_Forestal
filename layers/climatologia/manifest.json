@@ -1,6 +1,6 @@
 {
   "dashboard": "Climatología Forestal y Balance Hídrico (SIG-INAB)",
-  "updated_at_utc": "2026-12-07T22:57:20Z",
+  "updated_at_utc": "2026-12-12T00:43:10Z",
   "target_period": "2026-11",
   "historical_span": "1961-01 a 2026-11",
   "standard_normal": "1991-2020 (OMM-1203)",
@@ -416,7 +416,7 @@
     "spei3_mean": 0.31,
     "spei6_mean": -0.39,
     "spei12_mean": -0.78,
-    "cdd_90d_mean_days": 7.2
+    "cdd_90d_mean_days": 4.8
   },
   "normals_comparison": {
     "standard_normal": "1991-2020 (OMM-No. 1203)",
