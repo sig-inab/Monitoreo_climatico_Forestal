@@ -1,50 +1,50 @@
 {
-  "validated_at_utc": "2026-12-12T02:12:25Z",
+  "validated_at_utc": "2026-12-13T00:56:23Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
     "stations_n": 176,
     "pre_hybrid_dem_only": {
       "n": 176,
-      "r2": 0.8244,
-      "rmse": 2.109,
-      "mae": 1.701,
-      "pbias": -1.99,
-      "nse": 0.8166
+      "r2": 0.8035,
+      "rmse": 1.948,
+      "mae": 1.426,
+      "pbias": -1.35,
+      "nse": 0.7949
     },
     "post_hybrid_loocv": {
       "n": 176,
-      "r2": 0.8809,
-      "rmse": 1.71,
-      "mae": 1.261,
-      "pbias": -0.81,
-      "nse": 0.8795
+      "r2": 0.8583,
+      "rmse": 1.632,
+      "mae": 1.199,
+      "pbias": -0.7,
+      "nse": 0.8562
     },
-    "morans_i_residuals": -0.0174,
+    "morans_i_residuals": -0.009,
     "semivariogram": [
       {
         "dist_km": 34.4,
-        "semivariance": 13.515
+        "semivariance": 10.542
       },
       {
         "dist_km": 85.7,
-        "semivariance": 23.996
+        "semivariance": 18.187
       },
       {
         "dist_km": 141.8,
-        "semivariance": 29.711
+        "semivariance": 22.705
       },
       {
         "dist_km": 196.0,
-        "semivariance": 31.053
+        "semivariance": 23.769
       },
       {
         "dist_km": 252.3,
-        "semivariance": 23.612
+        "semivariance": 17.266
       },
       {
         "dist_km": 303.0,
-        "semivariance": 13.514
+        "semivariance": 9.771
       }
     ]
   },
@@ -52,12 +52,12 @@
     "stations_n": 175,
     "metrics": {
       "n": 175,
-      "r2": 0.0181,
-      "rmse": 5.402,
-      "mae": 1.594,
-      "pbias": 2.5,
-      "nse": -0.1579
+      "r2": 0.0033,
+      "rmse": 3.425,
+      "mae": 1.141,
+      "pbias": -154.87,
+      "nse": -1.7046
     },
-    "morans_i_residuals": 0.0037
+    "morans_i_residuals": 0.0526
   }
 }

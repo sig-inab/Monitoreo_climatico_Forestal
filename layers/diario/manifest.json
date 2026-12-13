@@ -1,7 +1,7 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-12T02:12:07Z",
-  "ifs_cycle_utc": "2026-12-12T00:00:00Z",
+  "updated_at_utc": "2026-12-13T00:56:00Z",
+  "ifs_cycle_utc": "2026-12-13T00:00:00Z",
   "chirps_latest_date": "2026-12-05 (CHIRPS v3.0)",
   "cams_source": "Copernicus CAMS Global",
   "ndvi_source": "Copernicus Sentinel-3 OLCI 300 m (2026-12-01)",
@@ -464,10 +464,10 @@
   },
   "validation_summary": {
     "n": 176,
-    "r2": 0.8809,
-    "rmse": 1.71,
-    "mae": 1.261,
-    "pbias": -0.81,
-    "nse": 0.8795
+    "r2": 0.8583,
+    "rmse": 1.632,
+    "mae": 1.199,
+    "pbias": -0.7,
+    "nse": 0.8562
   }
 }
