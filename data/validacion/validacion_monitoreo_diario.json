@@ -1,63 +1,63 @@
 {
-  "validated_at_utc": "2026-12-14T00:37:39Z",
+  "validated_at_utc": "2026-12-15T06:13:41Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
     "stations_n": 177,
     "pre_hybrid_dem_only": {
       "n": 177,
-      "r2": 0.7866,
-      "rmse": 1.913,
+      "r2": 0.7875,
+      "rmse": 1.865,
       "mae": 1.378,
-      "pbias": -0.46,
-      "nse": 0.7791
+      "pbias": -0.7,
+      "nse": 0.7489
     },
     "post_hybrid_loocv": {
       "n": 177,
-      "r2": 0.8486,
-      "rmse": 1.594,
-      "mae": 1.143,
-      "pbias": -0.33,
-      "nse": 0.8467
+      "r2": 0.8191,
+      "rmse": 1.626,
+      "mae": 1.173,
+      "pbias": -0.27,
+      "nse": 0.8091
     },
-    "morans_i_residuals": -0.0134,
+    "morans_i_residuals": -0.0425,
     "semivariogram": [
       {
         "dist_km": 34.4,
-        "semivariance": 10.433
+        "semivariance": 9.7
       },
       {
         "dist_km": 85.6,
-        "semivariance": 18.011
+        "semivariance": 15.707
       },
       {
         "dist_km": 141.7,
-        "semivariance": 19.823
+        "semivariance": 15.825
       },
       {
         "dist_km": 195.9,
-        "semivariance": 18.531
+        "semivariance": 14.377
       },
       {
         "dist_km": 252.3,
-        "semivariance": 11.777
+        "semivariance": 9.183
       },
       {
         "dist_km": 303.0,
-        "semivariance": 6.716
+        "semivariance": 5.325
       }
     ]
   },
   "precipitation_daily": {
-    "stations_n": 177,
+    "stations_n": 176,
     "metrics": {
-      "n": 177,
-      "r2": 0.0027,
-      "rmse": 1.971,
-      "mae": 0.859,
-      "pbias": -258.68,
-      "nse": -0.2025
+      "n": 176,
+      "r2": 0.0018,
+      "rmse": 2.975,
+      "mae": 0.874,
+      "pbias": -36.81,
+      "nse": -0.7948
     },
-    "morans_i_residuals": 0.0599
+    "morans_i_residuals": 0.0365
   }
 }

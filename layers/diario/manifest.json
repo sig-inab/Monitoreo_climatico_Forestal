@@ -1,8 +1,8 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-14T00:35:01Z",
-  "ifs_cycle_utc": "2026-12-14T00:00:00Z",
-  "chirps_latest_date": "2026-12-14 (IFS) [ucsb_err(ConnectTimeout)]",
+  "updated_at_utc": "2026-12-15T06:11:56Z",
+  "ifs_cycle_utc": "2026-12-15T00:00:00Z",
+  "chirps_latest_date": "2026-12-10 (CHIRPS v3.0)",
   "cams_source": "Copernicus CAMS Global",
   "ndvi_source": "Copernicus Sentinel-3 OLCI 300 m (2026-12-01)",
   "cartographic_deployment_resolution": "250 m/pix (DEM_Guatemala_20m INAB/IGN + Copernicus Sentinel-3 OLCI 300 m)",
@@ -464,10 +464,10 @@
   },
   "validation_summary": {
     "n": 177,
-    "r2": 0.8486,
-    "rmse": 1.594,
-    "mae": 1.143,
-    "pbias": -0.33,
-    "nse": 0.8467
+    "r2": 0.8191,
+    "rmse": 1.626,
+    "mae": 1.173,
+    "pbias": -0.27,
+    "nse": 0.8091
   }
 }
