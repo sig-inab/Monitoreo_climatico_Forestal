@@ -44,10 +44,10 @@ jobs:
           restore-keys: |
             inab-clim-cube-5km-v3-
 
-      - name: Instalar Librerías Científicas Abiertas (FAO-56 / OMM / NetCDF / Rasterio)
+      - name: Instalar Librerías Científicas Abiertas (FAO-56 / OMM / climate-indices / NetCDF / Rasterio)
         run: |
           python -m pip install --upgrade pip
-          pip install numpy scipy Pillow requests xarray netCDF4 rasterio
+          pip install numpy scipy Pillow requests xarray netCDF4 rasterio "climate-indices>=3.1.0,<4.0.0"
 
       - name: Ejecutar Pipeline Climatología Forestal (02_CLIMATOLOGIA)
         env:

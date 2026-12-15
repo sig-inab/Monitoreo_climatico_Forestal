@@ -84,6 +84,23 @@ try:
 except ImportError:
     HAS_GDAL = False
 
+try:
+    import climate_indices as _ci
+    from climate_indices import (
+        HumidityInputs as _CIHumidityInputs,
+        RadiationInputs as _CIRadiationInputs,
+        pet_penman_monteith as _ci_pm_eto,
+    )
+    HAS_CLIMATE_INDICES = True
+    CLIMATE_INDICES_VERSION = getattr(_ci, "__version__", "unknown")
+except ImportError:
+    _ci = None
+    _CIHumidityInputs = None
+    _CIRadiationInputs = None
+    _ci_pm_eto = None
+    HAS_CLIMATE_INDICES = False
+    CLIMATE_INDICES_VERSION = None
+
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(_SCRIPT_DIR)
 if _SCRIPT_DIR not in sys.path:
@@ -407,8 +424,117 @@ def score_to_class5(score_0_100: np.ndarray, gt_mask: np.ndarray) -> np.ndarray:
     return cls
 
 
+def _compute_et0_fao56_numpy(
+    tmax_c: np.ndarray,
+    tmin_c: np.ndarray,
+    rh_mean_pct: np.ndarray,
+    u10_ms: np.ndarray,
+    elev_m: np.ndarray,
+    doy: int,
+    lats_2d: np.ndarray,
+) -> np.ndarray:
+    """
+    Implementación NumPy exacta de FAO-56 Penman-Monteith (Allen et al., 1998:
+    Ec. 6, 7–8, 11–13, 19, 21, 37–40, 47 y 50) como respaldo equivalente cuando
+    `climate_indices` no está instalado localmente.
+    """
+    tmean = 0.5 * (tmax_c + tmin_c)
+    e_tmax = 0.6108 * np.exp((17.27 * tmax_c) / (tmax_c + 237.3))
+    e_tmin = 0.6108 * np.exp((17.27 * tmin_c) / (tmin_c + 237.3))
+    es = 0.5 * (e_tmax + e_tmin)
+    ea = np.clip(es * (rh_mean_pct / 100.0), 0.05, es * 0.995)
+    vpd = np.maximum(es - ea, 0.01)
+
+    e_tmean = 0.6108 * np.exp((17.27 * tmean) / (tmean + 237.3))
+    delta = (4098.0 * e_tmean) / ((tmean + 237.3) ** 2)
+
+    p_atm = 101.3 * ((293.0 - 0.0065 * elev_m) / 293.0) ** 5.26
+    gamma = 0.000665 * p_atm
+
+    phi = np.deg2rad(lats_2d)
+    dr = 1.0 + 0.033 * math.cos(2.0 * math.pi * doy / 365.0)
+    decl = 0.409 * math.sin(2.0 * math.pi * doy / 365.0 - 1.39)
+    ws = np.arccos(np.clip(-np.tan(phi) * np.tan(decl), -0.999, 0.999))
+    ra = (24.0 * 60.0 / math.pi) * 0.0820 * dr * (
+        ws * np.sin(phi) * np.sin(decl) + np.cos(phi) * np.cos(decl) * np.sin(ws)
+    )
+    ra = np.maximum(ra, 1.0)
+    rso = (0.75 + 2e-5 * elev_m) * ra
+    # Radiación solar por rango térmico FAO-56 Ec. 50 (k_Rs = 0.16 interior, acotada por Rso)
+    rs = np.minimum(0.16 * np.sqrt(np.maximum(tmax_c - tmin_c, 0.5)) * ra, rso)
+    rns = 0.77 * rs
+
+    sigma = 4.903e-9
+    rel_cloud = np.clip(rs / np.maximum(rso, 1.0), 0.3, 1.0)
+    rnl = (
+        sigma
+        * 0.5
+        * ((tmax_c + 273.16) ** 4 + (tmin_c + 273.16) ** 4)
+        * (0.34 - 0.14 * np.sqrt(ea))
+        * (1.35 * rel_cloud - 0.35)
+    )
+    rn = np.maximum(rns - rnl, 0.5)
+
+    # FAO-56 Ec. 47: conversión de viento a 10 m -> 2 m (factor 4.87 / ln(67.8*10 - 5.42) ≈ 0.748)
+    u2 = u10_ms * (4.87 / math.log(67.8 * 10.0 - 5.42))
+    num = 0.408 * delta * rn + gamma * (900.0 / (tmean + 273.0)) * u2 * vpd
+    den = delta + gamma * (1.0 + 0.34 * u2)
+    return num / np.maximum(den, 1e-4)
+
+
+def compute_et0_fao56_wrf(
+    tmax: np.ndarray,
+    tmin: np.ndarray,
+    rh_mean: np.ndarray,
+    veld_mean_kmh: np.ndarray,
+    dem_m: np.ndarray,
+    doy: int,
+    lats_1d: np.ndarray,
+) -> np.ndarray:
+    """
+    ET0 diaria FAO-56 Penman-Monteith (mm/día) usando variables WRF INSIVUMEH:
+    Tmax, Tmin, humedad relativa media (%), viento a 10 m (km/h → m/s medio diario)
+    y elevación DEM_Guatemala_20m, con radiación solar estimada según FAO-56 Ec. 50.
+    Motor primario: `climate_indices.pet_penman_monteith`; respaldo: NumPy FAO-56 exacto.
+    """
+    tmin_c = np.asarray(tmin, dtype=np.float64)
+    tmax_c = np.maximum(np.asarray(tmax, dtype=np.float64), tmin_c + 0.5)
+    rh_c = np.clip(np.asarray(rh_mean, dtype=np.float64), 10.0, 100.0)
+    elev = np.clip(np.asarray(dem_m, dtype=np.float64), 0.0, 4500.0) if dem_m is not None else np.full_like(tmax_c, 500.0)
+    # veldmax WRF es velocidad máxima diaria a 10 m en km/h; factor 0.65 estima media diaria (respaldo 2.67 m/s ≈ 2.0 m/s a 2 m)
+    v_kmh = np.asarray(veld_mean_kmh, dtype=np.float64)
+    u10_ms = np.where(v_kmh > 0.1, np.clip((v_kmh / 3.6) * 0.65, 0.5, 8.0), 2.67)
+    lats_2d = np.broadcast_to(np.asarray(lats_1d, dtype=np.float64)[:, None], tmax_c.shape)
+    doy_safe = int(max(1, min(365, doy)))
+
+    if HAS_CLIMATE_INDICES and _ci_pm_eto is not None:
+        try:
+            et0 = _ci_pm_eto(
+                daily_tmin_celsius=tmin_c,
+                daily_tmax_celsius=tmax_c,
+                latitude_degrees=lats_2d,
+                elevation_m=elev,
+                wind_speed_m_s=u10_ms,
+                day_of_year=doy_safe,
+                wind_speed_height_m=10.0,
+                humidity=_CIHumidityInputs(rh_mean=rh_c),
+                radiation=_CIRadiationInputs(coastal=False),
+                soil_heat_flux_mj_m2_day=0.0,
+            )
+            et0 = np.asarray(et0, dtype=np.float64)
+            if np.any(~np.isfinite(et0)):
+                fb = _compute_et0_fao56_numpy(tmax_c, tmin_c, rh_c, u10_ms, elev, doy_safe, lats_2d)
+                et0 = np.where(np.isfinite(et0), et0, fb)
+            return np.clip(et0, 0.5, 11.0).astype(np.float32)
+        except Exception as exc:
+            print(f"Aviso climate_indices.pet_penman_monteith ({type(exc).__name__}): usando respaldo FAO-56 NumPy.", flush=True)
+
+    et0_fb = _compute_et0_fao56_numpy(tmax_c, tmin_c, rh_c, u10_ms, elev, doy_safe, lats_2d)
+    return np.clip(et0_fb, 0.5, 11.0).astype(np.float32)
+
+
 def compute_et0_hargreaves(tmed: np.ndarray, tmax: np.ndarray, tmin: np.ndarray, doy: int, lats_1d: np.ndarray) -> np.ndarray:
-    """ET0 diaria Hargreaves-Samani (mm/día) calibrada con radiación extraterrestre Ra."""
+    """ET0 diaria Hargreaves-Samani (mm/día, legado comparativo; producción usa compute_et0_fao56_wrf)."""
     dr = 1.0 + 0.033 * math.cos(2.0 * math.pi * doy / 365.0)
     delta = 0.409 * math.sin(2.0 * math.pi * doy / 365.0 - 1.39)
     phi = np.deg2rad(lats_1d)[:, None]
@@ -931,17 +1057,19 @@ def fetch_wrf_diagnostic_window(
     tmax_sum = np.zeros((H, W), dtype=np.float32)
     tmax_abs = np.full((H, W), -99.0, dtype=np.float32)
     tmed_sum = np.zeros((H, W), dtype=np.float32)
+    tmin_sum = np.zeros((H, W), dtype=np.float32)
     tmin_abs = np.full((H, W), 99.0, dtype=np.float32)
     sfrio_abs = np.full((H, W), 99.0, dtype=np.float32)
     rh_sum = np.zeros((H, W), dtype=np.float32)
     pinc_max = np.zeros((H, W), dtype=np.float32)
     pinc_sum = np.zeros((H, W), dtype=np.float32)
     veld_max = np.zeros((H, W), dtype=np.float32)
+    veld_sum = np.zeros((H, W), dtype=np.float32)
     soil40_first = None
     soil40_last = None
     soil100_last = None
 
-    cnt_pp = cnt_t = cnt_rh = cnt_pinc = 0
+    cnt_pp = cnt_t = cnt_rh = cnt_pinc = cnt_veld = 0
     loocv_tmax, loocv_tmin, loocv_tmed, loocv_pp = [], [], [], []
     dates_used = []
     pp_by_date = {}
@@ -984,6 +1112,7 @@ def fetch_wrf_diagnostic_window(
             tmax_sum += tmax
             tmax_abs = np.maximum(tmax_abs, tmax)
             tmed_sum += tmed
+            tmin_sum += tmin
             tmin_abs = np.minimum(tmin_abs, tmin)
             cnt_t += 1
 
@@ -1005,6 +1134,8 @@ def fetch_wrf_diagnostic_window(
         veld = read_geotiff_to_master(os.path.join(rdir, "veldmax1.tif"), lats_1d, lons_1d)
         if veld is not None:
             veld_max = np.maximum(veld_max, veld)
+            veld_sum += np.maximum(veld, 0.0)
+            cnt_veld += 1
 
         s40 = read_geotiff_to_master(os.path.join(rdir, "soilw40_100cm_1.tif"), lats_1d, lons_1d)
         if s40 is not None:
@@ -1038,8 +1169,10 @@ def fetch_wrf_diagnostic_window(
 
     tmax_mean = tmax_sum / max(cnt_t, 1)
     tmed_mean = tmed_sum / max(cnt_t, 1)
+    tmin_mean = tmin_sum / max(cnt_t, 1)
     rh_mean = rh_sum / max(cnt_rh, 1)
     pinc_mean = pinc_sum / max(cnt_pinc, 1)
+    veld_mean = veld_sum / max(cnt_veld, 1) if cnt_veld > 0 else veld_max
     if np.all(sfrio_abs > 90.0):
         sfrio_abs = tmin_abs.copy()
 
@@ -1056,12 +1189,14 @@ def fetch_wrf_diagnostic_window(
         "tmax_mean": tmax_mean,
         "tmax_abs": tmax_abs,
         "tmed_mean": tmed_mean,
+        "tmin_mean": tmin_mean,
         "tmin_abs": tmin_abs,
         "sfrio_abs": sfrio_abs,
         "rh_mean": rh_mean,
         "pinc_max": pinc_max,
         "pinc_mean": pinc_mean,
         "veld_max": veld_max,
+        "veld_mean": veld_mean,
         "soil40_last": soil40_last,
         "soil40_delta": soil40_last - soil40_first,
         "soil100_last": soil100_last,
@@ -1122,14 +1257,16 @@ def fetch_wrf_forecast_15d(
     tmax_sum = np.zeros((H, W), dtype=np.float32)
     tmax_abs = np.full((H, W), -99.0, dtype=np.float32)
     tmed_sum = np.zeros((H, W), dtype=np.float32)
+    tmin_sum = np.zeros((H, W), dtype=np.float32)
     tmin_abs = np.full((H, W), 99.0, dtype=np.float32)
     sfrio_abs = np.full((H, W), 99.0, dtype=np.float32)
     rh_sum = np.zeros((H, W), dtype=np.float32)
     pinc_max = np.zeros((H, W), dtype=np.float32)
     pinc_sum = np.zeros((H, W), dtype=np.float32)
     veld_max = np.zeros((H, W), dtype=np.float32)
+    veld_sum = np.zeros((H, W), dtype=np.float32)
 
-    cnt_pp = cnt_t = cnt_rh = cnt_pinc = 0
+    cnt_pp = cnt_t = cnt_rh = cnt_pinc = cnt_veld = 0
     for d in range(1, 16):
         pp = read_geotiff_to_master(os.path.join(cache_dir, "wrf_fcst_reg", f"ppd{d}.tif"), lats_1d, lons_1d)
         if pp is not None:
@@ -1152,6 +1289,7 @@ def fetch_wrf_forecast_15d(
             tmax_sum += tmax
             tmax_abs = np.maximum(tmax_abs, tmax)
             tmed_sum += tmed
+            tmin_sum += tmin
             tmin_abs = np.minimum(tmin_abs, tmin)
             cnt_t += 1
 
@@ -1170,12 +1308,16 @@ def fetch_wrf_forecast_15d(
         veld = read_geotiff_to_master(os.path.join(cache_dir, "wrf_fcst_reg", f"veldmax{d}.tif"), lats_1d, lons_1d)
         if veld is not None:
             veld_max = np.maximum(veld_max, veld)
+            veld_sum += np.maximum(veld, 0.0)
+            cnt_veld += 1
 
     # Estimar evolución proyectada de humedad del suelo en 15 días (balance hídrico simple sobre estado inicial WRF)
     tmax_mean = tmax_sum / max(cnt_t, 1)
     tmed_mean = tmed_sum / max(cnt_t, 1)
+    tmin_mean = tmin_sum / max(cnt_t, 1)
     rh_mean = rh_sum / max(cnt_rh, 1)
     pinc_mean = pinc_sum / max(cnt_pinc, 1)
+    veld_mean = veld_sum / max(cnt_veld, 1) if cnt_veld > 0 else veld_max
     if np.all(sfrio_abs > 90.0):
         sfrio_abs = tmin_abs.copy()
 
@@ -1193,12 +1335,14 @@ def fetch_wrf_forecast_15d(
         "tmax_mean": tmax_mean,
         "tmax_abs": tmax_abs,
         "tmed_mean": tmed_mean,
+        "tmin_mean": tmin_mean,
         "tmin_abs": tmin_abs,
         "sfrio_abs": sfrio_abs,
         "rh_mean": rh_mean,
         "pinc_max": pinc_max,
         "pinc_mean": pinc_mean,
         "veld_max": veld_max,
+        "veld_mean": veld_mean,
         "soil40_last": soil40_proj,
         "soil40_delta": soil40_proj - diag_soil40,
         "soil100_last": soil100_proj,
@@ -1217,6 +1361,7 @@ def compute_five_threats(
     gt_mask: np.ndarray,
     lats_1d: np.ndarray,
     doy: int,
+    dem_m: np.ndarray = None,
 ):
     """
     Calcula las 5 capas de susceptibilidad (0-100 y clases 1..5), el ISC (CONAFOR),
@@ -1228,17 +1373,19 @@ def compute_five_threats(
     cdd = wx["cdd_15d"]
     tmax = wx["tmax_mean"]
     tmed = wx["tmed_mean"]
+    tmin_mean = wx.get("tmin_mean", np.minimum(wx["tmin_abs"] + 4.0, tmed - 1.5))
     tmin_abs = wx["tmin_abs"]
     sfrio_abs = wx["sfrio_abs"]
     rh = wx["rh_mean"]
     pinc_exp = wx["pinc_max"]
     veld = wx["veld_max"]
+    veld_mean = wx.get("veld_mean", veld)
     s40 = wx["soil40_last"]
     s100 = wx["soil100_last"]
     s40_3d = wx["soil40_3d"]
     s100_3d = wx["soil100_3d"]
 
-    et0_d = compute_et0_hargreaves(tmed, tmax, np.minimum(tmin_abs + 4.0, tmed - 1.5), doy, lats_1d)
+    et0_d = compute_et0_fao56_wrf(tmax, tmin_mean, rh, veld_mean, dem_m, doy, lats_1d)
     et0_15d = et0_d * float(max(wx.get("n_days", 15), 1))
 
     # Factor de combustible por ecosistema (mayor en bosque seco / tierras bajas / pinar; menor en bosque nuboso)
@@ -2945,9 +3092,14 @@ def main():
 
     # 6. Calcular las 5 Amenazas Oficiales + Perfil de Humedad (Diagnóstico y Perspectiva)
     doy = now_gt.timetuple().tm_yday
-    print("Calculando las 5 amenazas oficiales (Diagnóstico y Perspectiva 15d)...", flush=True)
-    diag_res = compute_five_threats(diag_wx, ndvi_250m, spei3_250m, slope_deg, eco_id_u8, gt_mask, lats_1d, doy)
-    fcst_res = compute_five_threats(fcst_wx, ndvi_250m, spei3_250m, slope_deg, eco_id_u8, gt_mask, lats_1d, (doy + 15) % 365 + 1)
+    et0_engine = (
+        f"FAO-56 Penman-Monteith (climate_indices v{CLIMATE_INDICES_VERSION}, Tmax/Tmin/RH/Viento 10m/DEM 20m)"
+        if HAS_CLIMATE_INDICES
+        else "FAO-56 Penman-Monteith (NumPy exacto, Tmax/Tmin/RH/Viento 10m/DEM 20m)"
+    )
+    print(f"Calculando las 5 amenazas oficiales (Diagnóstico y Perspectiva 15d · ET0: {et0_engine})...", flush=True)
+    diag_res = compute_five_threats(diag_wx, ndvi_250m, spei3_250m, slope_deg, eco_id_u8, gt_mask, lats_1d, doy, dem_m=dem_m)
+    fcst_res = compute_five_threats(fcst_wx, ndvi_250m, spei3_250m, slope_deg, eco_id_u8, gt_mask, lats_1d, (doy + 15) % 365 + 1, dem_m=dem_m)
 
     # 7. Descargar patrimonio forestal (Incentivos + Repoblación — CERO PII) y calcular estadísticas
     patrimony_records = fetch_patrimony_centroids()
@@ -2981,6 +3133,7 @@ def main():
         "ndvi_source": "Copernicus Sentinel-3 OLCI 300 m → reesampleado a 250 m",
         "dem_source": "DEM Guatemala 20 m (INAB/IGN) @ 250 m/píxel",
         "fire_model": "Adaptación CONAFOR México (SPPIF: ISC + p_incendios_exp INSIVUMEH + viento + combustible)",
+        "et0_model": et0_engine,
         "loocv": diag_wx["loocv"],
         "chirps_audit": chirps_audit,
     }

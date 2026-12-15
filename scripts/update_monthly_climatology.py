@@ -13,11 +13,14 @@ Estándares científicos implementados (100% Open Source, Cero Cuotas GEE):
     Referencia mensual ET0 física (radiación neta, déficit presión de vapor,
     viento a 2 m, constante psicrométrica por altitud) y Balance Hídrico
     Climático BHC = P - ET0 (mm/mes).
-  - Metodología c3s-atlas / Vicente-Serrano et al. (2010) / McKee (1993):
-      * SPEI-3, SPEI-6, SPEI-12 (Ajuste Log-Logístico de 3 parámetros por
-        momentos ponderados de probabilidad PWM / L-momentos para cada mes
-        calendario respecto a 1991-2020).
-      * SPI-3, SPI-12 (Ajuste Gamma mixto con probabilidad de ceros q0).
+  - Metodología climate_indices (NOAA/NIDIS) / Vicente-Serrano et al. (2010) /
+    Hosking & Wallis (1997) / Stagge et al. (2015) / McKee (1993):
+      * SPEI-3, SPEI-6, SPEI-12 (Ajuste Log-Logístico Generalizado GLO por
+        L-momentos — equivalente a SPEIbase v2.11 y R SPEI — para cada mes
+        calendario respecto a la Normal OMM 1991-2020, rango [-3.09, 3.09]).
+      * SPI-3, SPI-12 (Ajuste Pearson Tipo III por L-momentos con respaldo
+        automático Gamma OMM-1090 y manejo de ceros center_of_mass Φ⁻¹(p₀/2)
+        de Stagge et al. 2015, rango [-3.09, 3.09]).
       * CDD (Consecutive Dry Days < 1.0 mm sobre ventana observada de 90 días).
   - Índices secundarios comparativos: Balance de Gaussen (P - 2T) y De Martonne.
 
@@ -57,6 +60,21 @@ try:
     import requests
 except ImportError:
     requests = None
+
+try:
+    import climate_indices as _ci
+    from climate_indices.vocabulary import (
+        Distribution as _CIDistribution,
+        Periodicity as _CIPeriodicity,
+    )
+    HAS_CLIMATE_INDICES = True
+    CLIMATE_INDICES_VERSION = getattr(_ci, "__version__", "unknown")
+except ImportError:
+    _ci = None
+    _CIDistribution = None
+    _CIPeriodicity = None
+    HAS_CLIMATE_INDICES = False
+    CLIMATE_INDICES_VERSION = None
 
 try:
     import rasterio
@@ -141,10 +159,10 @@ CLIM_LAYER_SPECS = {
         "title": "Índice Estandarizado Precipitación-Evapotranspiración SPEI-3 (Corto Plazo)",
         "labelName": "SPEI-3",
         "unit": "z",
-        "native_res": "~5 km (Log-Logístico OMM 1991-2020)",
+        "native_res": "~5 km (GLO L-momentos OMM 1991-2020)",
         "provenance": PROVENANCE_NOTE,
         "vis_min": -2.5, "vis_max": 2.5,
-        "u16_min": -3.5, "u16_max": 3.5,
+        "u16_min": -3.1, "u16_max": 3.1,
         "palette": ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"],
         "ticks": ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"],
     },
@@ -152,10 +170,10 @@ CLIM_LAYER_SPECS = {
         "title": "Índice Estandarizado Precipitación-Evapotranspiración SPEI-6 (Estacional Forestal)",
         "labelName": "SPEI-6",
         "unit": "z",
-        "native_res": "~5 km (Log-Logístico OMM 1991-2020)",
+        "native_res": "~5 km (GLO L-momentos OMM 1991-2020)",
         "provenance": PROVENANCE_NOTE,
         "vis_min": -2.5, "vis_max": 2.5,
-        "u16_min": -3.5, "u16_max": 3.5,
+        "u16_min": -3.1, "u16_max": 3.1,
         "palette": ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"],
         "ticks": ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"],
     },
@@ -163,32 +181,32 @@ CLIM_LAYER_SPECS = {
         "title": "Índice Estandarizado Precipitación-Evapotranspiración SPEI-12 (Estructural Anual)",
         "labelName": "SPEI-12",
         "unit": "z",
-        "native_res": "~5 km (Log-Logístico OMM 1991-2020)",
+        "native_res": "~5 km (GLO L-momentos OMM 1991-2020)",
         "provenance": PROVENANCE_NOTE,
         "vis_min": -2.5, "vis_max": 2.5,
-        "u16_min": -3.5, "u16_max": 3.5,
+        "u16_min": -3.1, "u16_max": 3.1,
         "palette": ["#67001f", "#b2182b", "#d6604d", "#f4a582", "#f7f7f7", "#92c5de", "#4393c3", "#2166ac", "#053061"],
         "ticks": ["-2.5 (Seq. Extrema)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"],
     },
     "spi3": {
-        "title": "Índice Estandarizado de Precipitación SPI-3 (OMM-1090 Gamma)",
+        "title": "Índice Estandarizado de Precipitación SPI-3 (Pearson III / OMM-1090)",
         "labelName": "SPI-3",
         "unit": "z",
-        "native_res": "~5 km (Gamma Mixta OMM 1991-2020)",
+        "native_res": "~5 km (Pearson III L-momentos / Gamma OMM 1991-2020)",
         "provenance": PROVENANCE_NOTE,
         "vis_min": -2.5, "vis_max": 2.5,
-        "u16_min": -3.5, "u16_max": 3.5,
+        "u16_min": -3.1, "u16_max": 3.1,
         "palette": ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"],
         "ticks": ["-2.5 (Seco)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"],
     },
     "spi12": {
-        "title": "Índice Estandarizado de Precipitación SPI-12 (Anual OMM-1090)",
+        "title": "Índice Estandarizado de Precipitación SPI-12 (Anual Pearson III / OMM-1090)",
         "labelName": "SPI-12",
         "unit": "z",
-        "native_res": "~5 km (Gamma Mixta OMM 1991-2020)",
+        "native_res": "~5 km (Pearson III L-momentos / Gamma OMM 1991-2020)",
         "provenance": PROVENANCE_NOTE,
         "vis_min": -2.5, "vis_max": 2.5,
-        "u16_min": -3.5, "u16_max": 3.5,
+        "u16_min": -3.1, "u16_max": 3.1,
         "palette": ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"],
         "ticks": ["-2.5 (Seco)", "-1.0", "0 (Normal)", "+1.0", "+2.5 (Húmedo)"],
     },
@@ -325,8 +343,34 @@ def compute_et0_fao56_monthly(
     return (et0_daily * ndays).astype(np.float32)
 
 
-# ── 2. ÍNDICES ESTANDARIZADOS SPEI (LOG-LOGÍSTICO) Y SPI (GAMMA) A ~5 KM ─────
-def compute_spei_loglogistic_field(
+# ── 2. ÍNDICES ESTANDARIZADOS SPEI (GLO) Y SPI (PEARSON III / GAMMA) A ~5 KM ─
+def _resolve_january_aligned_calibration(
+    years: np.ndarray,
+    months: np.ndarray,
+    ref_start: int = 1991,
+    ref_end: int = 2020,
+) -> tuple[int, int, int, int]:
+    """
+    Asegura alineación en enero para climate_indices y resuelve el período de
+    calibración exigiendo >= 80% de años válidos en la normal OMM (1991-2020).
+    Retorna (slice_start_idx, data_start_year, cal_start_year, cal_end_year).
+    """
+    jan_indices = np.where(months == 1)[0]
+    slice_start = int(jan_indices[0]) if len(jan_indices) > 0 else 0
+    y_sub = years[slice_start:]
+    data_start_year = int(y_sub[0])
+    data_end_year = int(y_sub[-1])
+
+    cal_start = max(data_start_year, ref_start)
+    cal_end = min(data_end_year, ref_end)
+    min_years = int(0.8 * (ref_end - ref_start + 1))
+    if (cal_end - cal_start + 1) < min_years:
+        cal_start = data_start_year
+        cal_end = data_end_year
+    return slice_start, data_start_year, cal_start, cal_end
+
+
+def _compute_spei_glo_numpy_fallback(
     d_series: np.ndarray,
     years: np.ndarray,
     months: np.ndarray,
@@ -335,17 +379,14 @@ def compute_spei_loglogistic_field(
     ref_end: int = 2020,
 ) -> np.ndarray:
     """
-    Ajusta una distribución Log-Logística de 3 parámetros mediante momentos
-    ponderados de probabilidad insesgados (PWM / Hosking, Vicente-Serrano 2010)
-    en la resolución nativa (~5 km) para el mes objetivo, exigiendo >= 80%
-    de años válidos en la normal estándar OMM 1991-2020.
-    Retorna el mapa SPEI del último paso temporal (shape: H, W).
+    Respaldo NumPy puro de la distribución Log-Logística Generalizada (GLO)
+    por L-momentos insesgados (Hosking & Wallis, 1997 — equivalente a pelglo),
+    manejando asimetría positiva, nula (logística pura) y negativa sin fallos.
     """
     nt, h, w = d_series.shape
     if nt < scale_k:
         return np.zeros((h, w), dtype=np.float32)
 
-    # Suma móvil de k meses
     csum = np.cumsum(d_series.astype(np.float64), axis=0)
     agg = np.empty_like(csum)
     agg[:scale_k - 1] = np.nan
@@ -355,54 +396,117 @@ def compute_spei_loglogistic_field(
 
     target_idx = nt - 1
     target_month = int(months[target_idx])
-    target_val = agg[target_idx]  # (h, w)
+    target_val = agg[target_idx]
 
     ref_mask = (months == target_month) & (years >= ref_start) & (years <= ref_end) & (~np.isnan(agg[:, 0, 0]))
     if np.sum(ref_mask) < int(0.8 * (ref_end - ref_start + 1)):
-        # Si la serie fuese más corta que 24 años, usar todos los años disponibles de ese mes calendario
         ref_mask = (months == target_month) & (~np.isnan(agg[:, 0, 0]))
 
-    sample = np.sort(agg[ref_mask], axis=0)  # (N, h, w) ordenado ascendente en eje 0
+    sample = np.sort(agg[ref_mask], axis=0)  # (N, h, w) ascendente
     n = sample.shape[0]
     if n < 8:
         return np.zeros((h, w), dtype=np.float32)
 
-    # Pesos PWM insesgados (Hosking 1990): F_i = (i - 0.35) / N o combinatorios exactos
+    # L-momentos insesgados (Hosking 1990): b0, b1, b2 -> l1, l2, l3, tau3
     idx = np.arange(n, dtype=np.float64)[:, None, None]
-    w0 = np.mean(sample, axis=0)
-    w1 = np.sum(sample * ((n - 1.0 - idx) / (n - 1.0)), axis=0) / n
-    w2 = np.sum(sample * ((n - 1.0 - idx) * (n - 2.0 - idx) / max(1.0, (n - 1.0) * (n - 2.0))), axis=0) / n
+    b0 = np.mean(sample, axis=0)
+    b1 = np.sum(sample * (idx / (n - 1.0)), axis=0) / n
+    b2 = np.sum(sample * (idx * (idx - 1.0) / max(1.0, (n - 1.0) * (n - 2.0))), axis=0) / n
 
-    denom_beta = 6.0 * w1 - w0 - 6.0 * w2
-    beta = np.where(np.abs(denom_beta) > 1e-6, (2.0 * w1 - w0) / denom_beta, 2.0)
+    l1 = b0
+    l2 = 2.0 * b1 - b0
+    l3 = 6.0 * b2 - 6.0 * b1 + b0
 
-    # Dominio válido de parámetros Log-Logísticos (1.05 < beta < 25)
-    valid_ll = (beta > 1.05) & (beta < 25.0)
-    b_safe = np.clip(beta, 1.05, 25.0)
-    g1 = gamma_fn(1.0 + 1.0 / b_safe)
-    g2 = gamma_fn(1.0 - 1.0 / b_safe)
-    denom_alpha = g1 * g2
+    valid_l2 = l2 > 1e-6
+    t3 = np.where(valid_l2, l3 / np.maximum(l2, 1e-6), 0.0)
+    valid_glo = valid_l2 & (np.abs(t3) < 0.999)
 
-    alpha = np.maximum((w0 - 2.0 * w1) * b_safe / np.maximum(denom_alpha, 1e-6), 1e-3)
-    gamma0 = w0 - alpha * denom_alpha
+    # Parámetros GLO (Hosking & Wallis, 1997): k = -t3
+    k = np.clip(-t3, -0.95, 0.95)
+    near_zero = np.abs(k) <= 1e-6
+    k_nz = np.where(near_zero, 1e-3, k)
+    pi_k = math.pi * k_nz
+    sin_pi_k = np.sin(pi_k)
 
-    # Evaluar CDF Log-Logística en target_val
-    x_shift = target_val - gamma0
-    valid_ll = valid_ll & (x_shift > 1e-3) & (alpha > 1e-3)
-    ratio = np.where(valid_ll, alpha / np.maximum(x_shift, 1e-3), 1.0)
-    cdf_ll = 1.0 / (1.0 + np.power(np.clip(ratio, 1e-6, 1e6), b_safe))
+    alpha = np.where(near_zero, l2, l2 * sin_pi_k / pi_k)
+    alpha = np.maximum(alpha, 1e-6)
+    xi = np.where(near_zero, l1, l1 - alpha * (1.0 - pi_k / sin_pi_k) / k_nz)
 
-    # Respaldo no paramétrico (Blom / Gringorten) para píxeles fuera de dominio paramétrico
-    ranks = np.sum(sample <= target_val[None, :, :], axis=0).astype(np.float64)
-    cdf_emp = (ranks - 0.44 + 0.5) / (n + 0.12)
+    # CDF GLO: F(x) = 1 / (1 + exp(-y)), con y = -(1/k) * ln(1 - k*(x - xi)/alpha)
+    u = (target_val - xi) / alpha
+    inner = 1.0 - k_nz * u
+    y_glo = np.where(
+        near_zero,
+        u,
+        np.where(inner > 1e-12, -(1.0 / k_nz) * np.log(np.maximum(inner, 1e-12)), np.where(k_nz > 0.0, 40.0, -40.0)),
+    )
+    cdf_glo = 1.0 / (1.0 + np.exp(np.clip(-y_glo, -40.0, 40.0)))
 
-    cdf = np.where(valid_ll, cdf_ll, cdf_emp)
-    cdf = np.clip(cdf, 0.0005, 0.9995)
-    spei = sp_norm.ppf(cdf)
-    return np.clip(spei, -3.5, 3.5).astype(np.float32)
+    # Respaldo empírico Gringorten solo si l2 <= 0 o |t3| >= 1
+    ranks = np.sum(sample < target_val[None, :, :], axis=0).astype(np.float64) + 0.5 * np.sum(
+        sample == target_val[None, :, :], axis=0
+    ).astype(np.float64)
+    cdf_emp = (ranks + 0.56) / (n + 0.12)
+
+    cdf = np.where(valid_glo, cdf_glo, cdf_emp)
+    cdf = np.clip(cdf, 0.001, 0.999)
+    return np.clip(sp_norm.ppf(cdf), -3.09, 3.09).astype(np.float32)
 
 
-def compute_spi_gamma_field(
+def compute_spei_loglogistic_field(
+    d_series: np.ndarray,
+    years: np.ndarray,
+    months: np.ndarray,
+    scale_k: int,
+    ref_start: int = 1991,
+    ref_end: int = 2020,
+    p_series: np.ndarray = None,
+    et0_series: np.ndarray = None,
+) -> np.ndarray:
+    """
+    Calcula SPEI-k mediante la distribución Log-Logística Generalizada (GLO)
+    por L-momentos (Hosking & Wallis, 1997 / Vicente-Serrano et al., 2010)
+    en resolución nativa (~5 km) calibrada sobre la Normal OMM 1991-2020.
+
+    Motor primario: `climate_indices.spei` (validado contra SPEIbase v2.11 y R SPEI).
+    Respaldo offline: `_compute_spei_glo_numpy_fallback` (GLO L-momentos exactos).
+    Retorna el mapa SPEI del último paso temporal (shape: H, W) en [-3.09, 3.09].
+    """
+    nt, h, w = d_series.shape
+    if nt < scale_k:
+        return np.zeros((h, w), dtype=np.float32)
+
+    if HAS_CLIMATE_INDICES and p_series is not None and et0_series is not None:
+        try:
+            s0, data_start_y, cal_start, cal_end = _resolve_january_aligned_calibration(
+                years, months, ref_start=ref_start, ref_end=ref_end
+            )
+            p_sub = np.maximum(0.0, p_series[s0:].astype(np.float64))
+            e_sub = np.maximum(0.0, et0_series[s0:].astype(np.float64))
+            if p_sub.shape[0] >= max(scale_k, 24):
+                spei_cube = _ci.spei(
+                    precips_mm=p_sub,
+                    pet_mm=e_sub,
+                    scale=int(scale_k),
+                    distribution=_CIDistribution.loglogistic,
+                    periodicity=_CIPeriodicity.monthly,
+                    data_start_year=data_start_y,
+                    calibration_year_initial=cal_start,
+                    calibration_year_final=cal_end,
+                    spatial_time_major=True,
+                )
+                last_field = np.asarray(spei_cube[-1], dtype=np.float64)
+                if np.any(~np.isfinite(last_field)):
+                    fb = _compute_spei_glo_numpy_fallback(d_series, years, months, scale_k, ref_start, ref_end)
+                    last_field = np.where(np.isfinite(last_field), last_field, fb)
+                return np.clip(last_field, -3.09, 3.09).astype(np.float32)
+        except Exception as exc:
+            print(f"Aviso climate_indices.spei (k={scale_k}, {type(exc).__name__}): usando respaldo GLO NumPy.", flush=True)
+
+    return _compute_spei_glo_numpy_fallback(d_series, years, months, scale_k, ref_start, ref_end)
+
+
+def _compute_spi_gamma_numpy_fallback(
     p_series: np.ndarray,
     years: np.ndarray,
     months: np.ndarray,
@@ -411,8 +515,8 @@ def compute_spi_gamma_field(
     ref_end: int = 2020,
 ) -> np.ndarray:
     """
-    Calcula SPI-k mediante ajuste Gamma mixto con probabilidad de ceros q0
-    (McKee et al. 1993 / OMM-1090) en resolución nativa (~5 km).
+    Respaldo NumPy puro de SPI-k: ajuste Gamma mixto (Thom 1958 / OMM-1090)
+    con colocación de ceros `center_of_mass` (Stagge et al., 2015: p0 / 2).
     """
     nt, h, w = p_series.shape
     if nt < scale_k:
@@ -446,13 +550,64 @@ def compute_spi_gamma_field(
     sum_log = np.sum(np.where(pos_mask, np.log(np.maximum(sample, 0.1)), 0.0), axis=0)
     a_stat = np.maximum(np.log(np.maximum(mean_pos, 0.1)) - sum_log / np.maximum(n_pos, 1), 1e-4)
 
-    # Estimador MLE de Thom (1958) recomendado por OMM-1090 para distribución Gamma
     alpha = (1.0 / (4.0 * a_stat)) * (1.0 + np.sqrt(1.0 + 4.0 * a_stat / 3.0))
     scale_beta = np.maximum(mean_pos / np.maximum(alpha, 1e-3), 1e-3)
 
     g_cdf = np.where(x_val > 0.1, sp_gamma.cdf(x_val, a=alpha, scale=scale_beta), 0.0)
-    h_cdf = np.clip(q0 + (1.0 - q0) * g_cdf, 0.0005, 0.9995)
-    return np.clip(sp_norm.ppf(h_cdf), -3.5, 3.5).astype(np.float32)
+    # Stagge et al. (2015) center_of_mass: en x == 0 con 0 < q0 < 1, probabilidad = q0 / 2
+    zero_prob = np.where((q0 > 0.0) & (q0 < 1.0), 0.5 * q0, q0)
+    h_cdf = np.where(x_val > 0.1, q0 + (1.0 - q0) * g_cdf, zero_prob)
+    h_cdf = np.clip(h_cdf, 0.001, 0.999)
+    return np.clip(sp_norm.ppf(h_cdf), -3.09, 3.09).astype(np.float32)
+
+
+def compute_spi_gamma_field(
+    p_series: np.ndarray,
+    years: np.ndarray,
+    months: np.ndarray,
+    scale_k: int,
+    ref_start: int = 1991,
+    ref_end: int = 2020,
+) -> np.ndarray:
+    """
+    Calcula SPI-k en resolución nativa (~5 km) calibrado sobre Normal OMM 1991-2020.
+
+    Motor primario: `climate_indices.spi` con distribución Pearson Tipo III por
+    L-momentos (respaldo automático a Gamma OMM-1090, validada contra NOAA NCEI)
+    y manejo de ceros `center_of_mass` (Stagge et al., 2015) para meses secos.
+    Respaldo offline: Gamma mixta Thom (1958) + Stagge `center_of_mass`.
+    """
+    nt, h, w = p_series.shape
+    if nt < scale_k:
+        return np.zeros((h, w), dtype=np.float32)
+
+    if HAS_CLIMATE_INDICES:
+        try:
+            s0, data_start_y, cal_start, cal_end = _resolve_january_aligned_calibration(
+                years, months, ref_start=ref_start, ref_end=ref_end
+            )
+            p_sub = np.maximum(0.0, p_series[s0:].astype(np.float64))
+            if p_sub.shape[0] >= max(scale_k, 24):
+                spi_cube = _ci.spi(
+                    values=p_sub,
+                    scale=int(scale_k),
+                    distribution=_CIDistribution.pearson,
+                    data_start_year=data_start_y,
+                    calibration_year_initial=cal_start,
+                    calibration_year_final=cal_end,
+                    periodicity=_CIPeriodicity.monthly,
+                    spatial_time_major=True,
+                    zero_handling="center_of_mass",
+                )
+                last_field = np.asarray(spi_cube[-1], dtype=np.float64)
+                if np.any(~np.isfinite(last_field)):
+                    fb = _compute_spi_gamma_numpy_fallback(p_series, years, months, scale_k, ref_start, ref_end)
+                    last_field = np.where(np.isfinite(last_field), last_field, fb)
+                return np.clip(last_field, -3.09, 3.09).astype(np.float32)
+        except Exception as exc:
+            print(f"Aviso climate_indices.spi (k={scale_k}, {type(exc).__name__}): usando respaldo Gamma NumPy.", flush=True)
+
+    return _compute_spi_gamma_numpy_fallback(p_series, years, months, scale_k, ref_start, ref_end)
 
 
 # ── 3. INGESTA HISTÓRICA (1961-PRESENTE) + CACHÉ NATIVO ~5 KM ────────────────
@@ -971,9 +1126,21 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
         bhc_series = cube["ppt"] - et0_series
 
         # 4. Ajustes estadísticos OMM ESTRICTAMENTE EN RESOLUCIÓN NATIVA (~5 km = 83x83)
-        spei3_5km = compute_spei_loglogistic_field(bhc_series, years, months, scale_k=3)
-        spei6_5km = compute_spei_loglogistic_field(bhc_series, years, months, scale_k=6)
-        spei12_5km = compute_spei_loglogistic_field(bhc_series, years, months, scale_k=12)
+        spei_engine = (
+            f"climate_indices v{CLIMATE_INDICES_VERSION} (SPEI=GLO L-momentos, SPI=Pearson III + center_of_mass)"
+            if HAS_CLIMATE_INDICES
+            else "NumPy fallback (SPEI=GLO L-momentos, SPI=Gamma Thom + Stagge center_of_mass)"
+        )
+        print(f"Calculando SPEI-3/6/12 y SPI-3/12 en malla nativa ~5 km ({spei_engine})...", flush=True)
+        spei3_5km = compute_spei_loglogistic_field(
+            bhc_series, years, months, scale_k=3, p_series=cube["ppt"], et0_series=et0_series
+        )
+        spei6_5km = compute_spei_loglogistic_field(
+            bhc_series, years, months, scale_k=6, p_series=cube["ppt"], et0_series=et0_series
+        )
+        spei12_5km = compute_spei_loglogistic_field(
+            bhc_series, years, months, scale_k=12, p_series=cube["ppt"], et0_series=et0_series
+        )
 
         spi3_5km = compute_spi_gamma_field(cube["ppt"], years, months, scale_k=3)
         spi12_5km = compute_spi_gamma_field(cube["ppt"], years, months, scale_k=12)
@@ -1098,6 +1265,7 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
                 "spei12_mean": round(float(np.mean(spei12_5km[inab_mask_5km])), 2),
                 "cdd_90d_mean_days": round(float(np.mean(cdd_5km[inab_mask_5km])), 1),
             },
+            "drought_index_engine": spei_engine,
             "provenance": PROVENANCE_NOTE,
         }
 
@@ -1112,6 +1280,7 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
             "historical_span": f"1961-01 a {target_period_str}",
             "standard_normal": "1991-2020 (OMM-1203)",
             "reference_normal": "1961-1990 (OMM-1203)",
+            "drought_index_engine": spei_engine,
             "data_source": cube["source"],
             "provenance": PROVENANCE_NOTE,
             "bbox": BBOX_GT,
