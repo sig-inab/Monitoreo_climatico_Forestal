@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acerca de: Metodología, Validación y Metadatos — AstrOnium | INAB</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23b5e65b' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23b5e65b'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0b0b;
+      --surface-2: #121212;
+      --surface-3: #171717;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-accent: rgba(181, 230, 91, 0.45);
+      --border-info: rgba(56, 189, 248, 0.42);
+      --border-warn: rgba(249, 115, 22, 0.45);
+      --border-rep: rgba(232, 121, 249, 0.42);
+      --text: #ffffff;
+      --text-soft: #e5e5e5;
+      --muted: #a3a3a3;
+      --accent: #b5e65b;
+      --accent-dark: #000000;
+      --rep: #e879f9;
+      --warn: #f97316;
+      --danger: #dc2626;
+      --info: #38bdf8;
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.transparent-bg,
+    body.transparent-bg .app-shell,
+    body.transparent-bg .bulletin-shell {
+      background: transparent;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      background: var(--bg);
+    }
+
+    /* ── BARRA SUPERIOR FIJA (idéntica a boletin.html y susceptibilidad.html) ── */
+    .sticky-nav {
+      flex-shrink: 0;
+      width: 100%;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 40;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: #e5e5e5;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #000000;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover { border-color: var(--accent); color: #ffffff; }
+    .nav-links a.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    .bulletin-shell {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      margin: 0;
+      padding: 10px 14px 20px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body.section-mode .bulletin-shell {
+      padding: 8px 10px 12px;
+    }
+
+    /* ── SECCIONES MODULARES ── */
+    .boletin-section {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+
+    body.section-mode .boletin-section {
+      margin-bottom: 0;
+      padding: 14px 16px;
+    }
+
+    .boletin-section.hidden-section {
+      display: none !important;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .section-eyebrow .tag-pill {
+      background: rgba(181, 230, 91, 0.12);
+      border: 1px solid var(--border-accent);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .section-lead {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── PORTADA / ENCABEZADO ── */
+    .hero-header {
+      background: linear-gradient(135deg, #0d1407 0%, #0b0b0b 55%, #071217 100%);
+      border: 1px solid var(--border-accent);
+      border-radius: 10px;
+      padding: 15px 18px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .hero-subtitle {
+      font-size: 12.5px;
+      color: #d4d4d4;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .meta-chip {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+    .meta-chip strong { color: var(--accent); }
+
+    /* ── BLOQUES NARRATIVOS ── */
+    .narrative-box {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 9px 9px 0;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+    .narrative-box p + p { margin-top: 8px; }
+    .narrative-box strong { color: #ffffff; }
+    .hl-accent { color: var(--accent); font-weight: 700; }
+    .hl-warn { color: var(--warn); font-weight: 700; }
+    .hl-info { color: var(--info); font-weight: 700; }
+
+    /* ── TARJETAS KPI ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .kpi-card.accent-border { border-color: var(--border-accent); }
+    .kpi-card.info-border { border-color: var(--border-info); }
+    .kpi-card.warn-border { border-color: var(--border-warn); }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.info { color: var(--info); }
+    .kpi-value.warn { color: var(--warn); }
+    .kpi-foot {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* ── GRILLAS Y TARJETAS ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .card.accent-card { border-color: var(--border-accent); }
+    .card.info-card { border-color: var(--border-info); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 9px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 13px; font-weight: 700; color: #ffffff; }
+    .card-sub { font-size: 11px; color: var(--muted); }
+
+    .achievement-card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .achievement-card h4 {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .achievement-card p {
+      font-size: 12px;
+      color: #d4d4d4;
+      line-height: 1.48;
+    }
+
+    .chart-box { position: relative; height: 230px; width: 100%; }
+    .chart-box.short { height: 195px; }
+
+    /* ── FÓRMULAS MATEMÁTICAS ESTILIZADAS ── */
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .formula-card {
+      background: #050805;
+      border: 1px solid rgba(181, 230, 91, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .formula-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .formula-expr {
+      font-family: 'Cambria Math', 'STIX Two Math', 'Consolas', monospace;
+      font-size: 12.5px;
+      color: #ffffff;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 5px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .formula-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* ── TABLAS EDITORIALES ── */
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #000000;
+      margin-bottom: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      background: #141414;
+      color: var(--accent);
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-soft);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(181, 230, 91, 0.04); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .badge-warn { background: rgba(249, 115, 22, 0.18); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.45); }
+    .badge-bad { background: rgba(220, 38, 38, 0.18); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.45); }
+    .badge-info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-accent { background: rgba(181, 230, 91, 0.15); color: var(--accent); border: 1px solid var(--border-accent); }
+    .badge-rep { background: rgba(232, 121, 249, 0.15); color: #f0abfc; border: 1px solid var(--border-rep); }
+
+    /* ── CATÁLOGO INTERACTIVO DE FICHAS DE METADATOS POR CAPA ── */
+    .catalog-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      color: #e5e5e5;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); color: #ffffff; }
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    .search-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      background: var(--surface);
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-input::placeholder { color: #737373; }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border-accent);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: var(--accent); color: #000000; }
+
+    .layer-count-bar {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .layer-count-bar strong { color: var(--accent); }
+
+    .layers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    details.layer-card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    details.layer-card[open] {
+      border-color: var(--border-accent);
+    }
+
+    details.layer-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #070707;
+    }
+    details.layer-card summary::-webkit-details-marker { display: none; }
+    details.layer-card summary:hover { background: #10140c; }
+
+    .layer-sum-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 240px;
+      flex: 1;
+    }
+    .layer-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .layer-brief {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .layer-sum-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chevron {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12px;
+      margin-left: 4px;
+      transition: transform 0.15s ease;
+    }
+    details.layer-card[open] .chevron { transform: rotate(90deg); }
+
+    .layer-body {
+      padding: 13px 15px 15px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .layer-formula-box {
+      background: #060a05;
+      border: 1px solid rgba(181, 230, 91, 0.3);
+      border-left: 3px solid var(--accent);
+      border-radius: 7px;
+      padding: 9px 12px;
+    }
+    .layer-formula-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .layer-formula-code {
+      font-family: 'Cambria Math', 'Consolas', monospace;
+      font-size: 12.5px;
+      color: #ffffff;
+      word-break: break-word;
+      margin-bottom: 4px;
+    }
+    .layer-formula-vars {
+      font-size: 11.5px;
+      color: #c8d1c8;
+      line-height: 1.45;
+    }
+
+    .meta-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .meta-kv {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      padding: 7px 10px;
+    }
+    .meta-kv .k {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .meta-kv .v {
+      font-size: 11.8px;
+      color: #f3f4f6;
+      line-height: 1.38;
+    }
+
+    .layer-notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .layer-note {
+      background: #090909;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11.8px;
+      color: #d4d4d4;
+    }
+    .layer-note strong {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .layer-note.limit strong { color: var(--warn); }
+
+    .layer-cite {
+      background: #080808;
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11.3px;
+      color: var(--muted);
+    }
+    .layer-cite strong { color: #ffffff; }
+
+    /* ── FLUJO MEDALLION (BLOQUE 4) ── */
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .step-card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 9px;
+      padding: 11px 12px;
+    }
+    .step-card.s2 { border-top-color: var(--info); }
+    .step-card.s3 { border-top-color: var(--warn); }
+    .step-card.s4 { border-top-color: var(--ok); }
+    .step-num {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .step-card.s2 .step-num { color: var(--info); }
+    .step-card.s3 .step-num { color: var(--warn); }
+    .step-card.s4 .step-num { color: var(--ok); }
+    .step-card h4 { font-size: 13px; color: #ffffff; margin-bottom: 5px; }
+    .step-card p { font-size: 11.8px; color: #d4d4d4; line-height: 1.45; }
+
+    /* ── GLOSARIO Y REFERENCIAS (BLOQUE 5) ── */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .gloss-item {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .gloss-term { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
+    .gloss-def { font-size: 11.5px; color: #d4d4d4; line-height: 1.42; }
+
+    .ref-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      color: #d4d4d4;
+    }
+    .ref-list li {
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 2px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 11px;
+      line-height: 1.45;
+    }
+    .ref-list em { color: #ffffff; }
+
+    .bulletin-footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11.5px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Scrollbars oscuros AstrOnium */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050505; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    @media (max-width: 1060px) {
+      .kpi-grid, .pipeline-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .formula-grid, .meta-kv-grid, .layer-notes-grid, .glossary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid, .pipeline-steps, .grid-3, .formula-grid, .meta-kv-grid, .layer-notes-grid, .glossary-grid { grid-template-columns: 1fr; }
+      .search-input { width: 100%; }
+      .boletin-section { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR FIJA (oculta automáticamente al usar ?section=...) -->
+    <nav class="sticky-nav" id="stickyNav">
+      <div class="nav-brand">
+        <span class="dot-live"></span>
+        <span>Acerca de · Metodología y Metadatos · INAB</span>
+      </div>
+      <div class="nav-links" id="navLinks">
+        <a href="#sec-alcances" class="active" data-target="sec-alcances">1. Alcances y Logros</a>
+        <a href="#sec-validacion" data-target="sec-validacion">2. Validación Científica</a>
+        <a href="#sec-metadatos" data-target="sec-metadatos">3. Metadatos por Capa</a>
+        <a href="#sec-arquitectura" data-target="sec-arquitectura">4. Flujo y Gobernanza</a>
+        <a href="#sec-referencias" data-target="sec-referencias">5. Glosario y Referencias</a>
+      </div>
+    </nav>
+
+    <div class="bulletin-shell" id="bulletinShell">
+      <div id="loadingBanner" class="loading-state">
+        Cargando documentación metodológica, métricas de validación y catálogo de capas...
+      </div>
+
+      <!-- ================================================================
+           BLOQUE 1: ALCANCES INSTITUCIONALES Y LOGROS CIENTÍFICOS (?section=alcances)
+      ================================================================ -->
+      <section class="boletin-section hidden-section" id="sec-alcances" data-section="alcances">
+        <div class="hero-header">
+          <div class="section-eyebrow">
+            <span>Instituto Nacional de Bosques · SIG-INAB</span>
+            <span class="tag-pill">AstrOnium · Documentación Técnica Oficial</span>
+          </div>
+          <h1 class="hero-title">Sistema de Monitoreo Climático Forestal de Guatemala</h1>
+          <p class="hero-subtitle">Marco metodológico, trazabilidad de calibración, validación estadística en tierra y catálogo completo de metadatos técnicos de las capas climáticas forestales.</p>
+          <div class="meta-strip" id="heroMetaChips"></div>
+        </div>
+
+        <div class="narrative-box">
+          <p><strong>Propósito institucional:</strong> la plataforma <strong>AstrOnium</strong> integra insumos meteorológicos oficiales de <strong>INSIVUMEH (WRF 4 km)</strong>, reanálisis y satélites globales (<strong>Copernicus ECMWF IFS, ERA5-Land, CAMS, Sentinel-3 OLCI, CHIRPS v3.0 y NASA/NOAA GHRSST</strong>) con la topografía oficial nacional (<strong>DEM 20 m INAB/IGN</strong>) y observaciones automáticas en tierra de las redes <strong>ANACAFE e ICC</strong>, generando una malla climática forestal homogénea de <span class="hl-accent">250 m/píxel</span> sobre toda la República de Guatemala.</p>
+          <p><strong>Alcance operativo y territorial:</strong> el sistema evalúa continuamente variables atmosféricas, balance hídrico <strong>FAO-56 Penman-Monteith</strong>, índices de sequía bajo estándares de la <strong>Organización Meteorológica Mundial (OMM)</strong> y susceptibilidad multi-amenaza (incendios, sequía, deslizamientos y heladas), cuantificando exposición a nivel de país, 22 departamentos, 340 municipios, 9 regiones y subregiones INAB, 5 regiones REDD+, ecosistemas estratégicos, <strong>Incentivos Forestales (PROBOSQUE, PINPEP, PINFOR)</strong> y <strong>Obligaciones de Repoblación</strong>.</p>
+        </div>
+
+        <div class="kpi-grid" id="alcancesKpis"></div>
+
+        <div class="grid-3">
+          <div class="achievement-card">
+            <h4>01 · Desagregación Topoclimática a 250 m</h4>
+            <p>Refina modelos nativos de 4 a 27 km hasta <strong>250 m/píxel</strong> (malla 1840×1840) aplicando gradiente térmico adiabático (−6.5 °C/km), punto de rocío (−4.5 °C/km), forzamiento orográfico de lluvia y pendiente métrica real del <strong>DEM_Guatemala_20m</strong>.</p>
+          </div>
+          <div class="achievement-card">
+            <h4>02 · Calibración Multi-Red (~189 Estaciones)</h4>
+            <p>Integra diariamente registros de <strong>ANACAFE e ICC</strong> mediante corrección de residuales con decaimiento espacial y validación <strong>LOOCV</strong>, reduciendo el sesgo de lluvia WRF de −49.8% a +2.3% y elevando la precisión térmica a <strong>R² = 0.902</strong>.</p>
+          </div>
+          <div class="achievement-card">
+            <h4>03 · Control de Calidad OMM-488 + Buddy Check</h4>
+            <p>Depura automáticamente fallas físicas de sensores (23,560 registros auditados → 22,766 válidos) mediante consenso espacial entre estaciones vecinas que <strong>preserva tormentas y extremos reales (&gt;200 mm/día)</strong> sin exclusiones ciegas.</p>
+          </div>
+          <div class="achievement-card">
+            <h4>04 · Estándares Internacionales OMM y FAO-56</h4>
+            <p>Implementa normales climáticas <strong>1991–2020 y 1961–1990 (OMM-1203)</strong>, <strong>SPEI-3/6/12</strong> con distribución Log-Logística Generalizada (OMM-1173), <strong>SPI-3/12</strong> Pearson Tipo III (OMM-1090) y <strong>ET₀ Penman-Monteith</strong>.</p>
+          </div>
+          <div class="achievement-card">
+            <h4>05 · Modelo Multi-Amenaza SPPIF + WRF Oficial</h4>
+            <p>Adapta la metodología <strong>CONAFOR SPPIF</strong> (combustible vivo Sentinel-3 OLCI + combustible muerto WRF) acoplada al índice oficial de incendios de INSIVUMEH, junto con CDI-WRF, deslizamientos, heladas y perfil de humedad radicular (40–100 cm).</p>
+          </div>
+          <div class="achievement-card">
+            <h4>06 · Operación Automatizada y Trazabilidad</h4>
+            <p>Arquitectura <strong>Medallion (Bronce → Plata → Oro)</strong> libre de cuotas propietarias, con actualización automática diaria, quincenal y mensual, sincronización cartográfica hacia ArcGIS Enterprise y protección estricta de datos (cero PII).</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Distribución de Capas Documentadas por Módulo</span>
+              <span class="card-sub">Catálogo oficial AstrOnium</span>
+            </div>
+            <div class="chart-box short"><canvas id="chartModulos"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Módulos Operativos y Frecuencia de Actualización</span>
+              <span class="card-sub">Cobertura nacional continua</span>
+            </div>
+            <div class="table-scroll" style="margin-bottom:0;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Módulo</th>
+                    <th class="num">Capas</th>
+                    <th>Frecuencia</th>
+                    <th>Horizonte / Alcance</th>
+                  </tr>
+                </thead>
+                <tbody id="tblModulos"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           BLOQUE 2: MÉTRICAS DE VALIDACIÓN CIENTÍFICA (?section=validacion)
+      ================================================================ -->
+      <section class="boletin-section hidden-section" id="sec-validacion" data-section="validacion">
+        <div class="section-eyebrow">
+          <span>Precisión Verificada en Tierra</span>
+          <span class="tag-pill">LOOCV · Moriasi et al. (2007) · OMM-488 · I de Moran</span>
+        </div>
+        <h2 class="section-title">Métricas de Validación Estadística y Control de Calidad</h2>
+        <p class="section-lead">Evaluación objetiva del desempeño antes y después de la calibración topoclimática e in situ mediante validación cruzada estricta <em>Leave-One-Out Cross-Validation</em> (LOOCV) sobre las redes meteorológicas ANACAFE e ICC.</p>
+
+        <div class="narrative-box" id="validacionNarrativa"></div>
+
+        <!-- Fórmulas oficiales de validación -->
+        <div class="formula-grid">
+          <div class="formula-card">
+            <div class="formula-name">Coeficiente de Determinación (R²)</div>
+            <div class="formula-expr">R² = 1 − [ Σ(Oᵢ − Mᵢ)² / Σ(Oᵢ − Ō)² ]</div>
+            <div class="formula-desc">Proporción de varianza real explicada por el modelo (0 a 1). Valores &gt; 0.75 en temperatura indican alta concordancia espacial.</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-name">Error Cuadrático Medio (RMSE) y MAE</div>
+            <div class="formula-expr">RMSE = √( (1/n)·Σ(Mᵢ − Oᵢ)² ) · MAE = (1/n)·Σ|Mᵢ − Oᵢ|</div>
+            <div class="formula-desc">Cuantifican la magnitud media del error en las mismas unidades físicas (°C o mm). Menor valor = mayor exactitud puntual.</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-name">Sesgo Porcentual (PBIAS)</div>
+            <div class="formula-expr">PBIAS = 100 × [ Σ(Mᵢ − Oᵢ) / Σ Oᵢ ]</div>
+            <div class="formula-desc">Valor óptimo: 0.0%. Negativo = subestimación; positivo = sobreestimación. |PBIAS| &lt; 10% clasifica como <strong>Muy Bueno</strong> (Moriasi et al., 2007).</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-name">Eficiencia Nash-Sutcliffe (NSE)</div>
+            <div class="formula-expr">NSE = 1 − [ Σ(Oᵢ − Mᵢ)² / Σ(Oᵢ − Ō)² ]</div>
+            <div class="formula-desc">Evalúa la habilidad predictiva relativa frente a la media observada. NSE &gt; 0.65 es satisfactorio; &gt; 0.80 es muy bueno.</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-name">Índice de Moran sobre Residuales (I)</div>
+            <div class="formula-expr">I = (n / S₀) · [ ΣᵢΣⱼ wᵢⱼ(eᵢ − ē)(eⱼ − ē) / Σᵢ(eᵢ − ē)² ]</div>
+            <div class="formula-desc">Evalúa autocorrelación espacial del error (eᵢ = Oᵢ − Mᵢ). Si I ≈ 0, el error es aleatorio y no persisten sesgos regionales.</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-name">Semivariograma Empírico γ(h)</div>
+            <div class="formula-expr">γ(h) = [ 1 / (2·N(h)) ] · Σ (Z(xᵢ) − Z(xᵢ + h))²</div>
+            <div class="formula-desc">Cuantifica la estructura de correlación espacial en función de la distancia h (km) para calibrar el radio de influencia en el relieve.</div>
+          </div>
+        </div>
+
+        <!-- Gráficas comparativas Antes vs Después -->
+        <div class="grid-2">
+          <div class="card accent-card">
+            <div class="card-header">
+              <span class="card-title">Mejora en Precisión Térmica WRF (R² · LOOCV)</span>
+              <span class="card-sub">WRF Crudo vs. WRF + DEM 20 m + ANACAFE + ICC</span>
+            </div>
+            <div class="chart-box"><canvas id="chartValR2"></canvas></div>
+          </div>
+          <div class="card accent-card">
+            <div class="card-header">
+              <span class="card-title">Reducción de Error RMSE (°C) y Sesgo |PBIAS| (%)</span>
+              <span class="card-sub">Antes vs. Después · Referencia Moriasi (&lt;10% Muy Bueno)</span>
+            </div>
+            <div class="chart-box"><canvas id="chartValErr"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Tabla 1: LOOCV WRF Quincenal -->
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-header">
+            <span class="card-title">Tabla 1 · Validación LOOCV Quincenal — Modelo WRF INSIVUMEH (ANACAFE + ICC)</span>
+            <span class="card-sub" id="tblWrfSub">Cargando ventana activa...</span>
+          </div>
+          <div class="table-scroll" style="margin-bottom:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Variable</th>
+                  <th class="num">Muestras (n)</th>
+                  <th>WRF Crudo (R² · RMSE · PBIAS)</th>
+                  <th>WRF Calibrado 250 m (R² · RMSE · MAE · PBIAS)</th>
+                  <th>Desempeño PBIAS (Moriasi)</th>
+                </tr>
+              </thead>
+              <tbody id="tblValWrf"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabla 2 + Semivariograma: Monitoreo Diario ECMWF IFS -->
+        <div class="grid-2">
+          <div class="card info-card">
+            <div class="card-header">
+              <span class="card-title">Tabla 2 · Validación Operativa Diaria (ECMWF IFS + DEM)</span>
+              <span class="card-sub" id="tblDailySub">Actualizado automáticamente</span>
+            </div>
+            <div class="table-scroll" style="margin-bottom:10px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Etapa / Variable</th>
+                    <th class="num">Estac.</th>
+                    <th class="num">R²</th>
+                    <th class="num">RMSE</th>
+                    <th class="num">MAE</th>
+                    <th class="num">PBIAS</th>
+                    <th class="num">NSE</th>
+                  </tr>
+                </thead>
+                <tbody id="tblValDaily"></tbody>
+              </table>
+            </div>
+            <div class="narrative-box" style="margin-bottom:0;" id="moranBox"></div>
+          </div>
+
+          <div class="card info-card">
+            <div class="card-header">
+              <span class="card-title">Semivariograma Empírico — Temperatura Superficial 2 m</span>
+              <span class="card-sub">Estructura espacial por distancia (km)</span>
+            </div>
+            <div class="chart-box"><canvas id="chartSemivario"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Umbrales Moriasi + QA/QC OMM-488 -->
+        <div class="grid-2" style="margin-bottom:0;">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Umbrales de Desempeño PBIAS (Moriasi et al., 2007)</span>
+              <span class="card-sub">Estándar hidrometeorológico internacional</span>
+            </div>
+            <div class="table-scroll" style="margin-bottom:0;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rango |PBIAS|</th>
+                    <th>Clasificación</th>
+                    <th>Estado en AstrOnium</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="num">&lt; 10%</td><td><span class="badge badge-ok">Muy Bueno</span></td><td><strong>WRF Calibrado (+2.31% lluvia; −0.24% Tmax)</strong> · ECMWF Diario (+0.62% T2m)</td></tr>
+                  <tr><td class="num">10% – 15%</td><td><span class="badge badge-info">Bueno</span></td><td>Margen aceptable en eventos convectivos intensos</td></tr>
+                  <tr><td class="num">15% – 25%</td><td><span class="badge badge-warn">Satisfactorio</span></td><td>Límite operativo superior recomendado</td></tr>
+                  <tr><td class="num">≥ 25%</td><td><span class="badge badge-bad">Insatisfactorio</span></td><td>WRF Crudo sin calibración (−49.79% lluvia)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Control de Calidad QA/QC de Estaciones (OMM-488 + Buddy Check)</span>
+              <span class="card-sub">Protección de extremos climáticos reales</span>
+            </div>
+            <div class="narrative-box" style="margin-bottom:0;" id="qcBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           BLOQUE 3: FICHAS DE METADATOS POR CAPA (?section=metadatos)
+      ================================================================ -->
+      <section class="boletin-section hidden-section" id="sec-metadatos" data-section="metadatos">
+        <div class="section-eyebrow">
+          <span>Catálogo Técnico de Capas</span>
+          <span class="tag-pill" id="metaTotalPill">Fuente Única de Verdad</span>
+        </div>
+        <h2 class="section-title">Fichas de Metadatos, Fórmulas y Umbrales por Capa</h2>
+        <p class="section-lead">Documentación estandarizada de cada capa geográfica publicada en AstrOnium: fuentes primarias, sensores, resolución nativa frente a despliegue cartográfico, ecuación matemática, metodología, umbrales forestales, limitaciones y cita sugerida.</p>
+
+        <div class="catalog-toolbar">
+          <div class="pill-bar" id="catPills"></div>
+          <div class="search-group">
+            <input type="search" id="layerSearch" class="search-input" placeholder="Buscar capa, sigla, fórmula o fuente..." />
+            <button type="button" class="btn-ghost" id="btnToggleAll">Expandir todas</button>
+          </div>
+        </div>
+
+        <div class="layer-count-bar" id="layerCountBar">Cargando catálogo de capas...</div>
+
+        <div class="layers-list" id="layersList"></div>
+      </section>
+
+      <!-- ================================================================
+           BLOQUE 4: FLUJO MEDALLION, FUENTES Y GOBERNANZA (?section=arquitectura)
+      ================================================================ -->
+      <section class="boletin-section hidden-section" id="sec-arquitectura" data-section="arquitectura">
+        <div class="section-eyebrow">
+          <span>Arquitectura y Transparencia</span>
+          <span class="tag-pill">Medallion · Instituciones · Privacidad</span>
+        </div>
+        <h2 class="section-title">Flujo de Procesamiento, Fuentes Oficiales y Gobernanza de Datos</h2>
+        <p class="section-lead">Trazabilidad completa desde las fuentes primarias oficiales hasta los visores y boletines quincenales, junto con las salvaguardas institucionales de privacidad y alcance técnico.</p>
+
+        <div class="pipeline-steps">
+          <div class="step-card s1">
+            <div class="step-num">Etapa 1 · Bronce</div>
+            <h4>Ingesta Multi-Fuente</h4>
+            <p>Adquisición automatizada de modelos WRF INSIVUMEH (4 km), ECMWF IFS, ERA5-Land, CHIRPS v3.0, CAMS, Sentinel-3 OLCI y registros diarios de ANACAFE e ICC, conservando matrices nativas sin alterar.</p>
+          </div>
+          <div class="step-card s2">
+            <div class="step-num">Etapa 2 · Plata</div>
+            <h4>QA/QC OMM-488 y Ajuste</h4>
+            <p>Depuración de hardware y <em>Buddy Check</em> espacial sobre ~189 estaciones, cálculo de índices probabilísticos (SPEI/SPI) en malla nativa (~5 km) y validación cruzada LOOCV con reporte automático.</p>
+          </div>
+          <div class="step-card s3">
+            <div class="step-num">Etapa 3 · Oro</div>
+            <h4>Calibración 250 m (DEM 20 m)</h4>
+            <p>Desagregación topoclimática física a 250 m/píxel en WGS84 y GTM oficial, generación de índices multi-amenaza (IAF, SPPIF, CDI-WRF, Deslizamientos, Heladas) y estadísticas zonales sin PII.</p>
+          </div>
+          <div class="step-card s4">
+            <div class="step-num">Etapa 4 · Publicación</div>
+            <h4>Visores y Boletín AstrOnium</h4>
+            <p>Despliegue en ArcGIS Enterprise (SIG-INAB) con consultas de fuente única de verdad (coincidencia exacta mapa–leyenda–banderita) y generación automática de boletines quincenales.</p>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ámbito</th>
+                <th>Institución / Proveedor</th>
+                <th>Insumo Aportado</th>
+                <th>Rol dentro de AstrOnium</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="badge badge-accent">Nacional</span></td><td><strong>INAB</strong> (Instituto Nacional de Bosques)</td><td>DEM 20 m (INAB/IGN), límites subregionales, ecosistemas, Incentivos y Obligaciones de Repoblación</td><td>Integración cartográfica, modelación forestal, métricas territoriales y plataforma AstrOnium.</td></tr>
+              <tr><td><span class="badge badge-accent">Nacional</span></td><td><strong>INSIVUMEH</strong></td><td>Modelo numérico regional WRF (4 km: <code>ecmwf_bmj_4km</code>, <code>regional</code>, <code>gfsd1</code>), <code>p_incendios_exp</code> y humedad edáfica</td><td>Fuente climática oficial primaria para Susceptibilidad Quincenal (Diagnóstico y Perspectiva 15 días).</td></tr>
+              <tr><td><span class="badge badge-accent">Nacional</span></td><td><strong>ANACAFE</strong></td><td>Red meteorológica automática nacional (~128 estaciones)</td><td>Verdad en tierra para calibración diaria/quincenal de temperatura y precipitación, y validación LOOCV.</td></tr>
+              <tr><td><span class="badge badge-accent">Nacional</span></td><td><strong>ICC</strong> (Inst. Privado de Investigación sobre Cambio Climático)</td><td>Red meteorológica REDMET (procesada en memoria privada con QC OMM-488)</td><td>Refuerzo de densidad instrumental en Costa Sur y bocacosta para calibración y LOOCV (sin publicar datos privados).</td></tr>
+              <tr><td><span class="badge badge-info">Global</span></td><td><strong>Copernicus / ECMWF</strong> (IFS, ERA5-Land, CAMS, CLMS Sentinel-3)</td><td>Pronóstico 0–72 h, serie histórica 1981–presente, PM2.5 y NDVI 300 m v3</td><td>Monitoreo diario, evapotranspiración FAO-56, calidad del aire, vigor vegetal y Series REDD+.</td></tr>
+              <tr><td><span class="badge badge-info">Global</span></td><td><strong>UCSB Climate Hazards Center</strong> (CHIRPS v3.0)</td><td>Precipitación satelital+pluviómetros (~5 km, 1981–presente)</td><td>Lluvia observada diaria/mensual, SPI/SPEI, CDD, normales OMM y fusión en zonas sin estaciones.</td></tr>
+              <tr><td><span class="badge badge-info">Global</span></td><td><strong>NASA JPL / NOAA</strong> (GHRSST MUR)</td><td>Anomalías de temperatura superficial del mar (1 km WMTS)</td><td>Vigilancia oceánica continua de El Niño / La Niña (ENSO) en el Pacífico Ecuatorial y el Caribe.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:0;">
+          <div class="card accent-card">
+            <div class="card-header">
+              <span class="card-title">Protección de Datos y Privacidad (Cero PII)</span>
+              <span class="card-sub">Cumplimiento institucional</span>
+            </div>
+            <p style="font-size:12px;color:#d4d4d4;line-height:1.5;">Las capas de <strong>Incentivos Forestales</strong> (PROBOSQUE, PINPEP, PINFOR) y <strong>Obligaciones de Repoblación</strong> se consultan mediante lista blanca estricta de campos técnicos (programa, modalidad, expediente, área y estado), excluyendo en origen cualquier dato personal o financiero. Asimismo, los registros de la red privada <strong>ICC</strong> se utilizan únicamente en memoria durante la calibración estadística y jamás se publican coordenadas, nombres de fincas ni series crudas.</p>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Alcance Técnico y Aviso de Uso</span>
+              <span class="card-sub">Licencia y atribución</span>
+            </div>
+            <p style="font-size:12px;color:#d4d4d4;line-height:1.5;" id="licenseText">Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias. Información técnico-referencial para gestión forestal; las alertas oficiales de protección civil y meteorología corresponden a INSIVUMEH y CONRED.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           BLOQUE 5: GLOSARIO, CITA Y REFERENCIAS (?section=referencias)
+      ================================================================ -->
+      <section class="boletin-section hidden-section" id="sec-referencias" data-section="referencias">
+        <div class="section-eyebrow">
+          <span>Soporte al Usuario</span>
+          <span class="tag-pill">Glosario · Cita · Bibliografía</span>
+        </div>
+        <h2 class="section-title">Glosario Técnico, Cita Institucional y Referencias Científicas</h2>
+        <p class="section-lead">Guía rápida de interpretación de siglas, indicadores climáticos y respaldo bibliográfico internacional utilizado en la plataforma AstrOnium.</p>
+
+        <div class="glossary-grid">
+          <div class="gloss-item"><div class="gloss-term">IAF — Índice Integrado Multi-Amenaza</div><div class="gloss-def">Indicador sintético (0–100) que resume la presión combinada de incendios, sequía, deslizamientos y heladas sobre el territorio forestal.</div></div>
+          <div class="gloss-item"><div class="gloss-term">WRF — Weather Research &amp; Forecasting</div><div class="gloss-def">Modelo numérico regional de alta resolución (4 km) operado oficialmente por INSIVUMEH para Guatemala.</div></div>
+          <div class="gloss-item"><div class="gloss-term">SPPIF / ISC (Incendios Forestales)</div><div class="gloss-def">Adaptación del sistema CONAFOR México que combina el Índice de Sequedad del Combustible vivo y muerto con el peligro de incendios de INSIVUMEH.</div></div>
+          <div class="gloss-item"><div class="gloss-term">CDI — Índice Combinado de Sequía</div><div class="gloss-def">Integra déficit de lluvia, humedad del suelo y vigor vegetal satelital (NDVI) para detectar sequía forestal en tiempo real.</div></div>
+          <div class="gloss-item"><div class="gloss-term">SPEI y SPI (OMM-1173 / OMM-1090)</div><div class="gloss-def">Índices probabilísticos estandarizados (escala z) a 3, 6 y 12 meses. SPI mide solo lluvia; SPEI incorpora además la demanda evaporativa (ET₀).</div></div>
+          <div class="gloss-item"><div class="gloss-term">ET₀ y ETa (FAO-56 Penman-Monteith)</div><div class="gloss-def">ET₀ es la demanda máxima de evaporación atmosférica; ETa es la pérdida real de agua del bosque modulada por NDVI y humedad radicular.</div></div>
+          <div class="gloss-item"><div class="gloss-term">CDD — Días Secos Consecutivos</div><div class="gloss-def">Máxima racha continua de días con lluvia inferior a 1.0 mm/día; indicador directo de canículas y desecación de combustibles.</div></div>
+          <div class="gloss-item"><div class="gloss-term">LOOCV — Validación Cruzada</div><div class="gloss-def">Método riguroso que oculta cada estación por turno, predice su valor con el resto y mide el error real en áreas sin instrumentos.</div></div>
+          <div class="gloss-item"><div class="gloss-term">DEM 20 m y Proyección GTM</div><div class="gloss-def">Modelo Digital de Elevación oficial (INAB/IGN) para desagregación topoclimática y proyección métrica Guatemala Transversa de Mercator para áreas exactas en hectáreas.</div></div>
+        </div>
+
+        <div class="narrative-box" style="margin-bottom:14px;">
+          <p><strong>Cita sugerida de la plataforma:</strong> Instituto Nacional de Bosques (INAB). (<span id="citeYear">2026</span>). <em>AstrOnium — Sistema de Monitoreo Climático Forestal de Guatemala</em> [Plataforma geoespacial y boletines climáticos forestales]. Departamento de Sistemas de Información Geográfica (SIG-INAB), Guatemala. Fuentes primarias: INSIVUMEH (WRF), ANACAFE, ICC, Copernicus (ECMWF/ERA5-Land/CAMS/Sentinel-3), UCSB (CHIRPS v3.0) y NASA/NOAA.</p>
+        </div>
+
+        <ul class="ref-list">
+          <li><strong>Allen, R. G., Pereira, L. S., Raes, D., &amp; Smith, M. (1998).</strong> <em>Crop evapotranspiration: Guidelines for computing crop water requirements</em> (FAO Irrigation and Drainage Paper No. 56). Roma: Organización de las Naciones Unidas para la Alimentación y la Agricultura (FAO).</li>
+          <li><strong>Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., et al. (2015).</strong> <em>The climate hazards infrared precipitation with stations — a new environmental record for monitoring extremes.</em> Scientific Data, 2, 150066.</li>
+          <li><strong>Hosking, J. R. M., &amp; Wallis, J. R. (1997).</strong> <em>Regional Frequency Analysis: An Approach Based on L-Moments.</em> Cambridge University Press.</li>
+          <li><strong>Moriasi, D. N., Arnold, J. G., Van Liew, M. W., Bingner, R. L., Harmel, R. D., &amp; Veith, T. L. (2007).</strong> <em>Model evaluation guidelines for systematic quantification of accuracy in watershed simulations.</em> Transactions of the ASABE, 50(3), 885–900.</li>
+          <li><strong>Organización Meteorológica Mundial (OMM).</strong> <em>Guía de Prácticas Climatológicas</em> (OMM-N° 100 / OMM-N° 488 Control de Calidad), <em>Guía del usuario del SPI</em> (OMM-N° 1090, 2012), <em>Manual de indicadores e índices de sequía</em> (OMM-N° 1173, 2016) y <em>Directrices sobre el cálculo de normales climáticas 1991–2020</em> (OMM-N° 1203, 2017).</li>
+          <li><strong>Stagge, J. H., Tallaksen, L. M., Gudmundsson, L., Van Loon, A. F., &amp; Stahl, K. (2015).</strong> <em>Candidate distributions for climatological drought indices (SPI and SPEI).</em> International Journal of Climatology, 35(13), 4027–4040.</li>
+          <li><strong>Vega-Nieva, D. J., Briseño-Reyes, J., Nava-Miranda, M. G., et al. (2018).</strong> <em>Developing models to predict the number of fire hotspots from an accumulated fuel dryness index by vegetation type and region in Mexico.</em> Forests, 9(4), 190.</li>
+          <li><strong>Vicente-Serrano, S. M., Beguería, S., &amp; López-Moreno, J. I. (2010).</strong> <em>A multiscalar drought index sensitive to global warming: The Standardized Precipitation Evapotranspiration Index (SPEI).</em> Journal of Climate, 23(7), 1696–1718.</li>
+        </ul>
+      </section>
+
+      <footer class="bulletin-footer" id="bulletinFooter">
+        Instituto Nacional de Bosques (INAB) · Departamento de SIG · Sistema de Monitoreo Climático Forestal (AstrOnium) · Documentación Metodológica y Catálogo de Metadatos.
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const VALID_SECTIONS = ['alcances', 'validacion', 'metadatos', 'arquitectura', 'referencias'];
+      const params = new URLSearchParams(window.location.search);
+      const requestedSection = (params.get('section') || '').toLowerCase().trim();
+      const singleSection = VALID_SECTIONS.includes(requestedSection) ? requestedSection : null;
+
+      if (params.get('transparent') === '1') {
+        document.body.classList.add('transparent-bg');
+      }
+      if (singleSection) {
+        document.body.classList.add('section-mode');
+        document.getElementById('stickyNav').style.display = 'none';
+        document.getElementById('bulletinFooter').style.display = 'none';
+      }
+
+      const CUR_YEAR = new Date().getFullYear();
+      document.getElementById('citeYear').textContent = String(CUR_YEAR);
+
+      let DOCS = null;
+      let SUSC = null;
+      let VAL_DAILY = null;
+      let CLIM_OMM = null;
+      let selectedCategory = 'ALL';
+      let searchQuery = '';
+      let allExpanded = false;
+      const charts = {};
+
+      const CAT_META = {
+        'Monitoreo Diario': { badge: 'badge-info', color: '#38bdf8', freq: '2×/día (03:00 y 15:00 h GT)', scope: 'Hoy + Pronóstico 24/48/72 h' },
+        'Susceptibilidad y Riesgo': { badge: 'badge-warn', color: '#f97316', freq: '2×/día (operativo diario)', scope: 'Estrés foliar, CDI, heladas, deslizamientos y PM2.5' },
+        'Climatología Forestal': { badge: 'badge-accent', color: '#b5e65b', freq: 'Quincenal (días 3 y 18)', scope: 'Serie 1981–presente · Normales OMM 1991–2020' },
+        'Series Históricas REDD+': { badge: 'badge-rep', color: '#e879f9', freq: 'Diaria continua', scope: '46 años diarios por 5 Regiones REDD+' },
+        'Susceptibilidad Quincenal (WRF Oficial)': { badge: 'badge-ok', color: '#22c55e', freq: 'Quincenal (días 1 y 16)', scope: 'Diagnóstico 15d + Perspectiva 15d (WRF INSIVUMEH)' }
+      };
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function fmtNum(n, dec = 2) {
+        if (n == null || !isFinite(n)) return '—';
+        return Number(n).toLocaleString('es-GT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+
+      function destroyChart(key) {
+        if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+      }
+
+      function shouldRender(secName) {
+        return !singleSection || singleSection === secName;
+      }
+
+      function pbiasBadge(val) {
+        if (val == null || !isFinite(val)) return '<span class="badge badge-info">N/D</span>';
+        const a = Math.abs(val);
+        if (a < 10) return '<span class="badge badge-ok">Muy Bueno (&lt;10%)</span>';
+        if (a < 15) return '<span class="badge badge-info">Bueno (10–15%)</span>';
+        if (a < 25) return '<span class="badge badge-warn">Satisfactorio (15–25%)</span>';
+        return '<span class="badge badge-bad">Insatisfactorio (≥25%)</span>';
+      }
+
+      function getWrfBenchRows() {
+        // Prioriza métricas vivas de susceptibilidad_quincenal.json y cae al benchmark oficial de layer_docs.json
+        const liveLoocv = SUSC && SUSC.meta && SUSC.meta.loocv;
+        if (liveLoocv && liveLoocv.tmax_c && liveLoocv.tmax_c.wrf_calibrado) {
+          return [
+            { variable: 'Tmax (°C)', n: liveLoocv.tmax_c.n_muestras, wrf_crudo: liveLoocv.tmax_c.wrf_crudo, wrf_calibrado: liveLoocv.tmax_c.wrf_calibrado },
+            { variable: 'Tmed (°C)', n: liveLoocv.tmed_c.n_muestras, wrf_crudo: liveLoocv.tmed_c.wrf_crudo, wrf_calibrado: liveLoocv.tmed_c.wrf_calibrado },
+            { variable: 'Tmin (°C)', n: liveLoocv.tmin_c.n_muestras, wrf_crudo: liveLoocv.tmin_c.wrf_crudo, wrf_calibrado: liveLoocv.tmin_c.wrf_calibrado },
+            { variable: 'Precipitación (mm)', n: liveLoocv.precip_mm.n_muestras, wrf_crudo: liveLoocv.precip_mm.wrf_crudo, wrf_calibrado: liveLoocv.precip_mm.wrf_calibrado }
+          ];
+        }
+        const vm = (DOCS && DOCS.validacion_metodologica) || {};
+        return vm.benchmark_loocv_15d_anacafe_icc || vm.benchmark_loocv_15d || [];
+      }
+
+      /* ── BLOQUE 1: ALCANCES Y LOGROS ── */
+      function renderAlcances() {
+        const meta = (DOCS && DOCS._meta) || {};
+        const layers = Object.values((DOCS && DOCS.layers) || {});
+        const totalLayers = layers.length;
+        const wrfRows = getWrfBenchRows();
+        const tmedRow = wrfRows.find(r => r.variable.startsWith('Tmed'));
+        const ppRow = wrfRows.find(r => r.variable.startsWith('Precip'));
+
+        const engine = CLIM_OMM && CLIM_OMM.drought_index_engine ? CLIM_OMM.drought_index_engine : 'climate_indices (SPEI GLO / SPI PE3)';
+        document.getElementById('heroMetaChips').innerHTML = `
+          <span class="meta-chip"><strong>Proyección:</strong> ${esc(meta.proyeccion_geotiff || 'WGS 84 (EPSG:4326) / GTM')}</span>
+          <span class="meta-chip"><strong>Resolución operativa:</strong> 250 m/píxel (DEM 20 m INAB/IGN)</span>
+          <span class="meta-chip"><strong>Motor sequía OMM:</strong> ${esc(engine)}</span>
+          <span class="meta-chip"><strong>Capas documentadas:</strong> ${totalLayers} capas activas</span>
+        `;
+
+        const r2Tmed = tmedRow ? tmedRow.wrf_calibrado.r2 : 0.902;
+        const rmseTmed = tmedRow ? tmedRow.wrf_calibrado.rmse : 1.37;
+        const pbiasBefore = ppRow ? ppRow.wrf_crudo.pbias_pct : -49.79;
+        const pbiasAfter = ppRow ? ppRow.wrf_calibrado.pbias_pct : 2.31;
+
+        document.getElementById('alcancesKpis').innerHTML = `
+          <div class="kpi-card accent-border">
+            <div class="kpi-label">Capas Climáticas Operativas</div>
+            <div class="kpi-value accent">${totalLayers} capas</div>
+            <div class="kpi-foot">Integradas en 5 categorías: monitoreo diario, susceptibilidad, climatología OMM, REDD+ y WRF quincenal</div>
+          </div>
+          <div class="kpi-card info-border">
+            <div class="kpi-label">Resolución Cartográfica</div>
+            <div class="kpi-value info">250 m/pix</div>
+            <div class="kpi-foot">Malla nacional 1840×1840 px basada en DEM 20 m · mejora de 16× a 100× sobre modelos nativos (4–27 km)</div>
+          </div>
+          <div class="kpi-card accent-border">
+            <div class="kpi-label">Precisión Térmica (LOOCV)</div>
+            <div class="kpi-value accent">R² ${fmtNum(r2Tmed, 3)}</div>
+            <div class="kpi-foot">Temperatura media calibrada WRF + ANACAFE + ICC · RMSE ${fmtNum(rmseTmed, 2)} °C (~189 estaciones OMM-488)</div>
+          </div>
+          <div class="kpi-card warn-border">
+            <div class="kpi-label">Corrección Sesgo Lluvia</div>
+            <div class="kpi-value warn">${pbiasAfter >= 0 ? '+' : ''}${fmtNum(pbiasAfter, 2)}%</div>
+            <div class="kpi-foot">PBIAS reducido desde ${fmtNum(pbiasBefore, 1)}% (Insatisfactorio) a <strong>Muy Bueno</strong> (&lt;10%, Moriasi et al.)</div>
+          </div>
+        `;
+
+        // Conteo por categoría
+        const counts = new Map();
+        for (const l of layers) {
+          counts.set(l.categoria, (counts.get(l.categoria) || 0) + 1);
+        }
+        const catOrder = Object.keys(CAT_META).filter(c => counts.has(c));
+        for (const c of counts.keys()) { if (!catOrder.includes(c)) catOrder.push(c); }
+
+        destroyChart('modulos');
+        charts.modulos = new Chart(document.getElementById('chartModulos'), {
+          type: 'bar',
+          data: {
+            labels: catOrder,
+            datasets: [{
+              label: 'Capas',
+              data: catOrder.map(c => counts.get(c)),
+              backgroundColor: catOrder.map(c => (CAT_META[c] && CAT_META[c].color) || '#b5e65b'),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#a3a3a3', stepSize: 2, font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.07)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        document.getElementById('tblModulos').innerHTML = catOrder.map(c => {
+          const info = CAT_META[c] || { badge: 'badge-accent', freq: 'Periódica', scope: 'Cobertura nacional' };
+          return `<tr>
+            <td><span class="badge ${info.badge}">${esc(c)}</span></td>
+            <td class="num"><strong>${counts.get(c)}</strong></td>
+            <td>${esc(info.freq)}</td>
+            <td>${esc(info.scope)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      /* ── BLOQUE 2: VALIDACIÓN CIENTÍFICA ── */
+      function renderValidacion() {
+        const vm = (DOCS && DOCS.validacion_metodologica) || {};
+        const wrfRows = getWrfBenchRows();
+        const periodLabel = (SUSC && SUSC.meta && SUSC.meta.period_label) || vm.quincena_referencia || 'Quincena activa';
+        const diagSpan = (SUSC && SUSC.meta && SUSC.meta.diag_start) ? `${SUSC.meta.diag_start} al ${SUSC.meta.diag_end}` : '';
+
+        document.getElementById('validacionNarrativa').innerHTML = `
+          <p><strong>Metodología de validación cruzada (LOOCV):</strong> cada estación meteorológica automática de las redes <strong>ANACAFE e ICC</strong> (~189 estaciones depuradas bajo OMM-488) se oculta temporalmente del ajuste, se predice su valor empleando únicamente el modelo calibrado con las estaciones restantes y se compara contra la medición real en tierra. Este protocolo cuantifica el desempeño real esperado en áreas forestales sin instrumentos.</p>
+          <p><strong>Fusión espacial complementaria:</strong> ${esc(vm.justificacion_chirps || 'La calibración diaria con estaciones limpias ANACAFE + ICC elimina el sesgo donde existe red en tierra, mientras CHIRPS v3.0 corrige multiplicativamente el sesgo convectivo en zonas sin estaciones y aporta la normal climática OMM 1991–2020.')}</p>
+        `;
+
+        // Gráfica R² (solo variables térmicas)
+        const tempRows = wrfRows.filter(r => !r.variable.startsWith('Precip'));
+        destroyChart('valR2');
+        charts.valR2 = new Chart(document.getElementById('chartValR2'), {
+          type: 'bar',
+          data: {
+            labels: tempRows.map(r => r.variable),
+            datasets: [
+              { label: 'WRF Crudo (R²)', data: tempRows.map(r => r.wrf_crudo.r2), backgroundColor: 'rgba(163,163,163,0.45)', borderRadius: 4 },
+              { label: 'WRF Calibrado 250 m (R²)', data: tempRows.map(r => r.wrf_calibrado.r2), backgroundColor: '#b5e65b', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#e5e5e5', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } },
+              y: { min: 0, max: 1, ticks: { color: '#a3a3a3', font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.07)' } }
+            }
+          }
+        });
+
+        // Gráfica RMSE (térmicas) + |PBIAS| lluvia escalado en barra agrupada clara: mejor mostrar |PBIAS| en las 4 variables
+        destroyChart('valErr');
+        charts.valErr = new Chart(document.getElementById('chartValErr'), {
+          type: 'bar',
+          data: {
+            labels: wrfRows.map(r => r.variable),
+            datasets: [
+              { label: '|PBIAS| WRF Crudo (%)', data: wrfRows.map(r => Math.abs(r.wrf_crudo.pbias_pct)), backgroundColor: '#f97316', borderRadius: 4 },
+              { label: '|PBIAS| WRF Calibrado (%)', data: wrfRows.map(r => Math.abs(r.wrf_calibrado.pbias_pct)), backgroundColor: '#22c55e', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+            },
+            scales: {
+              x: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.07)' } }
+            }
+          }
+        });
+
+        // Tabla 1: WRF LOOCV
+        document.getElementById('tblWrfSub').textContent = `${periodLabel}${diagSpan ? ' (' + diagSpan + ')' : ''}`;
+        document.getElementById('tblValWrf').innerHTML = wrfRows.map(r => {
+          const cr = r.wrf_crudo || {};
+          const cal = r.wrf_calibrado || {};
+          const unit = r.variable.includes('mm') ? 'mm' : '°C';
+          return `<tr>
+            <td><strong>${esc(r.variable)}</strong></td>
+            <td class="num">${Number(r.n || 0).toLocaleString('es-GT')}</td>
+            <td>R² ${fmtNum(cr.r2, 3)} · RMSE ${fmtNum(cr.rmse, 2)} ${unit} · PBIAS ${cr.pbias_pct >= 0 ? '+' : ''}${fmtNum(cr.pbias_pct, 2)}%</td>
+            <td><strong style="color:#b5e65b;">R² ${fmtNum(cal.r2, 3)}</strong> · RMSE <strong>${fmtNum(cal.rmse, 2)} ${unit}</strong> · MAE ${fmtNum(cal.mae, 2)} ${unit} · PBIAS <strong>${cal.pbias_pct >= 0 ? '+' : ''}${fmtNum(cal.pbias_pct, 2)}%</strong></td>
+            <td>${pbiasBadge(cal.pbias_pct)}</td>
+          </tr>`;
+        }).join('');
+
+        // Tabla 2 + Semivariograma: Monitoreo Diario
+        if (VAL_DAILY && VAL_DAILY.temperature_2m) {
+          const t2 = VAL_DAILY.temperature_2m;
+          const pre = t2.pre_hybrid_dem_only || {};
+          const post = t2.post_hybrid_loocv || {};
+          const pp = VAL_DAILY.precipitation_daily || {};
+          const pm = pp.metrics || {};
+
+          document.getElementById('tblDailySub').textContent = `Última corrida UTC: ${(VAL_DAILY.validated_at_utc || '').replace('T', ' ').replace('Z', ' UTC')}`;
+          document.getElementById('tblValDaily').innerHTML = `
+            <tr>
+              <td>T 2 m · Física DEM 20 m</td>
+              <td class="num">${pre.n || t2.stations_n || '—'}</td>
+              <td class="num">${fmtNum(pre.r2, 3)}</td>
+              <td class="num">${fmtNum(pre.rmse, 2)} °C</td>
+              <td class="num">${fmtNum(pre.mae, 2)} °C</td>
+              <td class="num">${fmtNum(pre.pbias, 2)}%</td>
+              <td class="num">${fmtNum(pre.nse, 3)}</td>
+            </tr>
+            <tr style="background:rgba(181,230,91,0.06);">
+              <td><strong>T 2 m · Híbrido OMM-1090 (LOOCV)</strong></td>
+              <td class="num"><strong>${post.n || t2.stations_n || '—'}</strong></td>
+              <td class="num"><strong style="color:#b5e65b;">${fmtNum(post.r2, 3)}</strong></td>
+              <td class="num"><strong>${fmtNum(post.rmse, 2)} °C</strong></td>
+              <td class="num"><strong>${fmtNum(post.mae, 2)} °C</strong></td>
+              <td class="num"><strong>${fmtNum(post.pbias, 2)}%</strong></td>
+              <td class="num"><strong>${fmtNum(post.nse, 3)}</strong></td>
+            </tr>
+            <tr>
+              <td>Precipitación Diaria (CHIRPS/IFS)</td>
+              <td class="num">${pm.n || pp.stations_n || '—'}</td>
+              <td class="num">${fmtNum(pm.r2, 3)}</td>
+              <td class="num">${fmtNum(pm.rmse, 2)} mm</td>
+              <td class="num">${fmtNum(pm.mae, 2)} mm</td>
+              <td class="num">${fmtNum(pm.pbias, 1)}%</td>
+              <td class="num">${fmtNum(pm.nse, 3)}</td>
+            </tr>
+          `;
+
+          document.getElementById('moranBox').innerHTML = `
+            <p><strong>Diagnóstico de autocorrelación espacial (I de Moran):</strong> en Temperatura 2 m calibrada, <strong>I = ${fmtNum(t2.morans_i_residuals, 4)}</strong> (y en Precipitación diaria, <strong>I = ${fmtNum(pp.morans_i_residuals, 4)}</strong>). Valores tan cercanos a <code>0.0</code> confirman que los residuales se distribuyen aleatoriamente en el espacio, demostrando que la desagregación DEM + corrección híbrida eliminó sesgos regionales sistemáticos.</p>
+          `;
+
+          const sv = t2.semivariogram || [];
+          destroyChart('semivario');
+          charts.semivario = new Chart(document.getElementById('chartSemivario'), {
+            type: 'line',
+            data: {
+              labels: sv.map(p => `${p.dist_km} km`),
+              datasets: [{
+                label: 'Semivarianza γ(h) [°C²]',
+                data: sv.map(p => p.semivariance),
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.18)',
+                fill: true,
+                tension: 0.28,
+                pointRadius: 4,
+                pointBackgroundColor: '#b5e65b'
+              }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#e5e5e5', font: { size: 11 } } } },
+              scales: {
+                x: { ticks: { color: '#d4d4d4', font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+                y: { ticks: { color: '#a3a3a3', font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.07)' } }
+              }
+            }
+          });
+        }
+
+        // QA/QC OMM-488
+        const qc = vm.control_calidad_estaciones_omm488 || {};
+        document.getElementById('qcBox').innerHTML = `
+          <p><strong>Nivel 1 — Fallas físicas de hardware:</strong> ${esc(qc.nivel_1_hardware || '')}</p>
+          <p><strong>Nivel 2 — Consenso espacial (Buddy Check):</strong> ${esc(qc.nivel_2_buddy_check_extremos || '')}</p>
+          <p><strong>Auditoría verificada en producción:</strong> <span class="hl-accent">${esc(qc.auditoria_verificada_2026 || '')}</span></p>
+        `;
+      }
+
+      /* ── BLOQUE 3: FICHAS DE METADATOS POR CAPA ── */
+      function buildCategoryPills() {
+        const layers = Object.values((DOCS && DOCS.layers) || {});
+        const counts = new Map();
+        for (const l of layers) counts.set(l.categoria, (counts.get(l.categoria) || 0) + 1);
+        const cats = Object.keys(CAT_META).filter(c => counts.has(c));
+        for (const c of counts.keys()) { if (!cats.includes(c)) cats.push(c); }
+
+        document.getElementById('metaTotalPill').textContent = `${layers.length} Capas Documentadas`;
+        document.getElementById('catPills').innerHTML =
+          `<button type="button" class="pill-btn ${selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">Todas (${layers.length})</button>` +
+          cats.map(c => `<button type="button" class="pill-btn ${selectedCategory === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts.get(c)})</button>`).join('');
+      }
+
+      function renderLayerCards() {
+        const entries = Object.entries((DOCS && DOCS.layers) || {});
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = entries.filter(([key, l]) => {
+          if (selectedCategory !== 'ALL' && l.categoria !== selectedCategory) return false;
+          if (!q) return true;
+          const haystack = [key, l.nombre, l.categoria, l.fuentes, l.formula, l.descripcion, l.metodologia, l.uso_forestal_umbrales].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+
+        document.getElementById('layerCountBar').innerHTML =
+          `Mostrando <strong>${filtered.length}</strong> de <strong>${entries.length}</strong> fichas de metadatos. Haz clic en cualquier capa para desplegar su fórmula matemática, variables, umbrales y cita.`;
+
+        const listEl = document.getElementById('layersList');
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="loading-state" style="padding:24px;">No se encontraron capas que coincidan con "${esc(searchQuery)}".</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(([key, l], idx) => {
+          const cm = CAT_META[l.categoria] || { badge: 'badge-accent' };
+          const citeTxt = (l.cita || '').replace(/\{anio\}/g, String(CUR_YEAR));
+          const openAttr = (allExpanded || (filtered.length <= 3 && idx === 0)) ? ' open' : '';
+          return `<details class="layer-card"${openAttr} data-layer-key="${esc(key)}">
+            <summary>
+              <div class="layer-sum-left">
+                <div class="layer-name">${esc(l.nombre)}</div>
+                <div class="layer-brief">${esc(l.descripcion)}</div>
+              </div>
+              <div class="layer-sum-right">
+                <span class="badge ${cm.badge}">${esc(l.categoria)}</span>
+                <span class="badge badge-info">${esc(l.unidad)}</span>
+                <span class="chevron">▸</span>
+              </div>
+            </summary>
+            <div class="layer-body">
+              <div class="layer-formula-box">
+                <div class="layer-formula-label">Fórmula / Modelo Matemático</div>
+                <div class="layer-formula-code">${esc(l.formula)}</div>
+                <div class="layer-formula-vars"><strong>Variables:</strong> ${esc(l.variables_formula)}</div>
+              </div>
+
+              <div class="meta-kv-grid">
+                <div class="meta-kv"><div class="k">Fuentes Primarias</div><div class="v">${esc(l.fuentes)}</div></div>
+                <div class="meta-kv"><div class="k">Sensor / Reanálisis</div><div class="v">${esc(l.sensor_reanalisis)}</div></div>
+                <div class="meta-kv"><div class="k">Módulo / Visor</div><div class="v">${esc(l.dashboard)}</div></div>
+                <div class="meta-kv"><div class="k">Resolución Nativa</div><div class="v">${esc(l.resolucion_nativa)}</div></div>
+                <div class="meta-kv"><div class="k">Despliegue Cartográfico</div><div class="v">${esc(l.resolucion_despliegue)}</div></div>
+                <div class="meta-kv"><div class="k">Temporalidad y Referencia</div><div class="v">${esc(l.temporalidad)} · ${esc(l.periodo_referencia)}</div></div>
+              </div>
+
+              <div class="layer-notes-grid">
+                <div class="layer-note"><strong>Metodología de Procesamiento</strong>${esc(l.metodologia)}</div>
+                <div class="layer-note"><strong>Umbrales e Interpretación Forestal</strong>${esc(l.uso_forestal_umbrales)}</div>
+                <div class="layer-note limit"><strong>Limitaciones Conocidas</strong>${esc(l.limitaciones)}</div>
+              </div>
+
+              <div class="layer-cite"><strong>Cita recomendada:</strong> ${esc(citeTxt)}</div>
+            </div>
+          </details>`;
+        }).join('');
+      }
+
+      /* ── BLOQUE 4: ARQUITECTURA ── */
+      function renderArquitectura() {
+        const meta = (DOCS && DOCS._meta) || {};
+        if (meta.licencia_uso) {
+          document.getElementById('licenseText').textContent = meta.licencia_uso;
+        }
+      }
+
+      function renderAllSections() {
+        document.getElementById('loadingBanner').style.display = 'none';
+        document.querySelectorAll('.boletin-section').forEach(sec => {
+          sec.classList.toggle('hidden-section', !shouldRender(sec.dataset.section));
+        });
+        if (shouldRender('alcances')) renderAlcances();
+        if (shouldRender('validacion')) renderValidacion();
+        if (shouldRender('metadatos')) { buildCategoryPills(); renderLayerCards(); }
+        if (shouldRender('arquitectura')) renderArquitectura();
+      }
+
+      // Eventos catálogo
+      document.getElementById('catPills').addEventListener('click', e => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        selectedCategory = btn.dataset.cat;
+        buildCategoryPills();
+        renderLayerCards();
+      });
+
+      document.getElementById('layerSearch').addEventListener('input', e => {
+        searchQuery = e.target.value || '';
+        renderLayerCards();
+      });
+
+      document.getElementById('btnToggleAll').addEventListener('click', e => {
+        allExpanded = !allExpanded;
+        e.target.textContent = allExpanded ? 'Contraer todas' : 'Expandir todas';
+        document.querySelectorAll('#layersList details.layer-card').forEach(d => { d.open = allExpanded; });
+      });
+
+      // Navegación suave interna (segura dentro de iframe Experience Builder)
+      const navLinksEl = document.getElementById('navLinks');
+      const shellEl = document.getElementById('bulletinShell');
+      if (navLinksEl && shellEl) {
+        navLinksEl.addEventListener('click', e => {
+          const link = e.target.closest('a[data-target]');
+          if (!link) return;
+          e.preventDefault();
+          const target = document.getElementById(link.dataset.target);
+          if (!target) return;
+          navLinksEl.querySelectorAll('a').forEach(a => a.classList.toggle('active', a === link));
+          shellEl.scrollTo({ top: Math.max(0, target.offsetTop - 10), behavior: 'smooth' });
+        });
+
+        shellEl.addEventListener('scroll', () => {
+          if (singleSection) return;
+          const scrollPos = shellEl.scrollTop + 40;
+          let currentId = 'sec-alcances';
+          document.querySelectorAll('.boletin-section:not(.hidden-section)').forEach(sec => {
+            if (sec.offsetTop <= scrollPos) currentId = sec.id;
+          });
+          navLinksEl.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.target === currentId));
+        }, { passive: true });
+      }
+
+      async function fetchJsonSafe(url) {
+        try {
+          const r = await fetch(url);
+          return r.ok ? await r.json() : null;
+        } catch {
+          return null;
+        }
+      }
+
+      async function init() {
+        const ts = Date.now();
+        const [docs, susc, valDaily, climOmm] = await Promise.all([
+          fetchJsonSafe(`data/metadata/layer_docs.json?v=${ts}`),
+          fetchJsonSafe(`data/susceptibilidad/susceptibilidad_quincenal.json?v=${ts}`),
+          fetchJsonSafe(`data/validacion/validacion_monitoreo_diario.json?v=${ts}`),
+          fetchJsonSafe(`data/validacion/resumen_climatologia_omm.json?v=${ts}`)
+        ]);
+        if (!docs) {
+          document.getElementById('loadingBanner').textContent = 'No fue posible cargar el catálogo técnico de metadatos en este momento.';
+          return;
+        }
+        DOCS = docs;
+        SUSC = susc;
+        VAL_DAILY = valDaily;
+        CLIM_OMM = climOmm;
+        renderAllSections();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
