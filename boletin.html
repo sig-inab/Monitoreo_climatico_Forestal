@@ -35,61 +35,76 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 14px;
-      line-height: 1.62;
+      font-size: 13px;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
-    body.transparent-bg, body.transparent-bg .bulletin-shell {
+    body.transparent-bg,
+    body.transparent-bg .app-shell,
+    body.transparent-bg .bulletin-shell {
       background: transparent;
     }
 
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      background: var(--bg);
+    }
+
     .bulletin-shell {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 20px 18px 42px;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      margin: 0;
+      padding: 10px 14px 20px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
       background: var(--bg);
     }
 
     body.section-mode .bulletin-shell {
-      max-width: 100%;
-      padding: 12px 14px 18px;
+      padding: 8px 10px 12px;
     }
 
-    /* ── NAVEGACIÓN DE SECCIONES (solo modo completo) ── */
+    /* ── BARRA SUPERIOR DE NAVEGACIÓN (misma altura y estilo que susceptibilidad.html) ── */
     .sticky-nav {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(0, 0, 0, 0.92);
-      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+      width: 100%;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
-      margin: -20px -18px 22px;
+      padding: 8px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
+      z-index: 40;
     }
 
     .nav-brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       color: var(--accent);
     }
 
     .dot-live {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--accent);
       box-shadow: 0 0 8px var(--accent);
@@ -104,33 +119,41 @@
 
     .nav-links a {
       text-decoration: none;
-      color: var(--text-soft);
+      color: #e5e5e5;
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: #000000;
       transition: all 0.15s ease;
+      white-space: nowrap;
     }
 
     .nav-links a:hover {
       border-color: var(--accent);
-      color: var(--accent);
+      color: #ffffff;
     }
 
-    /* ── SECCIONES MODULARES ── */
+    .nav-links a.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    /* ── SECCIONES MODULARES (ancho 100% AstrOnium) ── */
     .boletin-section {
+      width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px 24px;
-      margin-bottom: 22px;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
     }
 
     body.section-mode .boletin-section {
       margin-bottom: 0;
-      padding: 18px 20px;
+      padding: 14px 16px;
     }
 
     .boletin-section.hidden-section {
@@ -141,12 +164,12 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .section-eyebrow .tag-pill {
@@ -155,52 +178,51 @@
       color: var(--accent);
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 10.5px;
+      font-size: 10px;
     }
 
     .section-title {
-      font-size: 21px;
+      font-size: 18px;
       font-weight: 800;
       color: #ffffff;
       line-height: 1.25;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .section-lead {
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--muted);
-      margin-bottom: 16px;
-      max-width: 920px;
+      margin-bottom: 12px;
     }
 
     /* ── PORTADA / ENCABEZADO EN RESUMEN ── */
     .hero-header {
       background: linear-gradient(135deg, #0d1407 0%, #0b0b0b 55%, #120d08 100%);
       border: 1px solid var(--border-accent);
-      border-radius: 12px;
-      padding: 20px 22px;
-      margin-bottom: 18px;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
     }
 
     .hero-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .hero-title {
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 800;
       color: #ffffff;
       line-height: 1.2;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .hero-subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #d4d4d4;
     }
 
@@ -605,12 +627,18 @@
       font-size: 14px;
     }
 
+    /* Scrollbars oscuros AstrOnium (idénticos a susceptibilidad.html) */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050505; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
     @media (max-width: 960px) {
       .kpi-grid, .kpi-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-2, .grid-2-uneven { grid-template-columns: 1fr; }
       .val-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .boletin-section { padding: 16px; }
-      .hero-title { font-size: 20px; }
+      .boletin-section { padding: 14px; }
+      .hero-title { font-size: 18px; }
     }
 
     @media (max-width: 560px) {
@@ -619,26 +647,26 @@
   </style>
 </head>
 <body>
-  <div class="bulletin-shell" id="bulletinShell">
-
-    <!-- NAVEGACIÓN SUPERIOR (oculta automáticamente al usar ?section=...) -->
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR FIJA (oculta automáticamente al usar ?section=...) -->
     <nav class="sticky-nav" id="stickyNav">
       <div class="nav-brand">
         <span class="dot-live"></span>
         <span>Boletín Climático Forestal · INAB</span>
       </div>
-      <div class="nav-links">
-        <a href="#sec-resumen">Resumen Ejecutivo</a>
-        <a href="#sec-amenazas">Amenazas y Mapas</a>
-        <a href="#sec-incentivos">Incentivos y Repoblación</a>
-        <a href="#sec-territorio">Territorio y Ecosistemas</a>
-        <a href="#sec-suelo">Clima y Suelo</a>
+      <div class="nav-links" id="navLinks">
+        <a href="#sec-resumen" class="active" data-target="sec-resumen">Resumen Ejecutivo</a>
+        <a href="#sec-amenazas" data-target="sec-amenazas">Amenazas y Mapas</a>
+        <a href="#sec-incentivos" data-target="sec-incentivos">Incentivos y Repoblación</a>
+        <a href="#sec-territorio" data-target="sec-territorio">Territorio y Ecosistemas</a>
+        <a href="#sec-suelo" data-target="sec-suelo">Clima y Suelo</a>
       </div>
     </nav>
 
-    <div id="loadingBanner" class="loading-state">
-      Cargando boletín climático forestal quincenal desde modelo WRF INSIVUMEH...
-    </div>
+    <div class="bulletin-shell" id="bulletinShell">
+      <div id="loadingBanner" class="loading-state">
+        Cargando boletín climático forestal quincenal desde modelo WRF INSIVUMEH...
+      </div>
 
     <!-- ================================================================
          SECCIÓN 1: RESUMEN EJECUTIVO (?section=resumen)
@@ -944,6 +972,7 @@
     <footer class="bulletin-footer" id="bulletinFooter">
       Instituto Nacional de Bosques (INAB) · Sistema de Monitoreo Climático Forestal (AstrOnium) · Fuente oficial: Modelo WRF INSIVUMEH calibrado a 250 m · Visualización informativa quincenal.
     </footer>
+    </div>
   </div>
 
   <script>
@@ -1672,6 +1701,30 @@
         document.querySelectorAll('#amenazaPills .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
         renderAmenazas();
       });
+
+      const navLinksEl = document.getElementById('navLinks');
+      const shellEl = document.getElementById('bulletinShell');
+      if (navLinksEl && shellEl) {
+        navLinksEl.addEventListener('click', e => {
+          const link = e.target.closest('a[data-target]');
+          if (!link) return;
+          e.preventDefault();
+          const target = document.getElementById(link.dataset.target);
+          if (!target) return;
+          navLinksEl.querySelectorAll('a').forEach(a => a.classList.toggle('active', a === link));
+          shellEl.scrollTo({ top: Math.max(0, target.offsetTop - 10), behavior: 'smooth' });
+        });
+
+        shellEl.addEventListener('scroll', () => {
+          if (singleSection) return;
+          const scrollPos = shellEl.scrollTop + 40;
+          let currentId = 'sec-resumen';
+          document.querySelectorAll('.boletin-section:not(.hidden-section)').forEach(sec => {
+            if (sec.offsetTop <= scrollPos) currentId = sec.id;
+          });
+          navLinksEl.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.target === currentId));
+        }, { passive: true });
+      }
 
       async function loadBulletin(attempt = 1) {
         try {
