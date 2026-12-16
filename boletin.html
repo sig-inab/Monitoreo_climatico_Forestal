@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boletín Climático Forestal Quincenal — AstrOnium | INAB</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23b5e65b' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23b5e65b'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0b0b;
+      --surface-2: #121212;
+      --surface-3: #171717;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-accent: rgba(181, 230, 91, 0.45);
+      --border-rep: rgba(232, 121, 249, 0.42);
+      --text: #ffffff;
+      --text-soft: #e5e5e5;
+      --muted: #a3a3a3;
+      --accent: #b5e65b;
+      --accent-dark: #000000;
+      --rep: #e879f9;
+      --warn: #f97316;
+      --danger: #dc2626;
+      --info: #38bdf8;
+      --c1: #16a34a;
+      --c2: #84cc16;
+      --c3: #facc15;
+      --c4: #f97316;
+      --c5: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.transparent-bg, body.transparent-bg .bulletin-shell {
+      background: transparent;
+    }
+
+    .bulletin-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 42px;
+      background: var(--bg);
+    }
+
+    body.section-mode .bulletin-shell {
+      max-width: 100%;
+      padding: 12px 14px 18px;
+    }
+
+    /* ── NAVEGACIÓN DE SECCIONES (solo modo completo) ── */
+    .sticky-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      margin: -20px -18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-soft);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── SECCIONES MODULARES ── */
+    .boletin-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+
+    body.section-mode .boletin-section {
+      margin-bottom: 0;
+      padding: 18px 20px;
+    }
+
+    .boletin-section.hidden-section {
+      display: none !important;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .section-eyebrow .tag-pill {
+      background: rgba(181, 230, 91, 0.12);
+      border: 1px solid var(--border-accent);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+    }
+
+    .section-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .section-lead {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      max-width: 920px;
+    }
+
+    /* ── PORTADA / ENCABEZADO EN RESUMEN ── */
+    .hero-header {
+      background: linear-gradient(135deg, #0d1407 0%, #0b0b0b 55%, #120d08 100%);
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .hero-subtitle {
+      font-size: 13px;
+      color: #d4d4d4;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .meta-chip {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+    .meta-chip strong { color: var(--accent); }
+
+    /* ── BLOQUES NARRATIVOS ── */
+    .narrative-box {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      color: var(--text-soft);
+      font-size: 13.8px;
+    }
+
+    .narrative-box p + p {
+      margin-top: 9px;
+    }
+
+    .narrative-box strong { color: #ffffff; }
+    .narrative-box .hl-accent { color: var(--accent); font-weight: 700; }
+    .narrative-box .hl-warn { color: var(--warn); font-weight: 700; }
+    .narrative-box .hl-rep { color: var(--rep); font-weight: 700; }
+
+    .narrative-box.rep-accent {
+      border-left-color: var(--rep);
+    }
+
+    /* ── TARJETAS KPI ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .kpi-card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .kpi-card.accent-border { border-color: var(--border-accent); }
+    .kpi-card.rep-border { border-color: var(--border-rep); }
+    .kpi-card.warn-border { border-color: rgba(249, 115, 22, 0.45); }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.warn { color: var(--warn); }
+    .kpi-value.rep { color: var(--rep); }
+    .kpi-value.info { color: var(--info); }
+
+    .kpi-foot {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .trend-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .trend-up { background: rgba(220, 38, 38, 0.18); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.4); }
+    .trend-down { background: rgba(22, 163, 74, 0.18); color: #86efac; border: 1px solid rgba(22, 163, 74, 0.4); }
+    .trend-flat { background: rgba(255, 255, 255, 0.08); color: #d4d4d4; border: 1px solid rgba(255, 255, 255, 0.15); }
+
+    /* ── GRILLAS DE CONTENIDO ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2-uneven {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .card.inc-panel { border-color: var(--border-accent); }
+    .card.rep-panel { border-color: var(--border-rep); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .card-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+    .chart-box.tall { height: 290px; }
+    .chart-box.short { height: 205px; }
+
+    /* ── CONTROLES DE AMENAZA EN SECCIÓN AMENAZAS ── */
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .pill-btn {
+      background: #000000;
+      color: #e5e5e5;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); color: #ffffff; }
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    /* ── TARJETAS DE MAPAS RASTER ── */
+    .map-frame {
+      background: radial-gradient(circle at center, #111811 0%, #050505 78%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 280px;
+    }
+
+    .map-frame img {
+      max-width: 100%;
+      max-height: 310px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 0 12px rgba(0, 0, 0, 0.75));
+    }
+
+    .map-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .map-stat-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      color: #ffffff;
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: inline-block;
+    }
+
+    /* ── TABLAS EDITORIALES ── */
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #000000;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: #141414;
+      color: var(--accent);
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    th.rep-th { color: var(--rep); }
+
+    td {
+      padding: 8px 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-soft);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(181, 230, 91, 0.04); }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .risk-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .mod-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .mod-chip {
+      background: #121212;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      color: #d4d4d4;
+    }
+    .mod-chip strong { color: #ffffff; }
+
+    /* ── SEPARADOR VISUAL ENTRE INCENTIVOS Y REPOBLACIÓN ── */
+    .split-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .split-banner.inc {
+      background: rgba(181, 230, 91, 0.08);
+      border: 1px solid var(--border-accent);
+      color: #e2f6bd;
+    }
+    .split-banner.rep {
+      background: rgba(232, 121, 249, 0.08);
+      border: 1px solid var(--border-rep);
+      color: #f5d0fe;
+    }
+
+    /* ── NOTA TÉCNICA / PIE DE BOLETÍN ── */
+    .tech-note {
+      background: #070707;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+    .tech-note strong { color: #e5e5e5; }
+
+    .val-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .val-item {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+    }
+    .val-item .v-name { color: var(--accent); font-weight: 700; font-size: 11px; text-transform: uppercase; }
+    .val-item .v-stat { color: #ffffff; font-weight: 700; margin-top: 2px; }
+    .val-item .v-sub { color: var(--muted); font-size: 10.5px; }
+
+    .bulletin-footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11.5px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid, .kpi-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-2-uneven { grid-template-columns: 1fr; }
+      .val-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .boletin-section { padding: 16px; }
+      .hero-title { font-size: 20px; }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid, .kpi-grid.cols-3, .val-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bulletin-shell" id="bulletinShell">
+
+    <!-- NAVEGACIÓN SUPERIOR (oculta automáticamente al usar ?section=...) -->
+    <nav class="sticky-nav" id="stickyNav">
+      <div class="nav-brand">
+        <span class="dot-live"></span>
+        <span>Boletín Climático Forestal · INAB</span>
+      </div>
+      <div class="nav-links">
+        <a href="#sec-resumen">Resumen Ejecutivo</a>
+        <a href="#sec-amenazas">Amenazas y Mapas</a>
+        <a href="#sec-incentivos">Incentivos y Repoblación</a>
+        <a href="#sec-territorio">Territorio y Ecosistemas</a>
+        <a href="#sec-suelo">Clima y Suelo</a>
+      </div>
+    </nav>
+
+    <div id="loadingBanner" class="loading-state">
+      Cargando boletín climático forestal quincenal desde modelo WRF INSIVUMEH...
+    </div>
+
+    <!-- ================================================================
+         SECCIÓN 1: RESUMEN EJECUTIVO (?section=resumen)
+    ================================================================ -->
+    <section class="boletin-section hidden-section" id="sec-resumen" data-section="resumen">
+      <div class="hero-header">
+        <div class="hero-top">
+          <div>
+            <div class="section-eyebrow">
+              <span>Instituto Nacional de Bosques · SIG-INAB</span>
+              <span class="tag-pill" id="heroPeriodTag">Boletín Quincenal</span>
+            </div>
+            <h1 class="hero-title">Boletín Climático Forestal Quincenal</h1>
+            <p class="hero-subtitle">Diagnóstico de los últimos 15 días y Perspectiva para los próximos 15 días sobre susceptibilidad climática en áreas forestales de Guatemala.</p>
+          </div>
+        </div>
+        <div class="meta-strip" id="heroMetaStrip"></div>
+      </div>
+
+      <div class="narrative-box" id="resumenNarrativa"></div>
+
+      <div class="kpi-grid" id="resumenKpis"></div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Amenaza Climática Forestal</th>
+              <th class="num">Diagnóstico (Ha Alto/MA)</th>
+              <th class="num">% País</th>
+              <th class="num">Perspectiva 15d (Ha Alto/MA)</th>
+              <th class="num">% País</th>
+              <th>Tendencia Esperada</th>
+            </tr>
+          </thead>
+          <tbody id="tblResumenAmenazas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECCIÓN 2: AMENAZAS Y MAPAS COMPARATIVOS (?section=amenazas)
+    ================================================================ -->
+    <section class="boletin-section hidden-section" id="sec-amenazas" data-section="amenazas">
+      <div class="section-eyebrow">
+        <span>Análisis Multi-Amenaza</span>
+        <span class="tag-pill">Diagnóstico vs. Perspectiva 15 días</span>
+      </div>
+      <h2 class="section-title">Comportamiento por Amenaza y Mapas de Susceptibilidad</h2>
+      <p class="section-lead">Comparación directa entre las condiciones observadas durante los últimos 15 días y el escenario previsto para la siguiente quincena a resolución espacial de 250 metros.</p>
+
+      <div class="pill-bar" id="amenazaPills">
+        <button class="pill-btn active" data-threat="integrado">Integrada (IAF)</button>
+        <button class="pill-btn" data-threat="incendios">Incendios Forestales</button>
+        <button class="pill-btn" data-threat="sequia">Sequía Forestal</button>
+        <button class="pill-btn" data-threat="deslizamientos">Deslizamientos</button>
+        <button class="pill-btn" data-threat="heladas">Heladas Forestales</button>
+      </div>
+
+      <div class="narrative-box" id="amenazaNarrativa"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Mapa de Diagnóstico (Últimos 15 días)</span>
+            <span class="card-sub" id="mapDiagSub">WRF calibrado 250 m</span>
+          </div>
+          <div class="map-frame">
+            <span class="map-badge">DIAGNÓSTICO 15D</span>
+            <img id="imgMapDiag" alt="Mapa de diagnóstico de susceptibilidad climática forestal" />
+            <span class="map-stat-badge" id="statMapDiag">—</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Mapa de Perspectiva (Próximos 15 días)</span>
+            <span class="card-sub" id="mapFcstSub">Pronóstico WRF 250 m</span>
+          </div>
+          <div class="map-frame">
+            <span class="map-badge" style="color:#f97316;">PERSPECTIVA 15D</span>
+            <img id="imgMapFcst" alt="Mapa de perspectiva de susceptibilidad climática forestal" />
+            <span class="map-stat-badge" id="statMapFcst">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend-inline" id="amenazaLegend"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Comparativo Nacional: Diagnóstico vs. Perspectiva</span>
+            <span class="card-sub">Hectáreas en Riesgo Alto + Muy Alto</span>
+          </div>
+          <div class="chart-box"><canvas id="chartCompAmenazas"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="chartDistTitle">Distribución Territorial por Nivel</span>
+            <span class="card-sub">Diagnóstico vs. Perspectiva (ha)</span>
+          </div>
+          <div class="chart-box"><canvas id="chartDistBol"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECCIÓN 3: INCENTIVOS FORESTALES Y OBLIGACIONES DE REPOBLACIÓN (?section=incentivos)
+    ================================================================ -->
+    <section class="boletin-section hidden-section" id="sec-incentivos" data-section="incentivos">
+      <div class="section-eyebrow">
+        <span>Cobertura Institucional INAB</span>
+        <span class="tag-pill">Métricas Separadas</span>
+      </div>
+      <h2 class="section-title">Exposición en Incentivos Forestales y Obligaciones de Repoblación</h2>
+      <p class="section-lead">Evaluación diferenciada de los programas de incentivos forestales (PROBOSQUE, PINPEP y PINFOR) respecto a las obligaciones de repoblación forestal vigentes, sin mezclar proyectos con obligaciones.</p>
+
+      <!-- BLOQUE A: SOLO INCENTIVOS FORESTALES -->
+      <div class="split-banner inc">
+        <strong>Bloque A · Incentivos Forestales Activos (PROBOSQUE, PINPEP y PINFOR):</strong> contabiliza únicamente proyectos bajo programas de incentivos forestales.
+      </div>
+
+      <div class="narrative-box" id="incentivosNarrativa"></div>
+
+      <div class="kpi-grid cols-3" id="incentivosKpis"></div>
+
+      <div class="grid-2">
+        <div class="card inc-panel">
+          <div class="card-header">
+            <span class="card-title">Incentivos Forestales en Riesgo Alto / Muy Alto</span>
+            <span class="card-sub">Diagnóstico vs. Perspectiva 15d (ha · IAF)</span>
+          </div>
+          <div class="chart-box short"><canvas id="chartIncProg"></canvas></div>
+        </div>
+        <div class="card inc-panel">
+          <div class="card-header">
+            <span class="card-title">Detalle por Programa de Incentivos (IAF)</span>
+            <span class="card-sub">Proyectos y hectáreas expuestas</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Programa</th>
+                  <th class="num">Proyectos Activos</th>
+                  <th class="num">Diag. Alto/MA</th>
+                  <th class="num">Persp. Alto/MA</th>
+                </tr>
+              </thead>
+              <tbody id="tblIncentivos"></tbody>
+            </table>
+          </div>
+          <div class="mod-list" id="modIncentivos"></div>
+        </div>
+      </div>
+
+      <!-- BLOQUE B: OBLIGACIONES DE REPOBLACIÓN (SIEMPRE SEPARADO) -->
+      <div class="split-banner rep" style="margin-top:18px;">
+        <strong>Bloque B · Obligaciones de Repoblación Forestal (Separado):</strong> compromisos legales derivados de licencias forestales y criterios de oportunidad. No corresponde a programas de incentivos ni a proyectos incentivados.
+      </div>
+
+      <div class="narrative-box rep-accent" id="repoblacionNarrativa"></div>
+
+      <div class="grid-2-uneven">
+        <div class="card rep-panel">
+          <div class="card-header">
+            <span class="card-title">Obligaciones de Repoblación por Amenaza</span>
+            <span class="card-sub">Hectáreas en Riesgo Alto/Muy Alto (Diag. vs. Persp.)</span>
+          </div>
+          <div class="chart-box short"><canvas id="chartRepAmenazas"></canvas></div>
+        </div>
+        <div class="card rep-panel">
+          <div class="card-header">
+            <span class="card-title">Resumen de Obligaciones Vigentes</span>
+            <span class="card-sub">Estado vigente y en cobro</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="rep-th">Indicador</th>
+                  <th class="num rep-th">Diagnóstico</th>
+                  <th class="num rep-th">Perspectiva 15d</th>
+                </tr>
+              </thead>
+              <tbody id="tblRepoblacion"></tbody>
+            </table>
+          </div>
+          <div class="mod-list" id="modRepoblacion"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECCIÓN 4: TERRITORIO, TOP 10, REDD+ Y ECOSISTEMAS (?section=territorio)
+    ================================================================ -->
+    <section class="boletin-section hidden-section" id="sec-territorio" data-section="territorio">
+      <div class="section-eyebrow">
+        <span>Análisis Territorial</span>
+        <span class="tag-pill">Top 10 Departamentos · REDD+ · Ecosistemas</span>
+      </div>
+      <h2 class="section-title">Distribución Departamental, Regiones REDD+ y Ecosistemas Estratégicos</h2>
+      <p class="section-lead">Identificación de los 10 departamentos con mayor proporción de territorio en susceptibilidad alta o muy alta, balance por regiones REDD+ y exposición de ecosistemas forestales estratégicos.</p>
+
+      <div class="narrative-box" id="territorioNarrativa"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top 10 Departamentos con Mayor Riesgo (Diagnóstico)</span>
+            <span class="card-sub">% Territorio en Alto + Muy Alto (IAF)</span>
+          </div>
+          <div class="chart-box tall"><canvas id="chartTop10Diag"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top 10 Departamentos con Mayor Riesgo (Perspectiva 15d)</span>
+            <span class="card-sub">% Territorio en Alto + Muy Alto (IAF)</span>
+          </div>
+          <div class="chart-box tall"><canvas id="chartTop10Fcst"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Comparativo de Regiones REDD+</span>
+            <span class="card-sub">Índice Integrado Medio (0–100) · Diag. vs. Persp.</span>
+          </div>
+          <div class="chart-box"><canvas id="chartReddBol"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Ecosistemas Estratégicos en Riesgo Alto / Muy Alto</span>
+            <span class="card-sub">% Superficie expuesta (IAF) · Diag. vs. Persp.</span>
+          </div>
+          <div class="chart-box"><canvas id="chartEcoBol"></canvas></div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Región REDD+</th>
+              <th>Amenaza Dominante (Diag.)</th>
+              <th class="num">Diag. Alto/MA (ha)</th>
+              <th class="num">% Diag.</th>
+              <th class="num">Persp. Alto/MA (ha)</th>
+              <th class="num">% Persp.</th>
+              <th class="num">Lluvia 15d</th>
+              <th class="num">Suelo 40–100 cm</th>
+            </tr>
+          </thead>
+          <tbody id="tblRedd"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECCIÓN 5: CLIMA, HUMEDAD DEL SUELO Y CALIBRACIÓN (?section=suelo)
+    ================================================================ -->
+    <section class="boletin-section hidden-section" id="sec-suelo" data-section="suelo">
+      <div class="section-eyebrow">
+        <span>Balance Hidrometeorológico</span>
+        <span class="tag-pill">Lluvia · Temperaturas · Humedad Profunda</span>
+      </div>
+      <h2 class="section-title">Variables Climáticas y Perfil de Humedad del Suelo (40–100 cm)</h2>
+      <p class="section-lead">Comportamiento de las lluvias efectivas, rachas secas, temperaturas extremas y disponibilidad de humedad en la zona radicular profunda para el seguimiento de bosques y plantaciones.</p>
+
+      <div class="narrative-box" id="sueloNarrativa"></div>
+
+      <div class="kpi-grid" id="sueloKpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Mapa del Perfil de Humedad del Suelo (40–100 cm)</span>
+            <span class="card-sub">Diagnóstico quincenal WRF 250 m</span>
+          </div>
+          <div class="map-frame">
+            <span class="map-badge">PERFIL DE SUELO</span>
+            <img id="imgMapSoil" alt="Mapa del perfil de humedad del suelo a 40-100 cm" />
+            <span class="map-stat-badge" id="statMapSoil">—</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Distribución Nacional de Humedad Radicular</span>
+            <span class="card-sub">Hectáreas por condición del perfil (Diagnóstico)</span>
+          </div>
+          <div class="chart-box"><canvas id="chartSoilBol"></canvas></div>
+          <div class="legend-inline" style="margin-top:10px;margin-bottom:0;" id="soilLegend"></div>
+        </div>
+      </div>
+
+      <div class="tech-note" id="techNoteBox">
+        <strong>Respaldo técnico y calibración estadística (LOOCV):</strong> los productos WRF de INSIVUMEH se calibran diariamente a 250 metros utilizando el Modelo Digital de Elevación (DEM 20 m INAB/IGN), registros de estaciones de la Red ANACAFE y cobertura vegetal Sentinel-3 OLCI.
+        <div class="val-grid" id="valGrid"></div>
+      </div>
+    </section>
+
+    <footer class="bulletin-footer" id="bulletinFooter">
+      Instituto Nacional de Bosques (INAB) · Sistema de Monitoreo Climático Forestal (AstrOnium) · Fuente oficial: Modelo WRF INSIVUMEH calibrado a 250 m · Visualización informativa quincenal.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const THREAT_INFO = {
+        integrado: {
+          name: 'Índice Integrado Multi-Amenaza (IAF)',
+          short: 'Integrada (IAF)',
+          palette: ['#16a34a', '#84cc16', '#facc15', '#f97316', '#dc2626'],
+          labels: ['Muy Baja', 'Baja', 'Moderada', 'Alta', 'Muy Alta'],
+          desc: 'combina simultáneamente incendios, sequía, deslizamientos y heladas para sintetizar la presión climática global sobre el territorio forestal.'
+        },
+        incendios: {
+          name: 'Incendios Forestales (SPPIF / WRF)',
+          short: 'Incendios',
+          palette: ['#16a34a', '#84cc16', '#facc15', '#f97316', '#dc2626'],
+          labels: ['Muy Bajo', 'Bajo', 'Medio', 'Alto', 'Extremo'],
+          desc: 'integra sequedad del combustible vegetal (ISC), viento, temperatura máxima y el índice de peligro de incendios de INSIVUMEH.'
+        },
+        sequia: {
+          name: 'Sequía Forestal (CDI-WRF)',
+          short: 'Sequía',
+          palette: ['#16a34a', '#84cc16', '#facc15', '#f97316', '#dc2626'],
+          labels: ['Muy Baja', 'Baja', 'Moderada', 'Alta', 'Muy Alta'],
+          desc: 'evalúa el déficit combinado de precipitación acumulada, días consecutivos sin lluvia efectiva y agotamiento de la humedad del suelo.'
+        },
+        deslizamientos: {
+          name: 'Deslizamientos en Zonas Forestales',
+          short: 'Deslizamientos',
+          palette: ['#16a34a', '#84cc16', '#facc15', '#f97316', '#dc2626'],
+          labels: ['Muy Baja', 'Baja', 'Moderada', 'Alta', 'Muy Alta'],
+          desc: 'relaciona lluvias acumuladas intensas, saturación del suelo y pendientes del terreno derivadas del DEM 20 m.'
+        },
+        heladas: {
+          name: 'Heladas Forestales (Tmin DEM)',
+          short: 'Heladas',
+          palette: ['#16a34a', '#38bdf8', '#3b82f6', '#7c3aed', '#db2777'],
+          labels: ['Sin riesgo (>10°C)', 'Baja (6–10°C)', 'Moderada (3–6°C)', 'Alta (0.5–3°C)', 'Muy Alta (≤0.5°C)'],
+          desc: 'estima descensos térmicos nocturnos en tierras altas calibrados por altitud (DEM) y estaciones meteorológicas.'
+        }
+      };
+
+      const SOIL_INFO = {
+        palette: ['#dc2626', '#f59e0b', '#22c55e', '#2563eb'],
+        labels: ['Déficit profundo', 'Solo superficie húmeda', 'Reserva radicular adecuada', 'Suelo saturado']
+      };
+
+      const VALID_SECTIONS = ['resumen', 'amenazas', 'incentivos', 'territorio', 'suelo'];
+      const params = new URLSearchParams(window.location.search);
+      const requestedSection = (params.get('section') || '').toLowerCase().trim();
+      const singleSection = VALID_SECTIONS.includes(requestedSection) ? requestedSection : null;
+
+      if (params.get('transparent') === '1') {
+        document.body.classList.add('transparent-bg');
+      }
+
+      if (singleSection) {
+        document.body.classList.add('section-mode');
+        document.getElementById('stickyNav').style.display = 'none';
+        document.getElementById('bulletinFooter').style.display = 'none';
+      }
+
+      let DATA = null;
+      let activeThreat = 'integrado';
+      const charts = {};
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function fmtHa(n) {
+        if (n == null || !isFinite(n)) return '—';
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + ' M ha';
+        return Math.round(n).toLocaleString('es-GT') + ' ha';
+      }
+
+      function fmtHaExact(n) {
+        if (n == null || !isFinite(n)) return '—';
+        return Math.round(n).toLocaleString('es-GT') + ' ha';
+      }
+
+      function fmtNum(n, dec = 1) {
+        if (n == null || !isFinite(n)) return '—';
+        return Number(n).toLocaleString('es-GT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+
+      function destroyChart(key) {
+        if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+      }
+
+      function trendHtml(diagPct, fcstPct) {
+        const diff = fcstPct - diagPct;
+        if (Math.abs(diff) < 0.4) return `<span class="trend-pill trend-flat">Estable (${diff >= 0 ? '+' : ''}${fmtNum(diff)} pp)</span>`;
+        if (diff > 0) return `<span class="trend-pill trend-up">Aumenta +${fmtNum(diff)} pp</span>`;
+        return `<span class="trend-pill trend-down">Disminuye ${fmtNum(diff)} pp</span>`;
+      }
+
+      function riskColor(pct) {
+        if (pct >= 45) return '#dc2626';
+        if (pct >= 20) return '#f97316';
+        if (pct >= 8) return '#facc15';
+        return '#84cc16';
+      }
+
+      function findProg(ds, name) {
+        return (ds.patrimonio_programas || []).find(p => p.programa === name) || {
+          programa: name, proyectos: 0, ha_total: 0, top_modalidades: [],
+          integrado: { ha_c45: 0, proy_c45: 0, proy_c3: 0 },
+          incendios: { ha_c45: 0, proy_c45: 0 },
+          sequia: { ha_c45: 0, proy_c45: 0 },
+          deslizamientos: { ha_c45: 0, proy_c45: 0 },
+          heladas: { ha_c45: 0, proy_c45: 0 }
+        };
+      }
+
+      function sumIncentivos(ds, threatKey) {
+        const names = ['PROBOSQUE', 'PINPEP', 'PINFOR'];
+        let proyectos = 0, ha_total = 0, ha_c45 = 0, proy_c45 = 0;
+        for (const n of names) {
+          const p = findProg(ds, n);
+          proyectos += p.proyectos || 0;
+          ha_total += p.ha_total || 0;
+          ha_c45 += (p[threatKey] && p[threatKey].ha_c45) || 0;
+          proy_c45 += (p[threatKey] && p[threatKey].proy_c45) || 0;
+        }
+        return { proyectos, ha_total, ha_c45, proy_c45 };
+      }
+
+      function computeTop10Deptos(ds, threatKey) {
+        const depMap = new Map();
+        for (const m of (ds.municipios || [])) {
+          const cur = depMap.get(m.depto) || { ha: 0, alto: 0 };
+          cur.ha += m.ha_total || 0;
+          cur.alto += (m.amenazas && m.amenazas[threatKey] ? m.amenazas[threatKey].ha_alto : 0);
+          depMap.set(m.depto, cur);
+        }
+        return Array.from(depMap.entries())
+          .map(([depto, v]) => ({ depto, ha_alto: v.alto, pct_alto: v.ha > 0 ? (100 * v.alto / v.ha) : 0 }))
+          .sort((a, b) => b.pct_alto - a.pct_alto)
+          .slice(0, 10);
+      }
+
+      function shouldRender(secName) {
+        return !singleSection || singleSection === secName;
+      }
+
+      function showVisibleSections() {
+        document.getElementById('loadingBanner').style.display = 'none';
+        document.querySelectorAll('.boletin-section').forEach(sec => {
+          const id = sec.dataset.section;
+          sec.classList.toggle('hidden-section', !shouldRender(id));
+        });
+      }
+
+      /* ── SECCIÓN 1: RESUMEN EJECUTIVO ── */
+      function renderResumen() {
+        const meta = DATA.meta || {};
+        const dNac = DATA.diagnostico.nacional;
+        const fNac = DATA.perspectiva.nacional;
+
+        document.getElementById('heroPeriodTag').textContent = meta.period_label || 'Boletín Quincenal';
+        document.getElementById('heroMetaStrip').innerHTML = `
+          <span class="meta-chip"><strong>Diagnóstico:</strong> ${esc(meta.diag_start || '—')} al ${esc(meta.diag_end || '—')} (${meta.diag_days || 15} días)</span>
+          <span class="meta-chip"><strong>Perspectiva:</strong> Próximos ${meta.fcst_days || 15} días</span>
+          <span class="meta-chip"><strong>Corrida WRF INSIVUMEH:</strong> ${esc(meta.latest_wrf_run || '—')}</span>
+          <span class="meta-chip"><strong>Actualizado:</strong> ${esc(meta.generated_gt || '—')}</span>
+        `;
+
+        // Identificar amenaza principal en diagnóstico y en perspectiva
+        const threatKeys = ['incendios', 'sequia', 'deslizamientos', 'heladas'];
+        const topDiagThreat = [...threatKeys].sort((a, b) => dNac.amenazas[b].ha_alto - dNac.amenazas[a].ha_alto)[0];
+        const topFcstThreat = [...threatKeys].sort((a, b) => fNac.amenazas[b].ha_alto - fNac.amenazas[a].ha_alto)[0];
+
+        const incDiag = sumIncentivos(DATA.diagnostico, 'integrado');
+        const incFcst = sumIncentivos(DATA.perspectiva, 'integrado');
+        const repDiag = findProg(DATA.diagnostico, 'REPOBLACION');
+        const repFcst = findProg(DATA.perspectiva, 'REPOBLACION');
+
+        const iafDiag = dNac.amenazas.integrado;
+        const iafFcst = fNac.amenazas.integrado;
+        const cambioIaf = iafFcst.pct_alto - iafDiag.pct_alto;
+        const fraseTendencia = Math.abs(cambioIaf) < 0.5
+          ? 'se mantendrá en niveles similares'
+          : (cambioIaf > 0
+            ? `aumentará en ${fmtNum(cambioIaf)} puntos porcentuales`
+            : `disminuirá en ${fmtNum(Math.abs(cambioIaf))} puntos porcentuales`);
+
+        document.getElementById('resumenNarrativa').innerHTML = `
+          <p><strong>Diagnóstico de los últimos 15 días:</strong> durante el periodo comprendido del <strong>${esc(meta.diag_start)}</strong> al <strong>${esc(meta.diag_end)}</strong>, un total de <span class="hl-warn">${fmtHaExact(iafDiag.ha_alto)}</span> (<strong>${fmtNum(iafDiag.pct_alto)}%</strong> del territorio nacional) registraron susceptibilidad integrada <strong>Alta o Muy Alta</strong>. La amenaza con mayor extensión en niveles críticos fue <strong>${esc(THREAT_INFO[topDiagThreat].name)}</strong>, con ${fmtHaExact(dNac.amenazas[topDiagThreat].ha_alto)} (${fmtNum(dNac.amenazas[topDiagThreat].pct_alto)}% del país), acompañada de una lluvia media nacional de <strong>${fmtNum(dNac.clima.pp_15d_mm)} mm</strong> y humedad profunda del suelo (40–100 cm) de <strong>${fmtNum(dNac.clima.soil40_pct)}%</strong>.</p>
+          <p><strong>Perspectiva para los próximos 15 días:</strong> las proyecciones del modelo WRF indican que el área nacional en susceptibilidad integrada Alta o Muy Alta ${fraseTendencia}, ubicándose en <strong>${fmtHaExact(iafFcst.ha_alto)}</strong> (<strong>${fmtNum(iafFcst.pct_alto)}%</strong> del país). Para la siguiente quincena, la amenaza de mayor cobertura proyectada es <strong>${esc(THREAT_INFO[topFcstThreat].name)}</strong> (${fmtHaExact(fNac.amenazas[topFcstThreat].ha_alto)}, ${fmtNum(fNac.amenazas[topFcstThreat].pct_alto)}%), con lluvia esperada media de <strong>${fmtNum(fNac.clima.pp_15d_mm)} mm</strong> y temperatura mínima extrema de <strong>${fmtNum(fNac.clima.tmin_min_c)} °C</strong> en tierras altas.</p>
+          <p><strong>Cobertura forestal bajo seguimiento (por separado):</strong> en el diagnóstico actual se registran <span class="hl-accent">${fmtHaExact(incDiag.ha_c45)}</span> en <strong>Incentivos Forestales</strong> (${incDiag.proy_c45.toLocaleString('es-GT')} proyectos de PROBOSQUE, PINPEP y PINFOR; proyección 15d: ${fmtHaExact(incFcst.ha_c45)}), y de forma separada <span class="hl-rep">${fmtHaExact(repDiag.integrado.ha_c45)}</span> en <strong>Obligaciones de Repoblación</strong> (${repDiag.integrado.proy_c45.toLocaleString('es-GT')} obligaciones vigentes; proyección 15d: ${fmtHaExact(repFcst.integrado.ha_c45)}).</p>
+        `;
+
+        document.getElementById('resumenKpis').innerHTML = `
+          <div class="kpi-card warn-border">
+            <div class="kpi-label">Susceptibilidad Integrada (Diag.)</div>
+            <div class="kpi-value warn">${fmtHa(iafDiag.ha_alto)}</div>
+            <div class="kpi-foot">${fmtNum(iafDiag.pct_alto)}% del país en riesgo Alto/MA · Persp. 15d: <strong>${fmtHa(iafFcst.ha_alto)}</strong> (${fmtNum(iafFcst.pct_alto)}%)</div>
+          </div>
+          <div class="kpi-card accent-border">
+            <div class="kpi-label">Incentivos Forestales (Solo Inc.)</div>
+            <div class="kpi-value accent">${fmtHa(incDiag.ha_c45)}</div>
+            <div class="kpi-foot">${incDiag.proy_c45.toLocaleString('es-GT')} proyectos en riesgo Alto/MA · Persp. 15d: <strong>${fmtHa(incFcst.ha_c45)}</strong> (${incFcst.proy_c45.toLocaleString('es-GT')} proy.)</div>
+          </div>
+          <div class="kpi-card rep-border">
+            <div class="kpi-label">Obligaciones de Repoblación</div>
+            <div class="kpi-value rep">${fmtHa(repDiag.integrado.ha_c45)}</div>
+            <div class="kpi-foot">${repDiag.integrado.proy_c45.toLocaleString('es-GT')} obligaciones vigentes (separado) · Persp. 15d: <strong>${fmtHa(repFcst.integrado.ha_c45)}</strong></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Lluvia 15d y Humedad Profunda</div>
+            <div class="kpi-value info">${fmtNum(dNac.clima.pp_15d_mm)} mm</div>
+            <div class="kpi-foot">Suelo 40–100 cm: <strong>${fmtNum(dNac.clima.soil40_pct)}%</strong> · Persp. lluvia: <strong>${fmtNum(fNac.clima.pp_15d_mm)} mm</strong></div>
+          </div>
+        `;
+
+        const order = ['integrado', 'incendios', 'sequia', 'deslizamientos', 'heladas'];
+        document.getElementById('tblResumenAmenazas').innerHTML = order.map(k => {
+          const da = dNac.amenazas[k];
+          const fa = fNac.amenazas[k];
+          return `<tr>
+            <td><strong>${esc(THREAT_INFO[k].name)}</strong></td>
+            <td class="num">${fmtHaExact(da.ha_alto)}</td>
+            <td class="num">${fmtNum(da.pct_alto)}%</td>
+            <td class="num">${fmtHaExact(fa.ha_alto)}</td>
+            <td class="num">${fmtNum(fa.pct_alto)}%</td>
+            <td>${trendHtml(da.pct_alto, fa.pct_alto)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      /* ── SECCIÓN 2: AMENAZAS Y MAPAS ── */
+      function renderAmenazas() {
+        const meta = DATA.meta || {};
+        const dNac = DATA.diagnostico.nacional;
+        const fNac = DATA.perspectiva.nacional;
+        const t = THREAT_INFO[activeThreat];
+        const da = dNac.amenazas[activeThreat];
+        const fa = fNac.amenazas[activeThreat];
+        const ver = encodeURIComponent(meta.generated_utc || Date.now());
+
+        const diffHa = fa.ha_alto - da.ha_alto;
+        const dirText = Math.abs(fa.pct_alto - da.pct_alto) < 0.3
+          ? 'sin variaciones significativas respecto a la quincena reciente'
+          : (diffHa > 0
+            ? `un incremento estimado de ${fmtHaExact(diffHa)} (+${fmtNum(fa.pct_alto - da.pct_alto)} puntos porcentuales)`
+            : `una reducción estimada de ${fmtHaExact(Math.abs(diffHa))} (${fmtNum(fa.pct_alto - da.pct_alto)} puntos porcentuales)`);
+
+        document.getElementById('amenazaNarrativa').innerHTML = `
+          <p><strong>${esc(t.name)}:</strong> ${esc(t.desc)} En el <strong>Diagnóstico (últimos 15 días)</strong> se cuantifican <span class="hl-warn">${fmtHaExact(da.ha_alto)}</span> en niveles Alto y Muy Alto (<strong>${fmtNum(da.pct_alto)}%</strong> del territorio, índice medio ${fmtNum(da.score)}/100). Para la <strong>Perspectiva de los próximos 15 días</strong>, se proyectan <strong>${fmtHaExact(fa.ha_alto)}</strong> (<strong>${fmtNum(fa.pct_alto)}%</strong>, índice medio ${fmtNum(fa.score)}/100), lo que representa ${dirText}.</p>
+        `;
+
+        document.getElementById('imgMapDiag').src = `layers/susceptibilidad/diagnostico/${activeThreat}.png?v=${ver}`;
+        document.getElementById('imgMapFcst').src = `layers/susceptibilidad/perspectiva/${activeThreat}.png?v=${ver}`;
+        document.getElementById('statMapDiag').textContent = `Alto/MA: ${fmtHa(da.ha_alto)} (${fmtNum(da.pct_alto)}%)`;
+        document.getElementById('statMapFcst').textContent = `Alto/MA: ${fmtHa(fa.ha_alto)} (${fmtNum(fa.pct_alto)}%)`;
+
+        document.getElementById('amenazaLegend').innerHTML =
+          `<strong style="color:#b5e65b;margin-right:4px;">Niveles (${esc(t.short)}):</strong>` +
+          t.labels.map((lbl, i) => `<span class="legend-item"><span class="legend-swatch" style="background:${t.palette[i]}"></span>${esc(lbl)}</span>`).join('');
+
+        // Gráfica 1: Comparativo de las 4 amenazas + IAF (Diagnóstico vs Perspectiva)
+        destroyChart('compAmenazas');
+        const keys = ['integrado', 'incendios', 'sequia', 'deslizamientos', 'heladas'];
+        charts.compAmenazas = new Chart(document.getElementById('chartCompAmenazas'), {
+          type: 'bar',
+          data: {
+            labels: keys.map(k => THREAT_INFO[k].short),
+            datasets: [
+              {
+                label: 'Diagnóstico (15d)',
+                data: keys.map(k => Math.round(dNac.amenazas[k].ha_alto)),
+                backgroundColor: '#b5e65b',
+                borderRadius: 4
+              },
+              {
+                label: 'Perspectiva (15d)',
+                data: keys.map(k => Math.round(fNac.amenazas[k].ha_alto)),
+                backgroundColor: '#f97316',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtHaExact(ctx.raw)}` } }
+            },
+            scales: {
+              x: { ticks: { color: '#d4d4d4', font: { size: 11 } }, grid: { display: false } },
+              y: {
+                ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v >= 1e6 ? (v/1e6).toFixed(1)+'M' : (v>=1e3 ? (v/1e3).toFixed(0)+'k' : v) },
+                grid: { color: 'rgba(255,255,255,0.07)' }
+              }
+            }
+          }
+        });
+
+        // Gráfica 2: Distribución por los 5 niveles de la amenaza seleccionada (Diag vs Persp)
+        destroyChart('distBol');
+        document.getElementById('chartDistTitle').textContent = `Distribución por Nivel — ${t.short}`;
+        charts.distBol = new Chart(document.getElementById('chartDistBol'), {
+          type: 'bar',
+          data: {
+            labels: t.labels,
+            datasets: [
+              {
+                label: 'Diagnóstico (15d)',
+                data: [da.ha_c1, da.ha_c2, da.ha_c3, da.ha_c4, da.ha_c5].map(Math.round),
+                backgroundColor: t.palette,
+                borderRadius: 4
+              },
+              {
+                label: 'Perspectiva (15d)',
+                data: [fa.ha_c1, fa.ha_c2, fa.ha_c3, fa.ha_c4, fa.ha_c5].map(Math.round),
+                backgroundColor: 'rgba(255,255,255,0.22)',
+                borderColor: '#ffffff',
+                borderWidth: 1,
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtHaExact(ctx.raw)}` } }
+            },
+            scales: {
+              x: { ticks: { color: '#d4d4d4', font: { size: 10.5 } }, grid: { display: false } },
+              y: {
+                ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v >= 1e6 ? (v/1e6).toFixed(1)+'M' : (v>=1e3 ? (v/1e3).toFixed(0)+'k' : v) },
+                grid: { color: 'rgba(255,255,255,0.07)' }
+              }
+            }
+          }
+        });
+      }
+
+      /* ── SECCIÓN 3: INCENTIVOS Y OBLIGACIONES DE REPOBLACIÓN (SEPARADOS) ── */
+      function renderIncentivos() {
+        const incNames = ['PROBOSQUE', 'PINPEP', 'PINFOR'];
+        const incDiag = sumIncentivos(DATA.diagnostico, 'integrado');
+        const incFcst = sumIncentivos(DATA.perspectiva, 'integrado');
+        const probDiag = findProg(DATA.diagnostico, 'PROBOSQUE');
+        const pinpDiag = findProg(DATA.diagnostico, 'PINPEP');
+        const pinfDiag = findProg(DATA.diagnostico, 'PINFOR');
+
+        const repDiag = findProg(DATA.diagnostico, 'REPOBLACION');
+        const repFcst = findProg(DATA.perspectiva, 'REPOBLACION');
+
+        document.getElementById('incentivosNarrativa').innerHTML = `
+          <p>En conjunto, los tres programas de <strong>Incentivos Forestales</strong> suman <strong>${incDiag.proyectos.toLocaleString('es-GT')} proyectos activos</strong> sobre <strong>${fmtHaExact(incDiag.ha_total)}</strong>. En el diagnóstico quincenal (IAF), <span class="hl-accent">${fmtHaExact(incDiag.ha_c45)}</span> correspondientes a <strong>${incDiag.proy_c45.toLocaleString('es-GT')} proyectos</strong> se encuentran en susceptibilidad Alta o Muy Alta (<strong>${fmtNum(incDiag.ha_total ? 100 * incDiag.ha_c45 / incDiag.ha_total : 0)}%</strong> del área incentivada). Para la perspectiva de los próximos 15 días se proyectan <strong>${fmtHaExact(incFcst.ha_c45)}</strong> (${incFcst.proy_c45.toLocaleString('es-GT')} proyectos).</p>
+        `;
+
+        document.getElementById('incentivosKpis').innerHTML = incNames.map(n => {
+          const pd = findProg(DATA.diagnostico, n);
+          const pf = findProg(DATA.perspectiva, n);
+          return `<div class="kpi-card accent-border">
+            <div class="kpi-label">Incentivo ${n}</div>
+            <div class="kpi-value accent">${fmtHaExact(pd.integrado.ha_c45)}</div>
+            <div class="kpi-foot">Diag.: <strong>${pd.integrado.proy_c45.toLocaleString('es-GT')}</strong> proyectos de ${pd.proyectos.toLocaleString('es-GT')} · Persp. 15d: <strong>${fmtHaExact(pf.integrado.ha_c45)}</strong> (${pf.integrado.proy_c45.toLocaleString('es-GT')} proy.)</div>
+          </div>`;
+        }).join('');
+
+        destroyChart('incProg');
+        charts.incProg = new Chart(document.getElementById('chartIncProg'), {
+          type: 'bar',
+          data: {
+            labels: incNames,
+            datasets: [
+              {
+                label: 'Diagnóstico (15d)',
+                data: incNames.map(n => Math.round(findProg(DATA.diagnostico, n).integrado.ha_c45)),
+                backgroundColor: ['#b5e65b', '#22c55e', '#38bdf8'],
+                borderRadius: 4
+              },
+              {
+                label: 'Perspectiva (15d)',
+                data: incNames.map(n => Math.round(findProg(DATA.perspectiva, n).integrado.ha_c45)),
+                backgroundColor: 'rgba(249, 115, 22, 0.85)',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtHaExact(ctx.raw)}` } }
+            },
+            scales: {
+              x: { ticks: { color: '#ffffff', font: { size: 11, weight: '600' } }, grid: { display: false } },
+              y: { ticks: { color: '#a3a3a3', font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.07)' } }
+            }
+          }
+        });
+
+        document.getElementById('tblIncentivos').innerHTML = incNames.map(n => {
+          const pd = findProg(DATA.diagnostico, n);
+          const pf = findProg(DATA.perspectiva, n);
+          return `<tr>
+            <td><strong>${n}</strong></td>
+            <td class="num">${pd.proyectos.toLocaleString('es-GT')}</td>
+            <td class="num">${fmtHaExact(pd.integrado.ha_c45)} (${pd.integrado.proy_c45.toLocaleString('es-GT')})</td>
+            <td class="num">${fmtHaExact(pf.integrado.ha_c45)} (${pf.integrado.proy_c45.toLocaleString('es-GT')})</td>
+          </tr>`;
+        }).join('') + `<tr style="background:rgba(181,230,91,0.07);">
+          <td><strong>Subtotal Solo Incentivos</strong></td>
+          <td class="num"><strong>${incDiag.proyectos.toLocaleString('es-GT')}</strong></td>
+          <td class="num"><strong>${fmtHaExact(incDiag.ha_c45)} (${incDiag.proy_c45.toLocaleString('es-GT')})</strong></td>
+          <td class="num"><strong>${fmtHaExact(incFcst.ha_c45)} (${incFcst.proy_c45.toLocaleString('es-GT')})</strong></td>
+        </tr>`;
+
+        // Modalidades destacadas de Incentivos
+        const topMods = [
+          ...(probDiag.top_modalidades || []).slice(0, 2).map(m => ({ p: 'PROBOSQUE', ...m })),
+          ...(pinpDiag.top_modalidades || []).slice(0, 2).map(m => ({ p: 'PINPEP', ...m })),
+          ...(pinfDiag.top_modalidades || []).slice(0, 1).map(m => ({ p: 'PINFOR', ...m }))
+        ];
+        document.getElementById('modIncentivos').innerHTML = topMods.map(m =>
+          `<span class="mod-chip"><strong>${esc(m.p)}:</strong> ${esc(m.modalidad)} (${fmtHa(m.ha)})</span>`
+        ).join('');
+
+        // BLOQUE B: OBLIGACIONES DE REPOBLACIÓN (SEPARADO)
+        const repPctDiag = repDiag.ha_total ? (100 * repDiag.integrado.ha_c45 / repDiag.ha_total) : 0;
+        const repPctFcst = repFcst.ha_total ? (100 * repFcst.integrado.ha_c45 / repFcst.ha_total) : 0;
+        document.getElementById('repoblacionNarrativa').innerHTML = `
+          <p>De forma independiente a los incentivos forestales, el país cuenta con <strong>${repDiag.proyectos.toLocaleString('es-GT')} obligaciones de repoblación vigentes</strong> que cubren <strong>${fmtHaExact(repDiag.ha_total)}</strong>. Durante los últimos 15 días, <span class="hl-rep">${fmtHaExact(repDiag.integrado.ha_c45)}</span> (<strong>${repDiag.integrado.proy_c45.toLocaleString('es-GT')} obligaciones</strong>, equivalentes al <strong>${fmtNum(repPctDiag)}%</strong> de su superficie total) se ubicaron en susceptibilidad integrada Alta o Muy Alta. Para los próximos 15 días se proyectan <strong>${fmtHaExact(repFcst.integrado.ha_c45)}</strong> (<strong>${repFcst.integrado.proy_c45.toLocaleString('es-GT')} obligaciones</strong>, ${fmtNum(repPctFcst)}%).</p>
+        `;
+
+        const repThreatKeys = ['integrado', 'incendios', 'sequia', 'deslizamientos', 'heladas'];
+        destroyChart('repAmenazas');
+        charts.repAmenazas = new Chart(document.getElementById('chartRepAmenazas'), {
+          type: 'bar',
+          data: {
+            labels: repThreatKeys.map(k => THREAT_INFO[k].short),
+            datasets: [
+              {
+                label: 'Diagnóstico (15d)',
+                data: repThreatKeys.map(k => Math.round((repDiag[k] && repDiag[k].ha_c45) || 0)),
+                backgroundColor: '#e879f9',
+                borderRadius: 4
+              },
+              {
+                label: 'Perspectiva (15d)',
+                data: repThreatKeys.map(k => Math.round((repFcst[k] && repFcst[k].ha_c45) || 0)),
+                backgroundColor: '#f97316',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtHaExact(ctx.raw)}` } }
+            },
+            scales: {
+              x: { ticks: { color: '#d4d4d4', font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: '#a3a3a3', font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.07)' } }
+            }
+          }
+        });
+
+        document.getElementById('tblRepoblacion').innerHTML = `
+          <tr><td>Total obligaciones vigentes</td><td class="num">${repDiag.proyectos.toLocaleString('es-GT')}</td><td class="num">${repFcst.proyectos.toLocaleString('es-GT')}</td></tr>
+          <tr><td>Área total con obligación</td><td class="num">${fmtHaExact(repDiag.ha_total)}</td><td class="num">${fmtHaExact(repFcst.ha_total)}</td></tr>
+          <tr><td>Obligaciones en riesgo Alto/MA (IAF)</td><td class="num"><strong>${repDiag.integrado.proy_c45.toLocaleString('es-GT')}</strong></td><td class="num"><strong>${repFcst.integrado.proy_c45.toLocaleString('es-GT')}</strong></td></tr>
+          <tr><td>Hectáreas en riesgo Alto/MA (IAF)</td><td class="num"><strong>${fmtHaExact(repDiag.integrado.ha_c45)}</strong></td><td class="num"><strong>${fmtHaExact(repFcst.integrado.ha_c45)}</strong></td></tr>
+          <tr><td>Exposición por Incendios</td><td class="num">${fmtHaExact(repDiag.incendios.ha_c45)}</td><td class="num">${fmtHaExact(repFcst.incendios.ha_c45)}</td></tr>
+          <tr><td>Exposición por Sequía</td><td class="num">${fmtHaExact(repDiag.sequia.ha_c45)}</td><td class="num">${fmtHaExact(repFcst.sequia.ha_c45)}</td></tr>
+        `;
+
+        document.getElementById('modRepoblacion').innerHTML = (repDiag.top_modalidades || []).map(m =>
+          `<span class="mod-chip"><strong>${esc(m.modalidad)}:</strong> ${fmtHaExact(m.ha)}</span>`
+        ).join('');
+      }
+
+      /* ── SECCIÓN 4: TERRITORIO, TOP 10, REDD+ Y ECOSISTEMAS ── */
+      function renderTerritorio() {
+        const topDiag = computeTop10Deptos(DATA.diagnostico, 'integrado');
+        const topFcst = computeTop10Deptos(DATA.perspectiva, 'integrado');
+        const reddsD = DATA.diagnostico.regiones_redd || [];
+        const reddsF = DATA.perspectiva.regiones_redd || [];
+        const ecosD = DATA.diagnostico.ecosistemas || [];
+        const ecosF = DATA.perspectiva.ecosistemas || [];
+
+        const top3D = topDiag.slice(0, 3).map(x => `<strong>${esc(x.depto)}</strong> (${fmtNum(x.pct_alto)}%)`).join(', ');
+        const top3F = topFcst.slice(0, 3).map(x => `<strong>${esc(x.depto)}</strong> (${fmtNum(x.pct_alto)}%)`).join(', ');
+        const maxRedd = [...reddsD].sort((a, b) => b.amenazas.integrado.pct_alto - a.amenazas.integrado.pct_alto)[0];
+        const maxEco = [...ecosD].filter(e => !/por definir/i.test(e.tipoecosistema)).sort((a, b) => b.amenazas.integrado.pct_alto - a.amenazas.integrado.pct_alto)[0];
+
+        document.getElementById('territorioNarrativa').innerHTML = `
+          <p><strong>Concentración departamental (Top 10):</strong> en el diagnóstico quincenal, los departamentos con mayor porcentaje de territorio en susceptibilidad integrada Alta o Muy Alta fueron ${top3D}. Para los próximos 15 días, el mayor grado de exposición proyectado se concentra en ${top3F}.</p>
+          <p><strong>Regiones REDD+ y Ecosistemas Estratégicos:</strong> la región REDD+ con mayor proporción de superficie crítica en diagnóstico es <strong>${esc(maxRedd ? maxRedd.redd_nombre : '—')}</strong> (${maxRedd ? fmtNum(maxRedd.amenazas.integrado.pct_alto) : '—'}%, amenaza dominante: <em>${esc(maxRedd ? maxRedd.amenaza_dominante : '—')}</em>). Entre los ecosistemas estratégicos clasificados, <strong>${esc(maxEco ? maxEco.tipoecosistema : '—')}</strong> presenta la mayor exposición relativa con <strong>${maxEco ? fmtNum(maxEco.amenazas.integrado.pct_alto) : '—'}%</strong> de su área en niveles Alto o Muy Alto.</p>
+        `;
+
+        const buildTop10Chart = (canvasId, key, rows) => {
+          destroyChart(key);
+          charts[key] = new Chart(document.getElementById(canvasId), {
+            type: 'bar',
+            data: {
+              labels: rows.map(r => r.depto),
+              datasets: [{
+                data: rows.map(r => Number(r.pct_alto.toFixed(1))),
+                backgroundColor: rows.map(r => riskColor(r.pct_alto)),
+                borderRadius: 4
+              }]
+            },
+            options: {
+              indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: ctx => `${ctx.raw}% (${fmtHaExact(rows[ctx.dataIndex].ha_alto)})`
+                  }
+                }
+              },
+              scales: {
+                x: { max: 100, ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.07)' } },
+                y: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } }
+              }
+            }
+          });
+        };
+
+        buildTop10Chart('chartTop10Diag', 'top10Diag', topDiag);
+        buildTop10Chart('chartTop10Fcst', 'top10Fcst', topFcst);
+
+        // Regiones REDD+ (Diagnóstico vs Perspectiva)
+        destroyChart('reddBol');
+        const reddFMap = new Map(reddsF.map(r => [r.redd_id, r]));
+        charts.reddBol = new Chart(document.getElementById('chartReddBol'), {
+          type: 'bar',
+          data: {
+            labels: reddsD.map(r => r.redd_nombre),
+            datasets: [
+              {
+                label: 'Diagnóstico (score)',
+                data: reddsD.map(r => r.amenazas.integrado.score),
+                backgroundColor: '#b5e65b',
+                borderRadius: 4
+              },
+              {
+                label: 'Perspectiva 15d (score)',
+                data: reddsD.map(r => (reddFMap.get(r.redd_id) || r).amenazas.integrado.score),
+                backgroundColor: '#f97316',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#e5e5e5', font: { size: 11 } } } },
+            scales: {
+              x: { max: 100, ticks: { color: '#a3a3a3', font: { size: 10.5 } }, grid: { color: 'rgba(255,255,255,0.07)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        // Ecosistemas Estratégicos
+        destroyChart('ecoBol');
+        const ecoFMap = new Map(ecosF.map(e => [e.id, e]));
+        charts.ecoBol = new Chart(document.getElementById('chartEcoBol'), {
+          type: 'bar',
+          data: {
+            labels: ecosD.map(e => e.tipoecosistema.replace(/^Ecosistema\s+/i, '')),
+            datasets: [
+              {
+                label: 'Diagnóstico (% Alto/MA)',
+                data: ecosD.map(e => e.amenazas.integrado.pct_alto),
+                backgroundColor: '#b5e65b',
+                borderRadius: 4
+              },
+              {
+                label: 'Perspectiva 15d (% Alto/MA)',
+                data: ecosD.map(e => (ecoFMap.get(e.id) || e).amenazas.integrado.pct_alto),
+                backgroundColor: '#f97316',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+            },
+            scales: {
+              x: { max: 100, ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.07)' } },
+              y: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+
+        document.getElementById('tblRedd').innerHTML = reddsD.map(r => {
+          const rf = reddFMap.get(r.redd_id) || r;
+          const pctD = r.amenazas.integrado.pct_alto;
+          const pctF = rf.amenazas.integrado.pct_alto;
+          return `<tr>
+            <td><strong>${esc(r.redd_nombre)}</strong></td>
+            <td>${esc((r.amenaza_dominante || '—').charAt(0).toUpperCase() + (r.amenaza_dominante || '').slice(1))}</td>
+            <td class="num">${fmtHaExact(r.amenazas.integrado.ha_alto)}</td>
+            <td class="num"><span class="risk-badge" style="background:${riskColor(pctD)}">${fmtNum(pctD)}%</span></td>
+            <td class="num">${fmtHaExact(rf.amenazas.integrado.ha_alto)}</td>
+            <td class="num"><span class="risk-badge" style="background:${riskColor(pctF)}">${fmtNum(pctF)}%</span></td>
+            <td class="num">${fmtNum(r.clima.pp_15d_mm)} mm</td>
+            <td class="num">${fmtNum(r.clima.soil40_pct)}%</td>
+          </tr>`;
+        }).join('');
+      }
+
+      /* ── SECCIÓN 5: CLIMA, HUMEDAD DEL SUELO Y CALIBRACIÓN ── */
+      function renderSuelo() {
+        const meta = DATA.meta || {};
+        const dNac = DATA.diagnostico.nacional;
+        const fNac = DATA.perspectiva.nacional;
+        const ps = dNac.perfil_suelo;
+        const totS = (ps.c1 + ps.c2 + ps.c3 + ps.c4) || 1;
+        const pctDef = 100 * (ps.c1 + ps.c2) / totS;
+        const pctRes = 100 * ps.c3 / totS;
+        const pctSat = 100 * ps.c4 / totS;
+
+        document.getElementById('sueloNarrativa').innerHTML = `
+          <p><strong>Balance hídrico superficial y profundo:</strong> durante los últimos 15 días se registró una lluvia media nacional de <strong>${fmtNum(dNac.clima.pp_15d_mm)} mm</strong>, con un promedio de <strong>${fmtNum(dNac.clima.pp_eff_days)} días</strong> de lluvia efectiva (≥5 mm) y rachas secas medias de <strong>${fmtNum(dNac.clima.cdd_15d)} días consecutivos</strong>. La temperatura máxima media fue de <strong>${fmtNum(dNac.clima.tmax_c)} °C</strong> y la mínima absoluta descendió hasta <strong>${fmtNum(dNac.clima.tmin_min_c)} °C</strong> en zonas altas.</p>
+          <p><strong>Perfil de humedad radicular (40–100 cm):</strong> el <strong>${fmtNum(pctRes)}%</strong> del territorio nacional (${fmtHaExact(ps.c3)}) mantiene una reserva hídrica radicular adecuada y un <strong>${fmtNum(pctSat)}%</strong> (${fmtHaExact(ps.c4)}) presenta suelo saturado, mientras que el <span class="hl-warn">${fmtNum(pctDef)}%</span> (${fmtHaExact(ps.c1 + ps.c2)}) registra déficit profundo o humedad limitada únicamente a la capa superficial. Para los próximos 15 días, el modelo proyecta una humedad profunda media de <strong>${fmtNum(fNac.clima.soil40_pct)}%</strong> (frente a ${fmtNum(dNac.clima.soil40_pct)}% actual) y una temperatura mínima extrema de <strong>${fmtNum(fNac.clima.tmin_min_c)} °C</strong>.</p>
+        `;
+
+        document.getElementById('sueloKpis').innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-label">Lluvia Acumulada 15d</div>
+            <div class="kpi-value info">${fmtNum(dNac.clima.pp_15d_mm)} mm</div>
+            <div class="kpi-foot">Días lluvia ≥5 mm: ${fmtNum(dNac.clima.pp_eff_days)} d · Persp. 15d: <strong>${fmtNum(fNac.clima.pp_15d_mm)} mm</strong></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Racha Seca Media (CDD)</div>
+            <div class="kpi-value warn">${fmtNum(dNac.clima.cdd_15d)} días</div>
+            <div class="kpi-foot">Perspectiva 15d: <strong>${fmtNum(fNac.clima.cdd_15d)} días</strong> sin lluvia efectiva</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Temperaturas Extremas</div>
+            <div class="kpi-value">${fmtNum(dNac.clima.tmax_c)} °C</div>
+            <div class="kpi-foot">Tmax media · Tmin abs.: <strong>${fmtNum(dNac.clima.tmin_min_c)} °C</strong> (Persp.: ${fmtNum(fNac.clima.tmin_min_c)} °C)</div>
+          </div>
+          <div class="kpi-card accent-border">
+            <div class="kpi-label">Humedad Suelo (40–100 cm)</div>
+            <div class="kpi-value accent">${fmtNum(dNac.clima.soil40_pct)}%</div>
+            <div class="kpi-foot">Capa 100–200 cm: ${fmtNum(dNac.clima.soil100_pct)}% · Persp. 40–100 cm: <strong>${fmtNum(fNac.clima.soil40_pct)}%</strong></div>
+          </div>
+        `;
+
+        const ver = encodeURIComponent(meta.generated_utc || Date.now());
+        document.getElementById('imgMapSoil').src = `layers/susceptibilidad/diagnostico/perfil_humedad.png?v=${ver}`;
+        document.getElementById('statMapSoil').textContent = `Reserva adecuada: ${fmtNum(pctRes)}% · Déficit: ${fmtNum(pctDef)}%`;
+
+        destroyChart('soilBol');
+        charts.soilBol = new Chart(document.getElementById('chartSoilBol'), {
+          type: 'doughnut',
+          data: {
+            labels: SOIL_INFO.labels,
+            datasets: [{
+              data: [ps.c1, ps.c2, ps.c3, ps.c4].map(Math.round),
+              backgroundColor: SOIL_INFO.palette,
+              borderColor: '#000000',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '56%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.label}: ${fmtHaExact(ctx.raw)} (${fmtNum(100 * ctx.raw / totS)}%)`
+                }
+              }
+            }
+          }
+        });
+
+        const sVals = [ps.c1, ps.c2, ps.c3, ps.c4];
+        document.getElementById('soilLegend').innerHTML = SOIL_INFO.labels.map((lbl, i) =>
+          `<span class="legend-item"><span class="legend-swatch" style="background:${SOIL_INFO.palette[i]}"></span>${esc(lbl)}: <strong>${fmtNum(100 * sVals[i] / totS)}%</strong></span>`
+        ).join('');
+
+        // Validación LOOCV resumida
+        const loocv = meta.loocv || {};
+        const vCards = [
+          ['Tmax', loocv.tmax_c, '°C'],
+          ['Tmed', loocv.tmed_c, '°C'],
+          ['Tmin', loocv.tmin_c, '°C'],
+          ['Precipitación', loocv.precip_mm, 'mm']
+        ];
+        document.getElementById('valGrid').innerHTML = vCards.map(([lbl, obj, unit]) => {
+          if (!obj || !obj.wrf_calibrado) {
+            return `<div class="val-item"><div class="v-name">${lbl}</div><div class="v-stat">Sin cruces</div></div>`;
+          }
+          const c = obj.wrf_calibrado;
+          return `<div class="val-item">
+            <div class="v-name">${lbl} (n=${obj.n_muestras})</div>
+            <div class="v-stat">R² ${c.r2} · RMSE ${c.rmse}${unit}</div>
+            <div class="v-sub">PBIAS calibrado: ${c.pbias_pct}%</div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderAllSections() {
+        showVisibleSections();
+        if (shouldRender('resumen')) renderResumen();
+        if (shouldRender('amenazas')) renderAmenazas();
+        if (shouldRender('incentivos')) renderIncentivos();
+        if (shouldRender('territorio')) renderTerritorio();
+        if (shouldRender('suelo')) renderSuelo();
+      }
+
+      document.getElementById('amenazaPills').addEventListener('click', e => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn || !DATA) return;
+        activeThreat = btn.dataset.threat;
+        document.querySelectorAll('#amenazaPills .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderAmenazas();
+      });
+
+      async function loadBulletin(attempt = 1) {
+        try {
+          const resp = await fetch(`data/susceptibilidad/susceptibilidad_quincenal.json?v=${Date.now()}`);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          DATA = await resp.json();
+          renderAllSections();
+        } catch (err) {
+          if (attempt < 3) {
+            setTimeout(() => loadBulletin(attempt + 1), 1500 * attempt);
+          } else {
+            document.getElementById('loadingBanner').textContent = 'No fue posible cargar los datos quincenales del boletín en este momento.';
+          }
+        }
+      }
+
+      loadBulletin();
+    })();
+  </script>
+</body>
+</html>

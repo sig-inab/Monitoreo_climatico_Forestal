@@ -2159,9 +2159,13 @@ def render_bulletin_charts(diag_stats: dict, period_label: str, out_dir: str) ->
         vals = [p[tk]["ha_c45"] for p in progs]
         ax.bar(x + (idx - 1.5) * w, vals, width=w, color=col, label=tlbl)
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{p['programa']}\n({p['proyectos']:,} proy.)" for p in progs], fontsize=9, fontweight="bold")
+    ax.set_xticklabels([
+        f"Oblig. Repoblación\n({p['proyectos']:,} oblig.)" if p["programa"] == "REPOBLACION"
+        else f"{p['programa']}\n({p['proyectos']:,} proy.)"
+        for p in progs
+    ], fontsize=9, fontweight="bold")
     ax.set_ylabel("Hectáreas bajo riesgo Alto + Muy Alto (ha)", fontsize=9.5)
-    ax.set_title(f"Patrimonio Forestal Activo Bajo Susceptibilidad Alta / Muy Alta — {period_label}", fontsize=11.5, fontweight="bold", pad=12)
+    ax.set_title(f"Incentivos Forestales y Obligaciones de Repoblación en Riesgo Alto / Muy Alto — {period_label}", fontsize=11.0, fontweight="bold", pad=12)
     ax.legend(frameon=True, fontsize=8.5)
     ax.grid(axis="y", linestyle="--", alpha=0.45)
     p2 = os.path.join(out_dir, "grafico_02_incentivos_pinpep_probosque_repoblacion.png")
@@ -2331,11 +2335,34 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
         [[e["id"], e["tipoecosistema"], e["ha_total"], e["amenazas"]["integrado"]["ha_alto"], e["amenazas"]["integrado"]["pct_alto"], e["amenazas"]["incendios"]["ha_alto"], e["amenazas"]["sequia"]["ha_alto"], e["amenazas"]["deslizamientos"]["ha_alto"], e["amenazas"]["heladas"]["ha_alto"]] for e in diag_stats["ecosistemas"]],
     )
 
-    # 6. Ficha Climática Cuantitativa (MD + HTML — solo diagnóstico climático, cero recomendaciones silviculturales)
+    # 6. Ficha Climática Cuantitativa (MD + HTML — diagnóstico y perspectiva, cero recomendaciones silviculturales)
+    import html as _html
+
     nac = diag_stats["nacional"]
     fnac = fcst_stats["nacional"]
     loocv = meta_info.get("loocv") or {}
     period = meta_info["period_label"]
+
+    inc_progs = [p for p in diag_stats["patrimonio_programas"] if p["programa"] in ("PROBOSQUE", "PINPEP", "PINFOR")]
+    fcst_prog_map = {p["programa"]: p for p in fcst_stats.get("patrimonio_programas", [])}
+    rep_diag = next((p for p in diag_stats["patrimonio_programas"] if p["programa"] == "REPOBLACION"), None)
+    rep_fcst = fcst_prog_map.get("REPOBLACION")
+
+    inc_tot_proy = sum(p["proyectos"] for p in inc_progs)
+    inc_tot_ha = sum(p["ha_total"] for p in inc_progs)
+    inc_diag_proy = sum(p["integrado"]["proy_c45"] for p in inc_progs)
+    inc_diag_ha = sum(p["integrado"]["ha_c45"] for p in inc_progs)
+    inc_fcst_proy = sum(fcst_prog_map[p["programa"]]["integrado"]["proy_c45"] for p in inc_progs if p["programa"] in fcst_prog_map)
+    inc_fcst_ha = sum(fcst_prog_map[p["programa"]]["integrado"]["ha_c45"] for p in inc_progs if p["programa"] in fcst_prog_map)
+
+    amenazas_meta = [
+        ("integrado", "Índice Integrado (IAF)"),
+        ("incendios", "Incendios Forestales (SPPIF/WRF)"),
+        ("sequia", "Sequía Forestal (CDI-WRF)"),
+        ("deslizamientos", "Deslizamientos Forestales"),
+        ("heladas", "Heladas Forestales"),
+    ]
+
     md_lines = [
         f"# Ficha Climática Forestal Quincenal — {period}",
         "",
@@ -2349,26 +2376,47 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
         "| Amenaza Forestal | Diagnóstico: Ha Alto/Muy Alto | % Nacional | Perspectiva 15d: Ha Alto/Muy Alto | % Nacional |",
         "| :--- | ---: | ---: | ---: | ---: |",
     ]
-    for k, lbl in [("integrado", "Índice Integrado (IAF)"), ("incendios", "Incendios Forestales (SPPIF/WRF)"), ("sequia", "Sequía Forestal (CDI-WRF)"), ("deslizamientos", "Deslizamientos Forestales"), ("heladas", "Heladas Forestales")]:
+    for k, lbl in amenazas_meta:
         md_lines.append(
             f"| {lbl} | {nac['amenazas'][k]['ha_alto']:,.0f} ha | {nac['amenazas'][k]['pct_alto']:.1f}% | {fnac['amenazas'][k]['ha_alto']:,.0f} ha | {fnac['amenazas'][k]['pct_alto']:.1f}% |"
         )
 
     md_lines += [
         "",
-        "## 2. Perfil de Humedad del Suelo y Comportamiento de Lluvias (Diagnóstico para Plantaciones)",
-        f"- **Lluvia acumulada media nacional (15 días):** {nac['clima']['pp_15d_mm']} mm (días con lluvia efectiva ≥ 5 mm: {nac['clima']['pp_eff_days']} días; racha seca media CDD: {nac['clima']['cdd_15d']} días).",
-        f"- **Temperatura máxima media:** {nac['clima']['tmax_c']} °C | **Mínima absoluta registrada:** {nac['clima']['tmin_min_c']} °C.",
-        f"- **Humedad profunda del suelo (WRF):** {nac['clima']['soil40_pct']}% (40–100 cm) y {nac['clima']['soil100_pct']}% (100–200 cm).",
+        "## 2. Perfil de Humedad del Suelo y Comportamiento de Lluvias (Diagnóstico y Perspectiva)",
+        f"- **Lluvia acumulada media nacional (15 días):** {nac['clima']['pp_15d_mm']} mm (días con lluvia efectiva ≥ 5 mm: {nac['clima']['pp_eff_days']} días; racha seca media CDD: {nac['clima']['cdd_15d']} días) | **Perspectiva 15d:** {fnac['clima']['pp_15d_mm']} mm.",
+        f"- **Temperatura máxima media:** {nac['clima']['tmax_c']} °C | **Mínima absoluta registrada:** {nac['clima']['tmin_min_c']} °C (Perspectiva Tmin abs.: {fnac['clima']['tmin_min_c']} °C).",
+        f"- **Humedad profunda del suelo (WRF):** {nac['clima']['soil40_pct']}% (40–100 cm) y {nac['clima']['soil100_pct']}% (100–200 cm) | **Perspectiva 40–100 cm:** {fnac['clima']['soil40_pct']}%.",
         f"- **Distribución territorial del perfil de humedad:** Déficit profundo: **{nac['perfil_suelo']['c1']:,.0f} ha** | Solo superficie húmeda: **{nac['perfil_suelo']['c2']:,.0f} ha** | Reserva radicular adecuada: **{nac['perfil_suelo']['c3']:,.0f} ha** | Suelo saturado: **{nac['perfil_suelo']['c4']:,.0f} ha**.",
         "",
-        "## 3. Patrimonio Forestal Activo Expuesto (Riesgo Alto / Muy Alto — IAF)",
+        "## 3. Incentivos Forestales y Obligaciones de Repoblación Expuestos (Riesgo Alto / Muy Alto — IAF)",
         "",
-        "| Programa / Instrumento | Proyectos Activos | Área Total (ha) | Proyectos en Riesgo Alto/Muy Alto | Hectáreas en Riesgo Alto/Muy Alto |",
-        "| :--- | ---: | ---: | ---: | ---: |",
+        "### 3.1 Incentivos Forestales Activos (PROBOSQUE, PINPEP y PINFOR)",
+        "",
+        "| Programa de Incentivos | Proyectos Activos | Área Total (ha) | Diag. Proyectos Alto/MA | Diag. Ha Alto/MA | Persp. 15d Ha Alto/MA |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for p in diag_stats["patrimonio_programas"]:
-        md_lines.append(f"| **{p['programa']}** | {p['proyectos']:,} | {p['ha_total']:,.1f} | {p['integrado']['proy_c45']:,} | {p['integrado']['ha_c45']:,.1f} ha |")
+    for p in inc_progs:
+        pf = fcst_prog_map.get(p["programa"], p)
+        md_lines.append(
+            f"| **{p['programa']}** | {p['proyectos']:,} | {p['ha_total']:,.1f} | {p['integrado']['proy_c45']:,} | {p['integrado']['ha_c45']:,.1f} ha | {pf['integrado']['ha_c45']:,.1f} ha |"
+        )
+    md_lines.append(
+        f"| **Subtotal Solo Incentivos** | **{inc_tot_proy:,}** | **{inc_tot_ha:,.1f}** | **{inc_diag_proy:,}** | **{inc_diag_ha:,.1f} ha** | **{inc_fcst_ha:,.1f} ha** |"
+    )
+
+    md_lines += [
+        "",
+        "### 3.2 Obligaciones de Repoblación Forestal (Separado — No corresponde a Incentivos)",
+        "",
+        "| Instrumento Legal | Obligaciones Vigentes | Área Total (ha) | Diag. Obligaciones Alto/MA | Diag. Ha Alto/MA | Persp. 15d Ha Alto/MA |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    if rep_diag:
+        rep_f_ha = rep_fcst["integrado"]["ha_c45"] if rep_fcst else 0.0
+        md_lines.append(
+            f"| **Obligaciones de Repoblación** | {rep_diag['proyectos']:,} | {rep_diag['ha_total']:,.1f} | {rep_diag['integrado']['proy_c45']:,} | {rep_diag['integrado']['ha_c45']:,.1f} ha | {rep_f_ha:,.1f} ha |"
+        )
 
     md_lines += [
         "",
@@ -2398,10 +2446,223 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
     with open(md_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(md_lines) + "\n")
 
+    # HTML formateado limpio (tablas reales y tarjetas resumen, sin <pre> ni botones de impresión)
+    e = _html.escape
+    amenazas_rows_html = "".join(
+        f"<tr><td><strong>{e(lbl)}</strong></td>"
+        f"<td class='num'>{nac['amenazas'][k]['ha_alto']:,.0f} ha</td>"
+        f"<td class='num'>{nac['amenazas'][k]['pct_alto']:.1f}%</td>"
+        f"<td class='num'>{fnac['amenazas'][k]['ha_alto']:,.0f} ha</td>"
+        f"<td class='num'>{fnac['amenazas'][k]['pct_alto']:.1f}%</td></tr>"
+        for k, lbl in amenazas_meta
+    )
+    inc_rows_html = "".join(
+        f"<tr><td><strong>{e(p['programa'])}</strong></td>"
+        f"<td class='num'>{p['proyectos']:,}</td>"
+        f"<td class='num'>{p['ha_total']:,.1f} ha</td>"
+        f"<td class='num'>{p['integrado']['proy_c45']:,}</td>"
+        f"<td class='num'>{p['integrado']['ha_c45']:,.1f} ha</td>"
+        f"<td class='num'>{fcst_prog_map.get(p['programa'], p)['integrado']['ha_c45']:,.1f} ha</td></tr>"
+        for p in inc_progs
+    ) + (
+        f"<tr class='subtotal'><td><strong>Subtotal Solo Incentivos</strong></td>"
+        f"<td class='num'><strong>{inc_tot_proy:,}</strong></td>"
+        f"<td class='num'><strong>{inc_tot_ha:,.1f} ha</strong></td>"
+        f"<td class='num'><strong>{inc_diag_proy:,}</strong></td>"
+        f"<td class='num'><strong>{inc_diag_ha:,.1f} ha</strong></td>"
+        f"<td class='num'><strong>{inc_fcst_ha:,.1f} ha</strong></td></tr>"
+    )
+    rep_row_html = ""
+    if rep_diag:
+        rep_f_proy = rep_fcst["integrado"]["proy_c45"] if rep_fcst else 0
+        rep_f_ha = rep_fcst["integrado"]["ha_c45"] if rep_fcst else 0.0
+        rep_row_html = (
+            f"<tr><td><strong>Obligaciones de Repoblación</strong></td>"
+            f"<td class='num'>{rep_diag['proyectos']:,}</td>"
+            f"<td class='num'>{rep_diag['ha_total']:,.1f} ha</td>"
+            f"<td class='num'>{rep_diag['integrado']['proy_c45']:,}</td>"
+            f"<td class='num'>{rep_diag['integrado']['ha_c45']:,.1f} ha</td>"
+            f"<td class='num'>{rep_f_proy:,} ({rep_f_ha:,.1f} ha)</td></tr>"
+        )
+    redd_rows_html = "".join(
+        f"<tr><td><strong>{e(r['redd_nombre'])}</strong></td>"
+        f"<td class='num'>{r['amenazas']['integrado']['ha_alto']:,.0f} ha</td>"
+        f"<td class='num'>{r['amenazas']['integrado']['pct_alto']:.1f}%</td>"
+        f"<td>{e(r['amenaza_dominante'].capitalize())}</td>"
+        f"<td class='num'>{r['clima']['pp_15d_mm']} mm</td>"
+        f"<td class='num'>{r['clima']['tmax_c']} °C</td>"
+        f"<td class='num'>{r['clima']['tmin_min_c']} °C</td>"
+        f"<td class='num'>{r['clima']['soil40_pct']}%</td>"
+        f"<td class='num'>{r['clima']['isc']}</td></tr>"
+        for r in diag_stats["regiones_redd"]
+    )
+
+    loocv_rows_html = ""
+    for var_key, var_lbl, unit in [("tmax_c", "Tmax", "°C"), ("tmed_c", "Tmed", "°C"), ("tmin_c", "Tmin", "°C"), ("precip_mm", "Precipitación", "mm")]:
+        obj = loocv.get(var_key) or {}
+        cr = obj.get("wrf_crudo") or {}
+        cal = obj.get("wrf_calibrado") or {}
+        if cal:
+            loocv_rows_html += (
+                f"<tr><td><strong>{var_lbl}</strong></td>"
+                f"<td class='num'>{obj.get('n_muestras', 0):,}</td>"
+                f"<td class='num'>{cr.get('r2', '—')} / {cr.get('rmse', '—')} {unit}</td>"
+                f"<td class='num'><strong>{cal.get('r2', '—')} / {cal.get('rmse', '—')} {unit}</strong></td>"
+                f"<td class='num'>{cal.get('pbias_pct', '—')}%</td></tr>"
+            )
+        else:
+            loocv_rows_html += f"<tr><td><strong>{var_lbl}</strong></td><td class='num'>0</td><td colspan='3'>Sin cruces suficientes en la ventana</td></tr>"
+
+    rep_card_ha = rep_diag["integrado"]["ha_c45"] if rep_diag else 0.0
+    rep_card_cnt = rep_diag["integrado"]["proy_c45"] if rep_diag else 0
+
+    ficha_html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha Climática Forestal — {e(period)}</title>
+  <style>
+    :root {{ --bg:#000000; --surface:#0b0b0b; --border:rgba(255,255,255,0.12); --accent:#b5e65b; --rep:#e879f9; --warn:#f97316; --text:#ffffff; --muted:#a3a3a3; }}
+    * {{ box-sizing:border-box; margin:0; padding:0; }}
+    body {{ font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.55; padding:24px 18px 40px; font-size:14px; }}
+    .wrap {{ max-width:1040px; margin:0 auto; }}
+    .hero {{ background:#0b0b0b; border:1px solid rgba(181,230,91,0.45); border-radius:12px; padding:20px 22px; margin-bottom:18px; }}
+    .eyebrow {{ color:var(--accent); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }}
+    h1 {{ font-size:23px; margin-bottom:8px; }}
+    .meta {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; font-size:12px; color:#d4d4d4; }}
+    .chip {{ background:#000; border:1px solid var(--border); border-radius:999px; padding:4px 10px; }}
+    .chip strong {{ color:var(--accent); }}
+    .kpis {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:20px; }}
+    .kpi {{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }}
+    .kpi.inc {{ border-color:rgba(181,230,91,0.45); }}
+    .kpi.rep {{ border-color:rgba(232,121,249,0.45); }}
+    .kpi-lbl {{ font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; }}
+    .kpi-val {{ font-size:21px; font-weight:800; margin:4px 0; }}
+    .kpi-val.warn {{ color:var(--warn); }}
+    .kpi-val.accent {{ color:var(--accent); }}
+    .kpi-val.rep {{ color:var(--rep); }}
+    .kpi-sub {{ font-size:11.5px; color:var(--muted); }}
+    section {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:18px; }}
+    h2 {{ font-size:16px; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:6px; margin-bottom:12px; }}
+    h3 {{ font-size:13.5px; color:#ffffff; margin:14px 0 8px; }}
+    h3.rep-h {{ color:var(--rep); }}
+    ul {{ margin-left:18px; color:#e5e5e5; }}
+    li {{ margin-bottom:6px; }}
+    .tbl-wrap {{ overflow-x:auto; border:1px solid var(--border); border-radius:8px; background:#000; }}
+    table {{ width:100%; border-collapse:collapse; font-size:12.5px; }}
+    th {{ background:#141414; color:var(--accent); text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); font-size:11.5px; text-transform:uppercase; }}
+    th.rep-th {{ color:var(--rep); }}
+    td {{ padding:8px 10px; border-bottom:1px solid rgba(255,255,255,0.06); color:#e5e5e5; }}
+    tr:last-child td {{ border-bottom:none; }}
+    tr.subtotal td {{ background:rgba(181,230,91,0.08); }}
+    .num {{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }}
+    .foot {{ text-align:center; color:var(--muted); font-size:11.5px; margin-top:12px; }}
+    @media (max-width:860px) {{ .kpis {{ grid-template-columns:repeat(2,1fr); }} }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="eyebrow">Instituto Nacional de Bosques (INAB) · SIG / Monitoreo Climático Forestal</div>
+      <h1>Ficha Climática Forestal Quincenal — {e(period)}</h1>
+      <div class="meta">
+        <span class="chip"><strong>Diagnóstico:</strong> {e(meta_info['diag_start'])} al {e(meta_info['diag_end'])} ({meta_info['diag_days']} días)</span>
+        <span class="chip"><strong>Perspectiva:</strong> Próximos {meta_info['fcst_days']} días</span>
+        <span class="chip"><strong>WRF INSIVUMEH:</strong> {e(meta_info.get('latest_wrf_run', '—'))} @ 250 m</span>
+        <span class="chip"><strong>Generado:</strong> {e(meta_info['generated_gt'])}</span>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-lbl">Riesgo Integrado Alto/MA</div>
+        <div class="kpi-val warn">{nac['amenazas']['integrado']['ha_alto']:,.0f} ha</div>
+        <div class="kpi-sub">Diag.: {nac['amenazas']['integrado']['pct_alto']:.1f}% · Persp. 15d: {fnac['amenazas']['integrado']['pct_alto']:.1f}%</div>
+      </div>
+      <div class="kpi inc">
+        <div class="kpi-lbl">Incentivos Forestales (Solo Inc.)</div>
+        <div class="kpi-val accent">{inc_diag_ha:,.0f} ha</div>
+        <div class="kpi-sub">{inc_diag_proy:,} proyectos en riesgo · Persp.: {inc_fcst_ha:,.0f} ha</div>
+      </div>
+      <div class="kpi rep">
+        <div class="kpi-lbl">Obligaciones de Repoblación</div>
+        <div class="kpi-val rep">{rep_card_ha:,.0f} ha</div>
+        <div class="kpi-sub">{rep_card_cnt:,} obligaciones vigentes (separado)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Lluvia 15d y Suelo 40–100 cm</div>
+        <div class="kpi-val">{nac['clima']['pp_15d_mm']} mm</div>
+        <div class="kpi-sub">Humedad profunda: {nac['clima']['soil40_pct']}% · Persp.: {fnac['clima']['pp_15d_mm']} mm</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Resumen Nacional de Susceptibilidad (Diagnóstico vs. Perspectiva 15 días)</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Amenaza Forestal</th><th class="num">Diag. Ha Alto/MA</th><th class="num">% País</th><th class="num">Persp. 15d Ha Alto/MA</th><th class="num">% País</th></tr></thead>
+          <tbody>{amenazas_rows_html}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Perfil de Humedad del Suelo y Comportamiento de Lluvias</h2>
+      <ul>
+        <li><strong>Lluvia acumulada media nacional (15 días):</strong> {nac['clima']['pp_15d_mm']} mm (días con lluvia efectiva ≥ 5 mm: {nac['clima']['pp_eff_days']} días; racha seca media CDD: {nac['clima']['cdd_15d']} días) | <strong>Perspectiva 15d:</strong> {fnac['clima']['pp_15d_mm']} mm.</li>
+        <li><strong>Temperatura máxima media:</strong> {nac['clima']['tmax_c']} °C | <strong>Mínima absoluta registrada:</strong> {nac['clima']['tmin_min_c']} °C (Perspectiva Tmin abs.: {fnac['clima']['tmin_min_c']} °C).</li>
+        <li><strong>Humedad profunda del suelo (WRF):</strong> {nac['clima']['soil40_pct']}% (40–100 cm) y {nac['clima']['soil100_pct']}% (100–200 cm) | <strong>Perspectiva 40–100 cm:</strong> {fnac['clima']['soil40_pct']}%.</li>
+        <li><strong>Distribución territorial del perfil de humedad:</strong> Déficit profundo: <strong>{nac['perfil_suelo']['c1']:,.0f} ha</strong> | Solo superficie húmeda: <strong>{nac['perfil_suelo']['c2']:,.0f} ha</strong> | Reserva radicular adecuada: <strong>{nac['perfil_suelo']['c3']:,.0f} ha</strong> | Suelo saturado: <strong>{nac['perfil_suelo']['c4']:,.0f} ha</strong>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Incentivos Forestales y Obligaciones de Repoblación Expuestos (IAF)</h2>
+      <h3>3.1 Incentivos Forestales Activos (PROBOSQUE, PINPEP y PINFOR)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Programa</th><th class="num">Proyectos Activos</th><th class="num">Área Total</th><th class="num">Diag. Proy. Alto/MA</th><th class="num">Diag. Ha Alto/MA</th><th class="num">Persp. 15d Ha Alto/MA</th></tr></thead>
+          <tbody>{inc_rows_html}</tbody>
+        </table>
+      </div>
+      <h3 class="rep-h">3.2 Obligaciones de Repoblación Forestal (Separado — No corresponde a Incentivos)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th class="rep-th">Instrumento</th><th class="num rep-th">Obligaciones Vigentes</th><th class="num rep-th">Área Total</th><th class="num rep-th">Diag. Oblig. Alto/MA</th><th class="num rep-th">Diag. Ha Alto/MA</th><th class="num rep-th">Persp. 15d (Oblig. / Ha)</th></tr></thead>
+          <tbody>{rep_row_html}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Regiones REDD+ — Diagnóstico Quincenal</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Región REDD+</th><th class="num">Ha Alto/MA</th><th class="num">%</th><th>Amenaza Dominante</th><th class="num">Lluvia 15d</th><th class="num">Tmax</th><th class="num">Tmin Abs</th><th class="num">Suelo 40–100</th><th class="num">ISC</th></tr></thead>
+          <tbody>{redd_rows_html}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Validación Estadística Diaria LOOCV (WRF Crudo vs. WRF+DEM+ANACAFE)</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Variable</th><th class="num">Muestras (n)</th><th class="num">WRF Crudo (R² / RMSE)</th><th class="num">WRF Calibrado (R² / RMSE)</th><th class="num">PBIAS Calibrado</th></tr></thead>
+          <tbody>{loocv_rows_html}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="foot">Fuente oficial: Modelo WRF de INSIVUMEH calibrado a 250 m con DEM 20 m, Red ANACAFE y Sentinel-3 OLCI · SIG-INAB</div>
+  </div>
+</body>
+</html>
+"""
     html_path = os.path.join(summary_dir, "ficha_climatica_quincenal.html")
-    html_body = "<br>".join(md_lines).replace("# ", "<h1>").replace("## ", "<h2>")
     with open(html_path, "w", encoding="utf-8") as fh:
-        fh.write(f"<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>Ficha Climática Forestal {period}</title><style>body{{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#0f172a;line-height:1.55}}h1,h2{{color:#0b1f14;border-bottom:2px solid #b5e65b;padding-bottom:4px}}</style></head><body><pre style='white-space:pre-wrap;font-family:inherit'>{chr(10).join(md_lines)}</pre></body></html>")
+        fh.write(ficha_html)
 
     return exported_tables, [md_path, html_path]
 

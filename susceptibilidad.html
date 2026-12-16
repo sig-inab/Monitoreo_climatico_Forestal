@@ -266,8 +266,8 @@
 
     .kpi-strip {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
       flex-shrink: 0;
     }
 
@@ -275,31 +275,39 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 82px;
+      min-height: 78px;
+      min-width: 0;
     }
     .kpi-card.highlight { border-color: var(--border-accent); }
+    .kpi-card.rep-card { border-color: rgba(232, 121, 249, 0.35); }
+    .kpi-card.rep-card.active-focus { border-color: rgba(232, 121, 249, 0.85); box-shadow: 0 0 0 1px rgba(232, 121, 249, 0.35); }
+    .kpi-card.inc-card.active-focus { border-color: var(--border-accent); box-shadow: 0 0 0 1px rgba(181, 230, 91, 0.25); }
     .kpi-label {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .kpi-value {
-      font-size: 22px;
+      font-size: 19px;
       font-weight: 800;
       line-height: 1.15;
-      margin: 3px 0;
+      margin: 2px 0;
       color: #ffffff;
     }
     .kpi-value.danger { color: #f97316; }
     .kpi-value.accent { color: var(--accent); }
+    .kpi-value.rep { color: #e879f9; }
     .kpi-sub {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
@@ -464,7 +472,7 @@
     }
     .chart-card h4 span { color: var(--muted); font-weight: 500; font-size: 10.5px; }
     .chart-wrap { position: relative; height: 158px; width: 100%; }
-    .chart-wrap.tall { height: 195px; }
+    .chart-wrap.tall { height: 245px; }
 
     .hidden { display: none !important; }
 
@@ -514,11 +522,22 @@
     ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
+    @media (max-width: 1480px) {
+      .kpi-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .kpi-strip .kpi-card:nth-child(1),
+      .kpi-strip .kpi-card:nth-child(2),
+      .kpi-strip .kpi-card:nth-child(3) { grid-column: span 2; }
+      .kpi-strip .kpi-card:nth-child(4),
+      .kpi-strip .kpi-card:nth-child(5) { grid-column: span 3; }
+    }
+
     @media (max-width: 1180px) {
       html, body { overflow: auto; }
       .app-shell { height: auto; min-height: 100vh; }
       .main-grid { grid-template-columns: 1fr; overflow: visible; }
       .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-strip .kpi-card:nth-child(n) { grid-column: span 1; }
+      .kpi-strip .kpi-card:nth-child(5) { grid-column: span 2; }
       .map-panel { min-height: 380px; }
     }
   </style>
@@ -578,13 +597,13 @@
             <select id="selMuni"><option value="">Todos los municipios</option></select>
           </div>
           <div class="filter-field">
-            <label for="selProg">Patrimonio Forestal</label>
+            <label for="selProg">Incentivos y Repoblación</label>
             <select id="selProg">
-              <option value="ALL">Todos (Incentivos + Repoblación)</option>
+              <option value="INCENTIVOS">Solo Incentivos (PINPEP + PROBOSQUE + PINFOR)</option>
               <option value="PINPEP">PINPEP (Activos)</option>
               <option value="PROBOSQUE">PROBOSQUE (Activos)</option>
               <option value="PINFOR">PINFOR (Activos)</option>
-              <option value="REPOBLACION">Obligaciones de Repoblación</option>
+              <option value="REPOBLACION">Obligaciones de Repoblación (Separado)</option>
             </select>
           </div>
           <button class="btn-reset" id="btnResetFilters">Restablecer filtros</button>
@@ -604,10 +623,15 @@
             <div class="kpi-value danger" id="kpi1Val">—</div>
             <div class="kpi-sub" id="kpi1Sub">Cargando...</div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-label" id="kpi2Label">Patrimonio Forestal Expuesto</div>
+          <div class="kpi-card inc-card active-focus" id="kpiIncCard">
+            <div class="kpi-label" id="kpi2Label">Incentivos Forestales Expuestos</div>
             <div class="kpi-value accent" id="kpi2Val">—</div>
-            <div class="kpi-sub" id="kpi2Sub">PINPEP · PROBOSQUE · Repoblación</div>
+            <div class="kpi-sub" id="kpi2Sub">PINPEP · PROBOSQUE · PINFOR</div>
+          </div>
+          <div class="kpi-card rep-card" id="kpiRepCard">
+            <div class="kpi-label" id="kpiRepLabel">Obligaciones de Repoblación</div>
+            <div class="kpi-value rep" id="kpiRepVal">—</div>
+            <div class="kpi-sub" id="kpiRepSub">Obligaciones vigentes (separado)</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label" id="kpi3Label">Lluvia 15d / Días Secos</div>
@@ -653,11 +677,11 @@
             <div class="chart-wrap"><canvas id="chartDist"></canvas></div>
           </div>
           <div class="chart-card">
-            <h4>Patrimonio Activo en Riesgo Alto / Muy Alto <span>Hectáreas</span></h4>
+            <h4>Incentivos y Repoblación en Riesgo Alto / Muy Alto <span>Hectáreas · Separados</span></h4>
             <div class="chart-wrap"><canvas id="chartPat"></canvas></div>
           </div>
           <div class="chart-card">
-            <h4 id="chTopTitle">Top 8 Departamentos con Mayor Riesgo <span>% Alto + Muy Alto</span></h4>
+            <h4 id="chTopTitle">Top 10 Departamentos con Mayor Riesgo <span>% Alto + Muy Alto</span></h4>
             <div class="chart-wrap tall"><canvas id="chartTop"></canvas></div>
           </div>
         </div>
@@ -721,7 +745,7 @@
         subreg: '',
         depto: '',
         muni: '',
-        prog: 'ALL',
+        prog: 'INCENTIVOS',
         tab: 'resumen',
         opacity: 0.82
       };
@@ -748,13 +772,17 @@
 
       function initMap() {
         map = L.map('map', { center: [15.78, -90.23], zoom: 7, minZoom: 6, maxZoom: 16, zoomControl: true });
-        darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; CARTO &copy; OpenStreetMap | INAB · INSIVUMEH',
-          subdomains: 'abcd', maxZoom: 19
-        }).addTo(map);
+        // Mapa base oscuro gratuito de Esri (sin API Key)
+        const darkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Esri Dark Gray Canvas | INAB · INSIVUMEH', maxZoom: 16
+        });
+        const darkRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 16, opacity: 0.85
+        });
+        darkTiles = L.layerGroup([darkBase, darkRef]).addTo(map);
 
         satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Esri Imagery | INAB · INSIVUMEH', maxZoom: 18
+          attribution: 'Esri World Imagery | INAB · INSIVUMEH', maxZoom: 18
         });
 
         layerMunis = L.esri.featureLayer({
@@ -930,11 +958,15 @@
         const haAlto = c4 + c5;
         const pctAlto = haTotal > 0 ? (100 * haAlto / haTotal) : 0;
 
-        // Patrimonio según filtro de programa
-        const progKeys = state.prog === 'ALL' ? ['PINPEP', 'PROBOSQUE', 'PINFOR', 'REPOBLACION'] : [state.prog];
-        const patHaAlto = progKeys.reduce((s, k) => s + patTotals[k].ha_alto, 0);
-        const patProyAlto = progKeys.reduce((s, k) => s + patTotals[k].proy_alto, 0);
-        const patHaTot = progKeys.reduce((s, k) => s + patTotals[k].ha_total, 0);
+        // Incentivos Forestales (PINPEP + PROBOSQUE + PINFOR) estrictamente separados de Obligaciones de Repoblación
+        const incProgKeys = (state.prog === 'PINPEP' || state.prog === 'PROBOSQUE' || state.prog === 'PINFOR')
+          ? [state.prog]
+          : ['PINPEP', 'PROBOSQUE', 'PINFOR'];
+        const incHaAlto = incProgKeys.reduce((s, k) => s + patTotals[k].ha_alto, 0);
+        const incProyAlto = incProgKeys.reduce((s, k) => s + patTotals[k].proy_alto, 0);
+        const incHaTot = incProgKeys.reduce((s, k) => s + patTotals[k].ha_total, 0);
+
+        const repTotals = patTotals.REPOBLACION;
 
         // KPIs
         if (state.threat === 'perfil_humedad') {
@@ -948,9 +980,19 @@
           document.getElementById('kpi1Sub').textContent = `${fmtNum(pctAlto)}% de ${fmtHa(haTotal)} · Muy Alta: ${fmtHa(c5)}`;
         }
 
-        document.getElementById('kpi2Label').textContent = state.prog === 'ALL' ? 'Patrimonio Forestal Expuesto' : `${state.prog} en Riesgo Alto/MA`;
-        document.getElementById('kpi2Val').textContent = fmtHa(patHaAlto);
-        document.getElementById('kpi2Sub').textContent = `${patProyAlto.toLocaleString('es-GT')} proyectos de ${fmtHa(patHaTot)} activos`;
+        const isRepFocus = state.prog === 'REPOBLACION';
+        document.getElementById('kpiIncCard').classList.toggle('active-focus', !isRepFocus);
+        document.getElementById('kpiRepCard').classList.toggle('active-focus', isRepFocus);
+
+        document.getElementById('kpi2Label').textContent = incProgKeys.length === 1
+          ? `Incentivo ${state.prog} en Riesgo`
+          : 'Incentivos Forestales Expuestos';
+        document.getElementById('kpi2Val').textContent = fmtHa(incHaAlto);
+        document.getElementById('kpi2Sub').textContent = `${incProyAlto.toLocaleString('es-GT')} proyectos de ${fmtHa(incHaTot)} activos`;
+
+        document.getElementById('kpiRepLabel').textContent = 'Obligaciones de Repoblación';
+        document.getElementById('kpiRepVal').textContent = fmtHa(repTotals.ha_alto);
+        document.getElementById('kpiRepSub').textContent = `${repTotals.proy_alto.toLocaleString('es-GT')} obligaciones de ${fmtHa(repTotals.ha_total)} vigentes`;
 
         const ppAvg = haTotal ? ppW / haTotal : 0;
         const effAvg = haTotal ? effW / haTotal : 0;
@@ -984,12 +1026,14 @@
           }
         });
 
-        // GRÁFICA 2: Patrimonio Forestal Activo
+        // GRÁFICA 2: Incentivos Forestales y Obligaciones de Repoblación (por separado)
         destroyChart('pat');
+        const barCounts = [patTotals.PROBOSQUE.proy_alto, patTotals.PINPEP.proy_alto, patTotals.PINFOR.proy_alto, patTotals.REPOBLACION.proy_alto];
+        const barUnits = ['proyectos', 'proyectos', 'proyectos', 'obligaciones'];
         charts.pat = new Chart(document.getElementById('chartPat'), {
           type: 'bar',
           data: {
-            labels: ['PROBOSQUE', 'PINPEP', 'PINFOR', 'Repoblación'],
+            labels: ['PROBOSQUE (Inc.)', 'PINPEP (Inc.)', 'PINFOR (Inc.)', 'Oblig. Repoblación'],
             datasets: [{
               label: 'Ha en Riesgo Alto / Muy Alto',
               data: [patTotals.PROBOSQUE.ha_alto, patTotals.PINPEP.ha_alto, patTotals.PINFOR.ha_alto, patTotals.REPOBLACION.ha_alto],
@@ -999,7 +1043,14 @@
           },
           options: {
             indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtHa(ctx.raw) } } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${fmtHa(ctx.raw)} (${barCounts[ctx.dataIndex].toLocaleString('es-GT')} ${barUnits[ctx.dataIndex]})`
+                }
+              }
+            },
             scales: {
               x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
               y: { ticks: { color: '#ffffff', font: { size: 10.5, weight: '600' } }, grid: { display: false } }
@@ -1007,15 +1058,15 @@
           }
         });
 
-        // GRÁFICA 3: Top 8 Departamentos o Municipios según filtro
+        // GRÁFICA 3: Top 10 Departamentos o Municipios según filtro
         destroyChart('top');
         let topRows = [];
         if (state.depto || state.subreg) {
-          document.getElementById('chTopTitle').innerHTML = `Top 8 Municipios con Mayor Riesgo <span>% Alto + Muy Alto</span>`;
-          topRows = [...munis].sort((a, b) => b.amenazas[tk].pct_alto - a.amenazas[tk].pct_alto).slice(0, 8)
+          document.getElementById('chTopTitle').innerHTML = `Top 10 Municipios con Mayor Riesgo <span>% Alto + Muy Alto</span>`;
+          topRows = [...munis].sort((a, b) => b.amenazas[tk].pct_alto - a.amenazas[tk].pct_alto).slice(0, 10)
             .map(m => [m.municipio, m.amenazas[tk].pct_alto]);
         } else {
-          document.getElementById('chTopTitle').innerHTML = `Top 8 Departamentos con Mayor Riesgo <span>% Alto + Muy Alto</span>`;
+          document.getElementById('chTopTitle').innerHTML = `Top 10 Departamentos con Mayor Riesgo <span>% Alto + Muy Alto</span>`;
           const depMap = new Map();
           for (const m of munis) {
             const cur = depMap.get(m.depto) || { ha: 0, alto: 0 };
@@ -1025,7 +1076,7 @@
           }
           topRows = Array.from(depMap.entries())
             .map(([name, v]) => [name, v.ha ? (100 * v.alto / v.ha) : 0])
-            .sort((a, b) => b[1] - a[1]).slice(0, 8);
+            .sort((a, b) => b[1] - a[1]).slice(0, 10);
         }
         charts.top = new Chart(document.getElementById('chartTop'), {
           type: 'bar',
@@ -1158,12 +1209,12 @@
         const munis = getFilteredMunicipios();
         if (!munis.length) return;
         const tk = state.threat === 'perfil_humedad' ? 'integrado' : state.threat;
-        const hdr = ['Codigo','Municipio','Departamento','Region_INAB','Subregion_INAB','Region_REDD','Ha_Total','Score','Ha_Alto_MuyAlto','Pct_Alto','Lluvia_15d_mm','Dias_Lluvia_5mm','CDD_Dias_Secos','Tmax_C','Tmin_Abs_C','Suelo_40_100cm_Pct','PINPEP_Ha_Alto','PROBOSQUE_Ha_Alto','Repoblacion_Ha_Alto'];
+        const hdr = ['Codigo','Municipio','Departamento','Region_INAB','Subregion_INAB','Region_REDD','Ha_Total','Score','Ha_Alto_MuyAlto','Pct_Alto','Lluvia_15d_mm','Dias_Lluvia_5mm','CDD_Dias_Secos','Tmax_C','Tmin_Abs_C','Suelo_40_100cm_Pct','PINPEP_Ha_Alto','PROBOSQUE_Ha_Alto','PINFOR_Ha_Alto','Obligaciones_Repoblacion_Ha_Alto'];
         const rows = munis.map(m => [
           m.codigo, `"${m.municipio}"`, `"${m.depto}"`, m.codreg, m.codsubreg, `"${m.redd_nombre}"`,
           m.ha_total, m.amenazas[tk].score, m.amenazas[tk].ha_alto, m.amenazas[tk].pct_alto,
           m.clima.pp_15d_mm, m.clima.pp_eff_days, m.clima.cdd_15d, m.clima.tmax_c, m.clima.tmin_min_c, m.clima.soil40_pct,
-          m.patrimonio.PINPEP[tk].ha_alto, m.patrimonio.PROBOSQUE[tk].ha_alto, m.patrimonio.REPOBLACION[tk].ha_alto
+          m.patrimonio.PINPEP[tk].ha_alto, m.patrimonio.PROBOSQUE[tk].ha_alto, m.patrimonio.PINFOR[tk].ha_alto, m.patrimonio.REPOBLACION[tk].ha_alto
         ].join(','));
         const csvStr = '\uFEFF' + hdr.join(',') + '\n' + rows.join('\n');
         const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
@@ -1241,8 +1292,8 @@
 
         document.getElementById('btnResetFilters').addEventListener('click', () => {
           state.redd = state.regInab = state.subreg = state.depto = state.muni = '';
-          state.prog = 'ALL';
-          document.getElementById('selProg').value = 'ALL';
+          state.prog = 'INCENTIVOS';
+          document.getElementById('selProg').value = 'INCENTIVOS';
           populateCascadingSelects();
           renderAll();
           map.setView([15.78, -90.23], 7);
