@@ -1,63 +1,63 @@
 {
-  "validated_at_utc": "2026-12-15T06:13:41Z",
+  "validated_at_utc": "2026-12-16T04:11:55Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
-    "stations_n": 177,
+    "stations_n": 178,
     "pre_hybrid_dem_only": {
-      "n": 177,
-      "r2": 0.7875,
-      "rmse": 1.865,
-      "mae": 1.378,
-      "pbias": -0.7,
-      "nse": 0.7489
+      "n": 178,
+      "r2": 0.8152,
+      "rmse": 1.96,
+      "mae": 1.506,
+      "pbias": 1.12,
+      "nse": 0.7549
     },
     "post_hybrid_loocv": {
-      "n": 177,
-      "r2": 0.8191,
-      "rmse": 1.626,
-      "mae": 1.173,
-      "pbias": -0.27,
-      "nse": 0.8091
+      "n": 178,
+      "r2": 0.8537,
+      "rmse": 1.584,
+      "mae": 1.121,
+      "pbias": 0.62,
+      "nse": 0.8398
     },
-    "morans_i_residuals": -0.0425,
+    "morans_i_residuals": -0.0167,
     "semivariogram": [
       {
-        "dist_km": 34.4,
-        "semivariance": 9.7
+        "dist_km": 34.3,
+        "semivariance": 9.713
       },
       {
         "dist_km": 85.6,
-        "semivariance": 15.707
+        "semivariance": 16.205
       },
       {
-        "dist_km": 141.7,
-        "semivariance": 15.825
+        "dist_km": 141.8,
+        "semivariance": 19.101
       },
       {
-        "dist_km": 195.9,
-        "semivariance": 14.377
+        "dist_km": 196.0,
+        "semivariance": 18.578
       },
       {
         "dist_km": 252.3,
-        "semivariance": 9.183
+        "semivariance": 11.405
       },
       {
-        "dist_km": 303.0,
-        "semivariance": 5.325
+        "dist_km": 302.8,
+        "semivariance": 6.783
       }
     ]
   },
   "precipitation_daily": {
-    "stations_n": 176,
+    "stations_n": 177,
     "metrics": {
-      "n": 176,
-      "r2": 0.0018,
-      "rmse": 2.975,
-      "mae": 0.874,
-      "pbias": -36.81,
-      "nse": -0.7948
+      "n": 177,
+      "r2": 0.1444,
+      "rmse": 9.635,
+      "mae": 4.14,
+      "pbias": -101.62,
+      "nse": 0.0503
     },
-    "morans_i_residuals": 0.0365
+    "morans_i_residuals": 0.0368
   }
 }
