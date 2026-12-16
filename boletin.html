@@ -797,7 +797,7 @@
 
       <!-- BLOQUE B: OBLIGACIONES DE REPOBLACIÓN (SIEMPRE SEPARADO) -->
       <div class="split-banner rep" style="margin-top:18px;">
-        <strong>Bloque B · Obligaciones de Repoblación Forestal (Separado):</strong> compromisos legales derivados de licencias forestales y criterios de oportunidad. No corresponde a programas de incentivos ni a proyectos incentivados.
+        <strong>Bloque B · Obligaciones de Repoblación Forestal:</strong> compromisos legales derivados de licencias forestales y criterios de oportunidad. No corresponde a programas de incentivos ni a proyectos incentivados.
       </div>
 
       <div class="narrative-box rep-accent" id="repoblacionNarrativa"></div>
@@ -1146,14 +1146,14 @@
             <div class="kpi-foot">${fmtNum(iafDiag.pct_alto)}% del país en riesgo Alto/MA · Persp. 15d: <strong>${fmtHa(iafFcst.ha_alto)}</strong> (${fmtNum(iafFcst.pct_alto)}%)</div>
           </div>
           <div class="kpi-card accent-border">
-            <div class="kpi-label">Incentivos Forestales (Solo Inc.)</div>
+            <div class="kpi-label">Todos los Incentivos Forestales</div>
             <div class="kpi-value accent">${fmtHa(incDiag.ha_c45)}</div>
             <div class="kpi-foot">${incDiag.proy_c45.toLocaleString('es-GT')} proyectos en riesgo Alto/MA · Persp. 15d: <strong>${fmtHa(incFcst.ha_c45)}</strong> (${incFcst.proy_c45.toLocaleString('es-GT')} proy.)</div>
           </div>
           <div class="kpi-card rep-border">
             <div class="kpi-label">Obligaciones de Repoblación</div>
             <div class="kpi-value rep">${fmtHa(repDiag.integrado.ha_c45)}</div>
-            <div class="kpi-foot">${repDiag.integrado.proy_c45.toLocaleString('es-GT')} obligaciones vigentes (separado) · Persp. 15d: <strong>${fmtHa(repFcst.integrado.ha_c45)}</strong></div>
+            <div class="kpi-foot">${repDiag.integrado.proy_c45.toLocaleString('es-GT')} obligaciones vigentes · Persp. 15d: <strong>${fmtHa(repFcst.integrado.ha_c45)}</strong></div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Lluvia 15d y Humedad Profunda</div>
@@ -1355,7 +1355,7 @@
             <td class="num">${fmtHaExact(pf.integrado.ha_c45)} (${pf.integrado.proy_c45.toLocaleString('es-GT')})</td>
           </tr>`;
         }).join('') + `<tr style="background:rgba(181,230,91,0.07);">
-          <td><strong>Subtotal Solo Incentivos</strong></td>
+          <td><strong>Total Incentivos Forestales</strong></td>
           <td class="num"><strong>${incDiag.proyectos.toLocaleString('es-GT')}</strong></td>
           <td class="num"><strong>${fmtHaExact(incDiag.ha_c45)} (${incDiag.proy_c45.toLocaleString('es-GT')})</strong></td>
           <td class="num"><strong>${fmtHaExact(incFcst.ha_c45)} (${incFcst.proy_c45.toLocaleString('es-GT')})</strong></td>

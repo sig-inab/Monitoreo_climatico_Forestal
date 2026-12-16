@@ -2402,12 +2402,12 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
             f"| **{p['programa']}** | {p['proyectos']:,} | {p['ha_total']:,.1f} | {p['integrado']['proy_c45']:,} | {p['integrado']['ha_c45']:,.1f} ha | {pf['integrado']['ha_c45']:,.1f} ha |"
         )
     md_lines.append(
-        f"| **Subtotal Solo Incentivos** | **{inc_tot_proy:,}** | **{inc_tot_ha:,.1f}** | **{inc_diag_proy:,}** | **{inc_diag_ha:,.1f} ha** | **{inc_fcst_ha:,.1f} ha** |"
+        f"| **Total Incentivos Forestales** | **{inc_tot_proy:,}** | **{inc_tot_ha:,.1f}** | **{inc_diag_proy:,}** | **{inc_diag_ha:,.1f} ha** | **{inc_fcst_ha:,.1f} ha** |"
     )
 
     md_lines += [
         "",
-        "### 3.2 Obligaciones de Repoblación Forestal (Separado — No corresponde a Incentivos)",
+        "### 3.2 Obligaciones de Repoblación Forestal",
         "",
         "| Instrumento Legal | Obligaciones Vigentes | Área Total (ha) | Diag. Obligaciones Alto/MA | Diag. Ha Alto/MA | Persp. 15d Ha Alto/MA |",
         "| :--- | ---: | ---: | ---: | ---: | ---: |",
@@ -2465,7 +2465,7 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
         f"<td class='num'>{fcst_prog_map.get(p['programa'], p)['integrado']['ha_c45']:,.1f} ha</td></tr>"
         for p in inc_progs
     ) + (
-        f"<tr class='subtotal'><td><strong>Subtotal Solo Incentivos</strong></td>"
+        f"<tr class='subtotal'><td><strong>Total Incentivos Forestales</strong></td>"
         f"<td class='num'><strong>{inc_tot_proy:,}</strong></td>"
         f"<td class='num'><strong>{inc_tot_ha:,.1f} ha</strong></td>"
         f"<td class='num'><strong>{inc_diag_proy:,}</strong></td>"
@@ -2581,14 +2581,14 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
         <div class="kpi-sub">Diag.: {nac['amenazas']['integrado']['pct_alto']:.1f}% · Persp. 15d: {fnac['amenazas']['integrado']['pct_alto']:.1f}%</div>
       </div>
       <div class="kpi inc">
-        <div class="kpi-lbl">Incentivos Forestales (Solo Inc.)</div>
+        <div class="kpi-lbl">Todos los Incentivos Forestales</div>
         <div class="kpi-val accent">{inc_diag_ha:,.0f} ha</div>
         <div class="kpi-sub">{inc_diag_proy:,} proyectos en riesgo · Persp.: {inc_fcst_ha:,.0f} ha</div>
       </div>
       <div class="kpi rep">
         <div class="kpi-lbl">Obligaciones de Repoblación</div>
         <div class="kpi-val rep">{rep_card_ha:,.0f} ha</div>
-        <div class="kpi-sub">{rep_card_cnt:,} obligaciones vigentes (separado)</div>
+        <div class="kpi-sub">{rep_card_cnt:,} obligaciones vigentes</div>
       </div>
       <div class="kpi">
         <div class="kpi-lbl">Lluvia 15d y Suelo 40–100 cm</div>
@@ -2626,7 +2626,7 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
           <tbody>{inc_rows_html}</tbody>
         </table>
       </div>
-      <h3 class="rep-h">3.2 Obligaciones de Repoblación Forestal (Separado — No corresponde a Incentivos)</h3>
+      <h3 class="rep-h">3.2 Obligaciones de Repoblación Forestal</h3>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th class="rep-th">Instrumento</th><th class="num rep-th">Obligaciones Vigentes</th><th class="num rep-th">Área Total</th><th class="num rep-th">Diag. Oblig. Alto/MA</th><th class="num rep-th">Diag. Ha Alto/MA</th><th class="num rep-th">Persp. 15d (Oblig. / Ha)</th></tr></thead>
