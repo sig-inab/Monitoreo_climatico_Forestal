@@ -1,63 +1,63 @@
 {
-  "validated_at_utc": "2026-12-16T04:11:55Z",
+  "validated_at_utc": "2026-12-16T19:21:39Z",
   "ground_truth_network": "ANACAFE Automated Meteorological Network",
   "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
   "temperature_2m": {
     "stations_n": 178,
     "pre_hybrid_dem_only": {
       "n": 178,
-      "r2": 0.8152,
-      "rmse": 1.96,
-      "mae": 1.506,
-      "pbias": 1.12,
-      "nse": 0.7549
+      "r2": 0.8064,
+      "rmse": 2.705,
+      "mae": 2.351,
+      "pbias": -8.53,
+      "nse": 0.6307
     },
     "post_hybrid_loocv": {
       "n": 178,
-      "r2": 0.8537,
-      "rmse": 1.584,
-      "mae": 1.121,
-      "pbias": 0.62,
-      "nse": 0.8398
+      "r2": 0.8224,
+      "rmse": 2.024,
+      "mae": 1.606,
+      "pbias": -3.28,
+      "nse": 0.7932
     },
-    "morans_i_residuals": -0.0167,
+    "morans_i_residuals": -0.0309,
     "semivariogram": [
       {
         "dist_km": 34.3,
-        "semivariance": 9.713
+        "semivariance": 10.898
       },
       {
         "dist_km": 85.6,
-        "semivariance": 16.205
+        "semivariance": 18.561
       },
       {
         "dist_km": 141.8,
-        "semivariance": 19.101
+        "semivariance": 25.126
       },
       {
         "dist_km": 196.0,
-        "semivariance": 18.578
+        "semivariance": 26.001
       },
       {
         "dist_km": 252.3,
-        "semivariance": 11.405
+        "semivariance": 20.052
       },
       {
         "dist_km": 302.8,
-        "semivariance": 6.783
+        "semivariance": 9.786
       }
     ]
   },
   "precipitation_daily": {
-    "stations_n": 177,
+    "stations_n": 178,
     "metrics": {
-      "n": 177,
-      "r2": 0.1444,
-      "rmse": 9.635,
-      "mae": 4.14,
-      "pbias": -101.62,
-      "nse": 0.0503
+      "n": 178,
+      "r2": 0.0036,
+      "rmse": 13.775,
+      "mae": 3.486,
+      "pbias": -44.22,
+      "nse": -0.0854
     },
-    "morans_i_residuals": 0.0368
+    "morans_i_residuals": 0.0124
   }
 }
