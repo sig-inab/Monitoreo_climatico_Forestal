@@ -3374,8 +3374,8 @@ def main():
     for k in ("integrado", "incendios", "sequia", "deslizamientos", "heladas", "isc", "perfil_humedad"):
         pal = FROST_RGBA if k == "heladas" else (SOIL_PROFILE_RGBA if k == "perfil_humedad" else RISK_RGBA)
         export_web_mercator_class_png(diag_res["classes"][k], pal, os.path.join(web_diag_dir, f"{k}.png"))
-    for k in ("integrado", "incendios", "sequia", "deslizamientos", "heladas"):
-        pal = FROST_RGBA if k == "heladas" else RISK_RGBA
+    for k in ("integrado", "incendios", "sequia", "deslizamientos", "heladas", "perfil_humedad"):
+        pal = FROST_RGBA if k == "heladas" else (SOIL_PROFILE_RGBA if k == "perfil_humedad" else RISK_RGBA)
         export_web_mercator_class_png(fcst_res["classes"][k], pal, os.path.join(web_fcst_dir, f"{k}.png"))
     print("✓ Capas web PNG (Web Mercator 720x720) generadas en layers/susceptibilidad/.", flush=True)
 
@@ -3432,6 +3432,7 @@ def main():
         ("diag_07_amenaza_dominante", diag_res["dominant"], "uint8", 0),
         ("fcst15d_01_amenaza_integrada_IAF", fcst_res["scores"]["integrado"], "float32", -9999.0),
         ("fcst15d_02_incendios_SPPIF", fcst_res["scores"]["incendios"], "float32", -9999.0),
+        ("fcst15d_06_perfil_humedad_suelo", fcst_res["classes"]["perfil_humedad"], "uint8", 0),
     ]
     for rname, arr, dt_s, ndv in raster_specs:
         wgs_p = os.path.join(dir_rasters, f"{rname}_250m_WGS84.tif")

@@ -829,22 +829,36 @@
       }
 
       function updateRasterOverlay() {
-        const effMode = (state.threat === 'perfil_humedad') ? 'diagnostico' : state.mode;
+        const effMode = state.mode;
         const ver = DATA && DATA.meta ? encodeURIComponent(DATA.meta.generated_utc || '') : Date.now();
         const url = `layers/susceptibilidad/${effMode}/${state.threat}.png?v=${ver}`;
         if (rasterOverlay) map.removeLayer(rasterOverlay);
+        let fellBack = false;
         rasterOverlay = L.imageOverlay(url, BBOX_BOUNDS, { opacity: state.opacity, interactive: false }).addTo(map);
         rasterOverlay.on('error', () => {
-          setTimeout(() => { if (rasterOverlay) rasterOverlay.setUrl(url + '&r=1'); }, 1500);
+          if (state.mode === 'perspectiva' && state.threat === 'perfil_humedad' && !fellBack) {
+            fellBack = true;
+            rasterOverlay.setUrl(`layers/susceptibilidad/diagnostico/perfil_humedad.png?v=${ver}`);
+            renderLegend('Pendiente próxima corrida quincenal (mostrando estado inicial de Diagnóstico)');
+            return;
+          }
+          setTimeout(() => { if (rasterOverlay && !fellBack) rasterOverlay.setUrl(url + '&r=1'); }, 1500);
         });
         renderLegend();
       }
 
-      function renderLegend() {
+      function renderLegend(extraNote = '') {
         const tm = THREAT_META[state.threat];
         const el = document.getElementById('mapLegend');
+        const soilFcstNote = (!extraNote && state.threat === 'perfil_humedad' && state.mode === 'perspectiva')
+          ? 'Proyección 15d por balance hídrico (WRF + lluvia pronosticada)'
+          : extraNote;
+        const noteHtml = soilFcstNote
+          ? `<div style="margin-top:5px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);font-size:10px;color:#a3a3a3;line-height:1.3;">${esc(soilFcstNote)}</div>`
+          : '';
         el.innerHTML = `<div class="legend-title">${esc(tm.label)}</div>` +
-          tm.labels.map((lbl, i) => `<div class="legend-item"><span class="legend-swatch" style="background:${tm.palette[i]}"></span><span>${esc(lbl)}</span></div>`).join('');
+          tm.labels.map((lbl, i) => `<div class="legend-item"><span class="legend-swatch" style="background:${tm.palette[i]}"></span><span>${esc(lbl)}</span></div>`).join('') +
+          noteHtml;
       }
 
       function getActiveDataset() {
