@@ -627,11 +627,113 @@
       font-size: 14px;
     }
 
+    /* ── FIGURA CIENTÍFICA DOBLE PANEL (a)/(b) ── */
+    .sci-figure {
+      background: #000000;
+      border: 1px solid var(--border-accent);
+      border-radius: 10px;
+      padding: 14px 16px 12px;
+      margin-bottom: 14px;
+    }
+    .sci-fig-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sci-fig-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .sci-fig-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .sci-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 11px;
+      color: #d4d4d4;
+    }
+    .sci-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .sci-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .sci-diamond {
+      width: 8px;
+      height: 8px;
+      transform: rotate(45deg);
+      display: inline-block;
+    }
+    .sci-dash {
+      width: 14px;
+      border-top: 2px dashed #ef4444;
+      display: inline-block;
+    }
+    .sci-panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .sci-panel {
+      background: #050505;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .sci-panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+    .sci-panel-title .p-idx {
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    .sci-panel-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .chart-box.xl { height: 330px; }
+    .sci-footnote {
+      font-size: 10.5px;
+      color: #8a8a8a;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      line-height: 1.4;
+    }
+
     /* Scrollbars oscuros AstrOnium (idénticos a susceptibilidad.html) */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #050505; }
     ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    @media (max-width: 1040px) {
+      .sci-panel-grid { grid-template-columns: 1fr; }
+    }
 
     @media (max-width: 960px) {
       .kpi-grid, .kpi-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -656,10 +758,10 @@
       </div>
       <div class="nav-links" id="navLinks">
         <a href="#sec-resumen" class="active" data-target="sec-resumen">Resumen Ejecutivo</a>
+        <a href="#sec-inab" data-target="sec-inab">Regiones y Subregiones INAB</a>
         <a href="#sec-amenazas" data-target="sec-amenazas">Amenazas y Mapas</a>
         <a href="#sec-incentivos" data-target="sec-incentivos">Incentivos y Repoblación</a>
         <a href="#sec-territorio" data-target="sec-territorio">Territorio y Ecosistemas</a>
-        <a href="#sec-inab" data-target="sec-inab">Regiones y Subregiones INAB</a>
         <a href="#sec-suelo" data-target="sec-suelo">Clima y Suelo</a>
       </div>
     </nav>
@@ -708,7 +810,141 @@
     </section>
 
     <!-- ================================================================
-         SECCIÓN 2: AMENAZAS Y MAPAS COMPARATIVOS (?section=amenazas)
+         SECCIÓN 2: REGIONES Y SUBREGIONES INAB (?section=inab) — NÚCLEO OPERATIVO
+    ================================================================ -->
+    <section class="boletin-section hidden-section" id="sec-inab" data-section="inab">
+      <div class="section-eyebrow">
+        <span>Gestión Territorial INAB · 10 Regiones · 37 Subregiones</span>
+      </div>
+      <h2 class="section-title">Subregiones y Regiones INAB — Incentivos, Repoblación y Exposición por Tipo de Susceptibilidad</h2>
+      <p class="section-lead">Focalización prioritaria de las 10 subregiones INAB con mayor susceptibilidad climática forestal, exposición diferenciada de incentivos forestales y obligaciones de repoblación, y desglose por tipo de amenaza.</p>
+
+      <!-- 4 KPIs EJECUTIVOS PRINCIPALES INAB -->
+      <div class="kpi-grid" id="inabKpis"></div>
+
+      <div class="narrative-box" id="inabNarrativa"></div>
+
+      <!-- FIGURA CIENTÍFICA SINCRONIZADA DE DOBLE PANEL (a) + (b) -->
+      <div class="sci-figure">
+        <div class="sci-fig-head">
+          <div>
+            <div class="sci-fig-title">Ranking (10) Subregiones INAB — Evolución de Susceptibilidad (IAF) y Exposición Institucional</div>
+            <div class="sci-fig-sub" id="sciFigSub">Comparación sincronizada Diagnóstico (últimos 15 días) → Perspectiva (próximos 15 días) · WRF INSIVUMEH calibrado a 250 m</div>
+          </div>
+          <div class="sci-legend-row">
+            <span class="sci-leg-item"><span class="sci-dot" style="background:#f97316;border:1.5px solid #fff;"></span>Diagnóstico 15d</span>
+            <span class="sci-leg-item"><span class="sci-diamond" style="background:#38bdf8;border:1px solid #fff;"></span>Perspectiva 15d</span>
+            <span class="sci-leg-item"><span class="sci-dash"></span>Umbral crítico (60%)</span>
+            <span class="sci-leg-item"><span class="sci-dot" style="background:#b5e65b;border-radius:2px;"></span>Incentivos</span>
+            <span class="sci-leg-item"><span class="sci-dot" style="background:#e879f9;border-radius:2px;"></span>Oblig. Repoblación</span>
+          </div>
+        </div>
+
+        <div class="sci-panel-grid">
+          <div class="sci-panel">
+            <div class="sci-panel-title"><span class="p-idx">(a)</span>Cambio de Susceptibilidad Integrada (Diag. → Persp. 15d)</div>
+            <div class="sci-panel-sub">% de superficie subregional en nivel Alto + Muy Alto y variación en puntos porcentuales (pp)</div>
+            <div class="chart-box xl"><canvas id="chartSubregRank10"></canvas></div>
+          </div>
+          <div class="sci-panel">
+            <div class="sci-panel-title"><span class="p-idx">(b)</span>Incentivos Forestales y Obligaciones de Repoblación Expuestos</div>
+            <div class="sci-panel-sub">Hectáreas en riesgo Alto + Muy Alto (Diagnóstico) con anotación directa de proyectos y obligaciones</div>
+            <div class="chart-box xl"><canvas id="chartSubregExp"></canvas></div>
+          </div>
+        </div>
+
+        <div class="sci-footnote">
+          <strong>Nota técnica:</strong> los paneles (a) y (b) comparten el orden exacto del Ranking (10) de subregiones INAB según el % territorial en susceptibilidad integrada Alta + Muy Alto (IAF). En (a), los segmentos en naranja indican incremento proyectado y los segmentos en verde/celeste indican disminución. Fuente: SIG-INAB / Modelo WRF INSIVUMEH calibrado a 250 m.
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <span class="card-title">Tabla · Ranking (10) Subregiones INAB — Exposición de Incentivos y Obligaciones de Repoblación (IAF)</span>
+          <span class="card-sub">Diagnóstico 15 días y Perspectiva 15 días</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Subregión INAB</th>
+                <th>Región</th>
+                <th class="num">Diag. Alto/MA (ha)</th>
+                <th class="num">% Diag.</th>
+                <th class="num">% Persp. 15d</th>
+                <th class="num">Incentivos (Proy. · ha)</th>
+                <th class="num rep-th">Oblig. Repoblación (Oblig. · ha)</th>
+              </tr>
+            </thead>
+            <tbody id="tblSubregRank10"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card inc-panel">
+          <div class="card-header">
+            <span class="card-title">Proyectos y Hectáreas por Tipo de Susceptibilidad</span>
+            <span class="card-sub">Incentivos Forestales vs. Oblig. de Repoblación (Diag. · ha Alto/MA)</span>
+          </div>
+          <div class="chart-box"><canvas id="chartTipoSusc"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Análisis por Tipo de Susceptibilidad (Proyectos, Obligaciones y Hectáreas)</span>
+            <span class="card-sub">Riesgo Alto + Muy Alto · Diagnóstico vs. Perspectiva 15d</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo de Susceptibilidad</th>
+                  <th class="num">Incentivos Diag. (Proy. · ha)</th>
+                  <th class="num">Incentivos Persp. (Proy. · ha)</th>
+                  <th class="num rep-th">Repoblación Diag. (Oblig. · ha)</th>
+                  <th class="num rep-th">Repoblación Persp. (Oblig. · ha)</th>
+                </tr>
+              </thead>
+              <tbody id="tblTipoSusc"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:0;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Susceptibilidad Integrada por Región INAB (I a X)</span>
+            <span class="card-sub">% Territorio en Alto + Muy Alto (IAF) · Diag. vs. Persp.</span>
+          </div>
+          <div class="chart-box tall"><canvas id="chartRegInab"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Resumen Territorial por las 10 Regiones INAB (IAF)</span>
+            <span class="card-sub">Superficie expuesta, incentivos y obligaciones de repoblación</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Región</th>
+                  <th class="num">Diag. Alto/MA</th>
+                  <th class="num">Persp. 15d</th>
+                  <th class="num">Incentivos (Proy. · ha)</th>
+                  <th class="num rep-th">Repoblación (Oblig. · ha)</th>
+                </tr>
+              </thead>
+              <tbody id="tblRegInab"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECCIÓN 3: AMENAZAS Y MAPAS COMPARATIVOS (?section=amenazas)
     ================================================================ -->
     <section class="boletin-section hidden-section" id="sec-amenazas" data-section="amenazas">
       <div class="section-eyebrow">
@@ -920,112 +1156,6 @@
           </thead>
           <tbody id="tblRedd"></tbody>
         </table>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         SECCIÓN 5: REGIONES Y SUBREGIONES INAB (?section=inab)
-    ================================================================ -->
-    <section class="boletin-section hidden-section" id="sec-inab" data-section="inab">
-      <div class="section-eyebrow">
-        <span>Gestión Territorial INAB · 10 Regiones · 37 Subregiones</span>
-      </div>
-      <h2 class="section-title">Métricas por Región y Subregión INAB — Ranking (10) y Exposición por Tipo de Susceptibilidad</h2>
-      <p class="section-lead">Ranking (10) de las subregiones INAB con mayor susceptibilidad integrada, resumen operativo de las 10 regiones administrativas y análisis de proyectos de incentivos forestales y obligaciones de repoblación expuestos por tipo de amenaza.</p>
-
-      <div class="narrative-box" id="inabNarrativa"></div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Ranking (10) Subregiones INAB con Mayor Susceptibilidad</span>
-            <span class="card-sub">% Territorio en Alto + Muy Alto (IAF) · Diag. vs. Persp.</span>
-          </div>
-          <div class="chart-box tall"><canvas id="chartSubregRank10"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Susceptibilidad Integrada por Región INAB (I a X)</span>
-            <span class="card-sub">% Territorio en Alto + Muy Alto (IAF) · Diag. vs. Persp.</span>
-          </div>
-          <div class="chart-box tall"><canvas id="chartRegInab"></canvas></div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:14px;">
-        <div class="card-header">
-          <span class="card-title">Ranking (10) Subregiones INAB — Exposición de Incentivos y Obligaciones de Repoblación (IAF)</span>
-          <span class="card-sub">Diagnóstico 15 días y Perspectiva 15 días</span>
-        </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Subregión INAB</th>
-                <th>Región</th>
-                <th class="num">Diag. Alto/MA (ha)</th>
-                <th class="num">% Diag.</th>
-                <th class="num">% Persp. 15d</th>
-                <th class="num">Incentivos (Proy. · ha)</th>
-                <th class="num rep-th">Oblig. Repoblación (Oblig. · ha)</th>
-              </tr>
-            </thead>
-            <tbody id="tblSubregRank10"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card inc-panel">
-          <div class="card-header">
-            <span class="card-title">Proyectos y Hectáreas por Tipo de Susceptibilidad</span>
-            <span class="card-sub">Incentivos Forestales vs. Oblig. de Repoblación (Diag. · ha Alto/MA)</span>
-          </div>
-          <div class="chart-box"><canvas id="chartTipoSusc"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Análisis por Tipo de Susceptibilidad (Proyectos, Obligaciones y Hectáreas)</span>
-            <span class="card-sub">Riesgo Alto + Muy Alto · Diagnóstico vs. Perspectiva 15d</span>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo de Susceptibilidad</th>
-                  <th class="num">Incentivos Diag. (Proy. · ha)</th>
-                  <th class="num">Incentivos Persp. (Proy. · ha)</th>
-                  <th class="num rep-th">Repoblación Diag. (Oblig. · ha)</th>
-                  <th class="num rep-th">Repoblación Persp. (Oblig. · ha)</th>
-                </tr>
-              </thead>
-              <tbody id="tblTipoSusc"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Resumen Territorial por las 10 Regiones INAB (IAF)</span>
-          <span class="card-sub">Superficie expuesta, incentivos y obligaciones de repoblación</span>
-        </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Región INAB</th>
-                <th class="num">Área Total</th>
-                <th class="num">Diag. Alto/MA (ha · %)</th>
-                <th class="num">Persp. 15d (ha · %)</th>
-                <th class="num">Incentivos Diag. (Proy. · ha)</th>
-                <th class="num rep-th">Repoblación Diag. (Oblig. · ha)</th>
-              </tr>
-            </thead>
-            <tbody id="tblRegInab"></tbody>
-          </table>
-        </div>
       </div>
     </section>
 
@@ -1787,8 +1917,9 @@
         }).join('');
       }
 
-      /* ── SECCIÓN 5: REGIONES Y SUBREGIONES INAB (?section=inab) ── */
+      /* ── SECCIÓN 2: REGIONES Y SUBREGIONES INAB (?section=inab) ── */
       function renderInab() {
+        const meta = DATA.meta || {};
         const ROMAN_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
         const INC_PROGS = ['PROBOSQUE', 'PINPEP', 'PINFOR'];
 
@@ -1835,7 +1966,8 @@
         const regDMap = aggregateByKey(DATA.diagnostico.municipios, 'codreg');
         const regFMap = aggregateByKey(DATA.perspectiva.municipios, 'codreg');
 
-        const rank10Sub = Array.from(subDMap.values())
+        const allSubs = Array.from(subDMap.values());
+        const rank10Sub = [...allSubs]
           .sort((a, b) => b.pct_alto - a.pct_alto)
           .slice(0, 10);
 
@@ -1849,10 +1981,19 @@
         const top3SubTxt = rank10Sub.slice(0, 3)
           .map(s => `<strong>${esc(s.key)}</strong> (Región ${esc(s.reg)}: ${fmtNum(s.pct_alto)}%)`)
           .join(', ');
+
         const r10IncProy = rank10Sub.reduce((acc, s) => acc + s.inc_proy, 0);
         const r10IncHa = rank10Sub.reduce((acc, s) => acc + s.inc_ha, 0);
         const r10RepObl = rank10Sub.reduce((acc, s) => acc + s.rep_oblig, 0);
         const r10RepHa = rank10Sub.reduce((acc, s) => acc + s.rep_ha, 0);
+
+        const nacIncHa = allSubs.reduce((acc, s) => acc + s.inc_ha, 0);
+        const nacRepHa = allSubs.reduce((acc, s) => acc + s.rep_ha, 0);
+        const pctIncNac = nacIncHa > 0 ? (100 * r10IncHa / nacIncHa) : 0;
+        const pctRepNac = nacRepHa > 0 ? (100 * r10RepHa / nacRepHa) : 0;
+
+        const maxIncSub = [...rank10Sub].sort((a, b) => b.inc_proy - a.inc_proy)[0] || { key: '—', inc_proy: 0 };
+        const maxRepSub = [...rank10Sub].sort((a, b) => b.rep_oblig - a.rep_oblig)[0] || { key: '—', rep_oblig: 0 };
 
         // Análisis por tipo de susceptibilidad (nacional)
         const threatOrder = ['integrado', 'incendios', 'sequia', 'deslizamientos', 'heladas'];
@@ -1865,59 +2006,374 @@
         });
         const maxThreatInc = [...tipoRows.slice(1)].sort((a, b) => b.incD.ha_c45 - a.incD.ha_c45)[0];
 
+        // 4 KPIs EJECUTIVOS PRINCIPALES INAB
+        const r1 = rank10Sub[0] || { key: '—', reg: '—', pct_alto: 0, ha_alto: 0 };
+        const r2 = rank10Sub[1] || { key: '—', pct_alto: 0 };
+        const r3 = rank10Sub[2] || { key: '—', pct_alto: 0 };
+        const inabKpisEl = document.getElementById('inabKpis');
+        if (inabKpisEl) {
+          inabKpisEl.innerHTML = `
+            <div class="kpi-card warn-border">
+              <div class="kpi-label">Subregión #1 en Susceptibilidad</div>
+              <div class="kpi-value warn">${esc(r1.key)} · ${fmtNum(r1.pct_alto)}%</div>
+              <div class="kpi-foot">Región ${esc(r1.reg)} · ${fmtHaExact(r1.ha_alto)} · Siguen <strong>${esc(r2.key)}</strong> (${fmtNum(r2.pct_alto)}%) y <strong>${esc(r3.key)}</strong> (${fmtNum(r3.pct_alto)}%)</div>
+            </div>
+            <div class="kpi-card accent-border">
+              <div class="kpi-label">Incentivos en Ranking (10) Subregiones</div>
+              <div class="kpi-value accent">${r10IncProy.toLocaleString('es-GT')} proy.</div>
+              <div class="kpi-foot">${fmtHaExact(r10IncHa)} (<strong>${fmtNum(pctIncNac)}%</strong> del área nacional expuesta) · Foco: <strong>${esc(maxIncSub.key)}</strong> (${maxIncSub.inc_proy.toLocaleString('es-GT')} proy.)</div>
+            </div>
+            <div class="kpi-card rep-border">
+              <div class="kpi-label">Oblig. Repoblación (Ranking 10)</div>
+              <div class="kpi-value rep">${r10RepObl.toLocaleString('es-GT')} oblig.</div>
+              <div class="kpi-foot">${fmtHaExact(r10RepHa)} (<strong>${fmtNum(pctRepNac)}%</strong> del área nacional expuesta) · Foco: <strong>${esc(maxRepSub.key)}</strong> (${maxRepSub.rep_oblig.toLocaleString('es-GT')} oblig.)</div>
+            </div>
+            <div class="kpi-card warn-border">
+              <div class="kpi-label">Región INAB y Amenaza Principal</div>
+              <div class="kpi-value warn">Región ${esc(topReg ? topReg.key : '—')} · ${topReg ? fmtNum(topReg.pct_alto) : '—'}%</div>
+              <div class="kpi-foot">Amenaza líder en Incentivos: <strong>${esc(maxThreatInc ? maxThreatInc.short : '—')}</strong> (${maxThreatInc ? maxThreatInc.incD.proy_c45.toLocaleString('es-GT') : '0'} proy. · ${maxThreatInc ? fmtHaExact(maxThreatInc.incD.ha_c45) : '—'})</div>
+            </div>
+          `;
+        }
+
+        const sciFigSubEl = document.getElementById('sciFigSub');
+        if (sciFigSubEl) {
+          const perTxt = meta.period_label ? `${meta.period_label} · ` : '';
+          const winTxt = (meta.diag_start && meta.diag_end) ? `Ventana Diagnóstico ${meta.diag_start} al ${meta.diag_end} → Perspectiva 15 días` : 'Diagnóstico (últimos 15 días) → Perspectiva (próximos 15 días)';
+          sciFigSubEl.textContent = `${perTxt}${winTxt} · WRF INSIVUMEH calibrado a 250 m`;
+        }
+
         document.getElementById('inabNarrativa').innerHTML = `
-          <p><strong>Ranking (10) Subregiones INAB:</strong> en el diagnóstico quincenal, las subregiones con mayor porcentaje de superficie en susceptibilidad integrada Alta o Muy Alta fueron ${top3SubTxt}. Estas 10 subregiones concentran <span class="hl-accent">${r10IncProy.toLocaleString('es-GT')} proyectos de incentivos</span> (${fmtHaExact(r10IncHa)}) y <span class="hl-rep">${r10RepObl.toLocaleString('es-GT')} obligaciones de repoblación</span> (${fmtHaExact(r10RepHa)}) en riesgo Alto o Muy Alto.</p>
+          <p><strong>Ranking (10) Subregiones INAB:</strong> en el diagnóstico quincenal, las subregiones con mayor porcentaje de superficie en susceptibilidad integrada Alta o Muy Alta fueron ${top3SubTxt}. Estas 10 subregiones concentran <span class="hl-accent">${r10IncProy.toLocaleString('es-GT')} proyectos de incentivos</span> (${fmtHaExact(r10IncHa)}, equivalente al ${fmtNum(pctIncNac)}% del área nacional de incentivos en riesgo) y <span class="hl-rep">${r10RepObl.toLocaleString('es-GT')} obligaciones de repoblación</span> (${fmtHaExact(r10RepHa)}, ${fmtNum(pctRepNac)}% del área nacional expuesta).</p>
           <p><strong>Regiones INAB y Tipo de Susceptibilidad:</strong> a nivel regional, <strong>Región ${esc(topReg ? topReg.key : '—')}</strong> registra el mayor porcentaje territorial crítico (${topReg ? fmtNum(topReg.pct_alto) : '—'}%). Por tipo de amenaza en diagnóstico, <strong>${esc(maxThreatInc ? maxThreatInc.name : '—')}</strong> concentra la mayor exposición en Incentivos Forestales con <strong>${maxThreatInc ? maxThreatInc.incD.proy_c45.toLocaleString('es-GT') : '0'} proyectos</strong> sobre <strong>${maxThreatInc ? fmtHaExact(maxThreatInc.incD.ha_c45) : '—'}</strong>.</p>
         `;
 
-        // GRÁFICA 1: Ranking (10) Subregiones INAB (Diag vs Persp)
+        // ── PANEL (a): DUMBBELL PLOT — RANKING (10) SUBREGIONES (Diag. → Persp. 15d) ──
+        const diagVals = rank10Sub.map(s => Number(s.pct_alto.toFixed(1)));
+        const perspVals = rank10Sub.map(s => Number(((subFMap.get(s.key) || {}).pct_alto || 0).toFixed(1)));
+
+        const subregDumbbellPlugin = {
+          id: 'subregDumbbellPlugin',
+          beforeDatasetsDraw(chart) {
+            const { ctx, chartArea, scales: { x } } = chart;
+            if (!chartArea || !x) return;
+            const metaD = chart.getDatasetMeta(0);
+            const metaP = chart.getDatasetMeta(1);
+            if (!metaD || !metaP) return;
+
+            ctx.save();
+            // Guías horizontales sutiles de 0% a 100%
+            const x0 = x.getPixelForValue(0);
+            const x100 = x.getPixelForValue(100);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < metaD.data.length; i++) {
+              const py = metaD.data[i].y;
+              ctx.beginPath();
+              ctx.moveTo(x0, py);
+              ctx.lineTo(x100, py);
+              ctx.stroke();
+            }
+
+            // Línea vertical punteada de umbral crítico (60%)
+            const x60 = x.getPixelForValue(60);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(x60, chartArea.top);
+            ctx.lineTo(x60, chartArea.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = '700 9.5px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('Umbral 60%', x60 + 4, chartArea.top + 2);
+
+            // Conectores dumbbell coloreados por tendencia
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 3.2;
+            for (let i = 0; i < metaD.data.length; i++) {
+              const pD = metaD.data[i];
+              const pP = metaP.data[i];
+              if (!pD || !pP) continue;
+              const diff = perspVals[i] - diagVals[i];
+              ctx.strokeStyle = diff > 0.3 ? '#f97316' : (diff < -0.3 ? '#22c55e' : '#737373');
+              ctx.beginPath();
+              ctx.moveTo(pD.x, pD.y);
+              ctx.lineTo(pP.x, pP.y);
+              ctx.stroke();
+            }
+            ctx.restore();
+          },
+          afterDatasetsDraw(chart) {
+            const { ctx, chartArea } = chart;
+            const metaD = chart.getDatasetMeta(0);
+            const metaP = chart.getDatasetMeta(1);
+            if (!metaD || !metaP || !chartArea) return;
+
+            ctx.save();
+            ctx.font = '700 10px Inter, sans-serif';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+
+            for (let i = 0; i < metaD.data.length; i++) {
+              const pD = metaD.data[i];
+              const pP = metaP.data[i];
+              if (!pD || !pP) continue;
+              const diff = perspVals[i] - diagVals[i];
+              let txt, col;
+              if (Math.abs(diff) < 0.1) {
+                txt = '0.0 pp';
+                col = '#a3a3a3';
+              } else if (diff > 0) {
+                txt = `+${fmtNum(diff)} pp`;
+                col = '#fca5a5';
+              } else {
+                txt = `−${fmtNum(Math.abs(diff))} pp`;
+                col = '#86efac';
+              }
+              const xPos = Math.min(Math.max(pD.x, pP.x) + 9, chartArea.right - 46);
+              ctx.fillStyle = col;
+              ctx.fillText(txt, xPos, pD.y);
+            }
+            ctx.restore();
+          }
+        };
+
         destroyChart('subregRank10');
         charts.subregRank10 = new Chart(document.getElementById('chartSubregRank10'), {
-          type: 'bar',
+          type: 'line',
           data: {
             labels: rank10Sub.map(s => `${s.key} (Reg. ${s.reg})`),
             datasets: [
               {
-                label: 'Diagnóstico (% Alto/MA)',
-                data: rank10Sub.map(s => Number(s.pct_alto.toFixed(1))),
-                backgroundColor: rank10Sub.map(s => riskColor(s.pct_alto)),
-                borderRadius: 4
+                label: 'Diagnóstico 15d',
+                data: diagVals,
+                showLine: false,
+                pointRadius: 5.5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#f97316',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 1.5,
+                pointStyle: 'circle'
               },
               {
-                label: 'Perspectiva 15d (% Alto/MA)',
-                data: rank10Sub.map(s => Number(((subFMap.get(s.key) || {}).pct_alto || 0).toFixed(1))),
-                backgroundColor: 'rgba(255,255,255,0.22)',
-                borderColor: '#ffffff',
-                borderWidth: 1,
-                borderRadius: 4
+                label: 'Perspectiva 15d',
+                data: perspVals,
+                showLine: false,
+                pointRadius: 5.5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#38bdf8',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 1.5,
+                pointStyle: 'rectRot'
               }
             ]
           },
           options: {
-            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', axis: 'y', intersect: false },
             plugins: {
-              legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
+              legend: { display: false },
               tooltip: {
                 callbacks: {
                   label: ctx => {
                     const s = rank10Sub[ctx.dataIndex];
                     if (ctx.datasetIndex === 0) {
-                      return `Diag.: ${ctx.raw}% (${fmtHaExact(s.ha_alto)}) · ${s.inc_proy} proy. inc. · ${s.rep_oblig} oblig. rep.`;
+                      return `Diagnóstico 15d: ${fmtNum(ctx.raw)}% (${fmtHaExact(s.ha_alto)})`;
                     }
                     const sf = subFMap.get(s.key) || { ha_alto: 0 };
-                    return `Persp. 15d: ${ctx.raw}% (${fmtHaExact(sf.ha_alto)})`;
+                    return `Perspectiva 15d: ${fmtNum(ctx.raw)}% (${fmtHaExact(sf.ha_alto)})`;
+                  },
+                  afterBody: items => {
+                    if (!items || !items.length) return '';
+                    const idx = items[0].dataIndex;
+                    const diff = perspVals[idx] - diagVals[idx];
+                    const sign = diff > 0 ? '+' : (diff < 0 ? '−' : '');
+                    return `Variación proyectada: ${sign}${fmtNum(Math.abs(diff))} pp`;
                   }
                 }
               }
             },
             scales: {
-              x: { max: 100, ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.07)' } },
-              y: { ticks: { color: '#ffffff', font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+              x: {
+                min: 0,
+                max: 122,
+                ticks: {
+                  stepSize: 20,
+                  color: '#a3a3a3',
+                  font: { size: 10 },
+                  callback: v => v <= 100 ? v + '%' : ''
+                },
+                grid: {
+                  color: ctx => (ctx.tick && ctx.tick.value <= 100) ? 'rgba(255,255,255,0.07)' : 'transparent'
+                }
+              },
+              y: {
+                ticks: { color: '#ffffff', font: { size: 10.5, weight: '600' } },
+                grid: { display: false }
+              }
             }
-          }
+          },
+          plugins: [subregDumbbellPlugin]
         });
 
-        // GRÁFICA 2: 10 Regiones INAB (I a X)
+        // ── PANEL (b): EXPOSICIÓN SINCRONIZADA DE INCENTIVOS Y OBLIGACIONES DE REPOBLACIÓN ──
+        const maxTotHa = Math.max(500, ...rank10Sub.map(s => (s.inc_ha || 0) + (s.rep_ha || 0)));
+        const expXMax = Math.ceil((maxTotHa * 2.05) / 1000) * 1000;
+
+        const subregExpLabelPlugin = {
+          id: 'subregExpLabelPlugin',
+          afterDatasetsDraw(chart) {
+            const { ctx, chartArea } = chart;
+            const metaInc = chart.getDatasetMeta(0);
+            const metaRep = chart.getDatasetMeta(1);
+            if (!metaInc || !metaRep || !chartArea) return;
+
+            ctx.save();
+            ctx.font = '600 9.5px Inter, sans-serif';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+
+            for (let i = 0; i < rank10Sub.length; i++) {
+              const s = rank10Sub[i];
+              const barInc = metaInc.data[i];
+              const barRep = metaRep.data[i];
+              if (!barInc || !barRep) continue;
+              const rightEdge = Math.max(barInc.x, barRep.x);
+              const availW = chartArea.right - (rightEdge + 6);
+
+              const fullTxt = `${s.inc_proy.toLocaleString('es-GT')} proy. (${fmtHaExact(s.inc_ha)}) · ${s.rep_oblig.toLocaleString('es-GT')} oblig.`;
+              const medTxt = `${s.inc_proy.toLocaleString('es-GT')} proy. · ${s.rep_oblig.toLocaleString('es-GT')} oblig.`;
+              const shortTxt = `${s.inc_proy}p · ${s.rep_oblig}o`;
+
+              let txt = fullTxt;
+              if (ctx.measureText(fullTxt).width > availW) {
+                txt = ctx.measureText(medTxt).width <= availW ? medTxt : shortTxt;
+              }
+              ctx.fillStyle = '#e5e5e5';
+              ctx.fillText(txt, rightEdge + 6, barInc.y);
+            }
+            ctx.restore();
+          }
+        };
+
+        destroyChart('subregExp');
+        charts.subregExp = new Chart(document.getElementById('chartSubregExp'), {
+          type: 'bar',
+          data: {
+            labels: rank10Sub.map(s => s.key),
+            datasets: [
+              {
+                label: 'Incentivos Forestales (ha)',
+                data: rank10Sub.map(s => Math.round(s.inc_ha)),
+                backgroundColor: '#b5e65b',
+                borderRadius: 3,
+                barThickness: 14
+              },
+              {
+                label: 'Obligaciones de Repoblación (ha)',
+                data: rank10Sub.map(s => Math.round(s.rep_ha)),
+                backgroundColor: '#e879f9',
+                borderRadius: 3,
+                barThickness: 14
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', axis: 'y', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: items => {
+                    const s = rank10Sub[items[0].dataIndex];
+                    return `Subregión ${s.key} (Región ${s.reg})`;
+                  },
+                  label: ctx => {
+                    const s = rank10Sub[ctx.dataIndex];
+                    if (ctx.datasetIndex === 0) {
+                      return `Incentivos Forestales: ${s.inc_proy.toLocaleString('es-GT')} proyectos · ${fmtHaExact(s.inc_ha)}`;
+                    }
+                    return `Oblig. de Repoblación: ${s.rep_oblig.toLocaleString('es-GT')} obligaciones · ${fmtHaExact(s.rep_ha)}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                stacked: true,
+                min: 0,
+                max: expXMax,
+                ticks: {
+                  color: '#a3a3a3',
+                  font: { size: 10 },
+                  callback: v => v <= Math.ceil(maxTotHa / 1000) * 1000 + 4000 ? (v >= 1e3 ? (v / 1e3).toFixed(0) + 'k ha' : v + ' ha') : ''
+                },
+                grid: { color: 'rgba(255,255,255,0.06)' }
+              },
+              y: {
+                stacked: true,
+                ticks: { color: '#d4d4d4', font: { size: 10.5, weight: '600' } },
+                grid: { display: false }
+              }
+            }
+          },
+          plugins: [subregExpLabelPlugin]
+        });
+
+        // GRÁFICA 2: 10 Regiones INAB (I a X) con línea umbral 60% y etiquetas directas
+        const regInabAnnotPlugin = {
+          id: 'regInabAnnotPlugin',
+          afterDatasetsDraw(chart) {
+            const { ctx, chartArea, scales: { x } } = chart;
+            if (!chartArea || !x) return;
+            ctx.save();
+
+            // Línea vertical punteada en 60%
+            const x60 = x.getPixelForValue(60);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)';
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(x60, chartArea.top);
+            ctx.lineTo(x60, chartArea.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = '700 9px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('60%', x60 + 4, chartArea.top + 2);
+
+            // Etiquetas directas % junto a cada barra
+            ctx.font = '600 9px Inter, sans-serif';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            const colors = ['#d9f99d', '#fdba74'];
+            chart.data.datasets.forEach((ds, dIdx) => {
+              const metaDs = chart.getDatasetMeta(dIdx);
+              if (!metaDs || metaDs.hidden) return;
+              ctx.fillStyle = colors[dIdx] || '#e5e5e5';
+              metaDs.data.forEach((bar, i) => {
+                const val = ds.data[i];
+                if (val == null || val < 0.5) return;
+                ctx.fillText(`${fmtNum(val)}%`, bar.x + 4, bar.y);
+              });
+            });
+            ctx.restore();
+          }
+        };
+
         destroyChart('regInab');
         charts.regInab = new Chart(document.getElementById('chartRegInab'), {
           type: 'bar',
@@ -1942,13 +2398,37 @@
             indexAxis: 'y', responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { labels: { color: '#e5e5e5', font: { size: 11 } } },
-              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const r = regList[ctx.dataIndex];
+                    if (ctx.datasetIndex === 0) {
+                      return `Diagnóstico: ${fmtNum(ctx.raw)}% (${fmtHaExact(r.ha_alto)}) · ${r.inc_proy.toLocaleString('es-GT')} proy. · ${r.rep_oblig.toLocaleString('es-GT')} oblig.`;
+                    }
+                    const rf = regFMap.get(r.key) || { ha_alto: 0 };
+                    return `Perspectiva 15d: ${fmtNum(ctx.raw)}% (${fmtHaExact(rf.ha_alto)})`;
+                  }
+                }
+              }
             },
             scales: {
-              x: { max: 100, ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.07)' } },
+              x: {
+                min: 0,
+                max: 114,
+                ticks: {
+                  stepSize: 20,
+                  color: '#a3a3a3',
+                  font: { size: 10.5 },
+                  callback: v => v <= 100 ? v + '%' : ''
+                },
+                grid: {
+                  color: ctx => (ctx.tick && ctx.tick.value <= 100) ? 'rgba(255,255,255,0.07)' : 'transparent'
+                }
+              },
               y: { ticks: { color: '#ffffff', font: { size: 10.5, weight: '600' } }, grid: { display: false } }
             }
-          }
+          },
+          plugins: [regInabAnnotPlugin]
         });
 
         // TABLA 1: Ranking (10) Subregiones INAB
@@ -1966,7 +2446,31 @@
           </tr>`;
         }).join('');
 
-        // GRÁFICA 3: Proyectos y Hectáreas por Tipo de Susceptibilidad
+        // GRÁFICA 3: Proyectos y Hectáreas por Tipo de Susceptibilidad con etiquetas directas
+        const tipoSuscAnnotPlugin = {
+          id: 'tipoSuscAnnotPlugin',
+          afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            ctx.save();
+            ctx.font = '600 9px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            const colors = ['#d9f99d', '#f5d0fe'];
+            chart.data.datasets.forEach((ds, dIdx) => {
+              const metaDs = chart.getDatasetMeta(dIdx);
+              if (!metaDs || metaDs.hidden) return;
+              ctx.fillStyle = colors[dIdx] || '#e5e5e5';
+              metaDs.data.forEach((bar, i) => {
+                const val = ds.data[i];
+                if (!val || val <= 0) return;
+                const txt = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val);
+                ctx.fillText(txt, bar.x, bar.y - 3);
+              });
+            });
+            ctx.restore();
+          }
+        };
+
         destroyChart('tipoSusc');
         charts.tipoSusc = new Chart(document.getElementById('chartTipoSusc'), {
           type: 'bar',
@@ -2006,11 +2510,13 @@
             scales: {
               x: { ticks: { color: '#ffffff', font: { size: 10.5 } }, grid: { display: false } },
               y: {
+                grace: '16%',
                 ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v >= 1e3 ? (v / 1e3).toFixed(0) + 'k' : v },
                 grid: { color: 'rgba(255,255,255,0.07)' }
               }
             }
-          }
+          },
+          plugins: [tipoSuscAnnotPlugin]
         });
 
         // TABLA 2: Análisis por Tipo de Susceptibilidad
@@ -2022,12 +2528,11 @@
           <td class="num">${(tr.repF.proy_c45 || 0).toLocaleString('es-GT')} · ${fmtHaExact(tr.repF.ha_c45)}</td>
         </tr>`).join('');
 
-        // TABLA 3: Resumen 10 Regiones INAB
+        // TABLA 3: Resumen 10 Regiones INAB (5 columnas)
         document.getElementById('tblRegInab').innerHTML = regList.map(r => {
           const rf = regFMap.get(r.key) || { ha_alto: 0, pct_alto: 0 };
           return `<tr>
             <td><strong>Región ${esc(r.key)}</strong></td>
-            <td class="num">${fmtHaExact(r.ha)}</td>
             <td class="num">${fmtHaExact(r.ha_alto)} <span class="risk-badge" style="background:${riskColor(r.pct_alto)}">${fmtNum(r.pct_alto)}%</span></td>
             <td class="num">${fmtHaExact(rf.ha_alto)} <span class="risk-badge" style="background:${riskColor(rf.pct_alto)}">${fmtNum(rf.pct_alto)}%</span></td>
             <td class="num"><strong>${r.inc_proy.toLocaleString('es-GT')}</strong> proy. · ${fmtHaExact(r.inc_ha)}</td>
@@ -2039,10 +2544,10 @@
       function renderAllSections() {
         showVisibleSections();
         if (shouldRender('resumen')) renderResumen();
+        if (shouldRender('inab')) renderInab();
         if (shouldRender('amenazas')) renderAmenazas();
         if (shouldRender('incentivos')) renderIncentivos();
         if (shouldRender('territorio')) renderTerritorio();
-        if (shouldRender('inab')) renderInab();
         if (shouldRender('suelo')) renderSuelo();
       }
 
