@@ -736,6 +736,41 @@
     }
     .ref-list em { color: #ffffff; }
 
+    .notice-panel {
+      background: linear-gradient(135deg, #101809 0%, #090909 65%, #120e07 100%);
+      border: 1px solid rgba(181, 230, 91, 0.55);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-top: 4px;
+    }
+    .notice-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .notice-panel-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .notice-panel-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #d4d4d4;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .notice-panel-body {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #f3f4f6;
+    }
+
     .bulletin-footer {
       text-align: center;
       color: var(--muted);
@@ -800,7 +835,6 @@
         <div class="hero-header">
           <div class="section-eyebrow">
             <span>Instituto Nacional de Bosques · SIG-INAB</span>
-            <span class="tag-pill">AstrOnium · Documentación Técnica Oficial</span>
           </div>
           <h1 class="hero-title">Sistema de Monitoreo Climático Forestal de Guatemala</h1>
           <p class="hero-subtitle">Marco metodológico, trazabilidad de calibración, validación estadística en tierra y catálogo completo de metadatos técnicos de las capas climáticas forestales.</p>
@@ -837,7 +871,7 @@
           </div>
           <div class="achievement-card">
             <h4>06 · Operación Automatizada y Trazabilidad</h4>
-            <p>Arquitectura <strong>Medallion (Bronce → Plata → Oro)</strong> libre de cuotas propietarias, con actualización automática diaria, quincenal y mensual, sincronización cartográfica hacia ArcGIS Enterprise y protección estricta de datos (cero PII).</p>
+            <p>Actualización automática <strong>diaria (03:00 y 15:00 h Guatemala)</strong>, <strong>quincenal (días 1 y 16)</strong> y <strong>mensual</strong>, operada mediante flujos automatizados en <strong>GitHub</strong> con sincronización cartográfica directa hacia <strong>ArcGIS Enterprise (SIG-INAB)</strong>.</p>
           </div>
         </div>
 
@@ -877,7 +911,6 @@
       <section class="boletin-section hidden-section" id="sec-validacion" data-section="validacion">
         <div class="section-eyebrow">
           <span>Precisión Verificada en Tierra</span>
-          <span class="tag-pill">LOOCV · Moriasi et al. (2007) · OMM-488 · I de Moran</span>
         </div>
         <h2 class="section-title">Métricas de Validación Estadística y Control de Calidad</h2>
         <p class="section-lead">Evaluación objetiva del desempeño antes y después de la calibración topoclimática e in situ mediante validación cruzada estricta <em>Leave-One-Out Cross-Validation</em> (LOOCV) sobre las redes meteorológicas ANACAFE e ICC.</p>
@@ -1035,7 +1068,6 @@
       <section class="boletin-section hidden-section" id="sec-metadatos" data-section="metadatos">
         <div class="section-eyebrow">
           <span>Catálogo Técnico de Capas</span>
-          <span class="tag-pill" id="metaTotalPill">Fuente Única de Verdad</span>
         </div>
         <h2 class="section-title">Fichas de Metadatos, Fórmulas y Umbrales por Capa</h2>
         <p class="section-lead">Documentación estandarizada de cada capa geográfica publicada en AstrOnium: fuentes primarias, sensores, resolución nativa frente a despliegue cartográfico, ecuación matemática, metodología, umbrales forestales, limitaciones y cita sugerida.</p>
@@ -1054,36 +1086,35 @@
       </section>
 
       <!-- ================================================================
-           BLOQUE 4: FLUJO MEDALLION, FUENTES Y GOBERNANZA (?section=arquitectura)
+           BLOQUE 4: FLUJO DE PROCESAMIENTO, FUENTES Y GOBERNANZA (?section=arquitectura)
       ================================================================ -->
       <section class="boletin-section hidden-section" id="sec-arquitectura" data-section="arquitectura">
         <div class="section-eyebrow">
           <span>Arquitectura y Transparencia</span>
-          <span class="tag-pill">Medallion · Instituciones · Privacidad</span>
         </div>
         <h2 class="section-title">Flujo de Procesamiento, Fuentes Oficiales y Gobernanza de Datos</h2>
-        <p class="section-lead">Trazabilidad completa desde las fuentes primarias oficiales hasta los visores y boletines quincenales, junto con las salvaguardas institucionales de privacidad y alcance técnico.</p>
+        <p class="section-lead">Trazabilidad completa desde las fuentes primarias oficiales hasta los visores y boletines quincenales, junto con las condiciones de uso y alcance técnico.</p>
 
         <div class="pipeline-steps">
           <div class="step-card s1">
-            <div class="step-num">Etapa 1 · Bronce</div>
+            <div class="step-num">Etapa 1</div>
             <h4>Ingesta Multi-Fuente</h4>
             <p>Adquisición automatizada de modelos WRF INSIVUMEH (4 km), ECMWF IFS, ERA5-Land, CHIRPS v3.0, CAMS, Sentinel-3 OLCI y registros diarios de ANACAFE e ICC, conservando matrices nativas sin alterar.</p>
           </div>
           <div class="step-card s2">
-            <div class="step-num">Etapa 2 · Plata</div>
+            <div class="step-num">Etapa 2</div>
             <h4>QA/QC OMM-488 y Ajuste</h4>
             <p>Depuración de hardware y <em>Buddy Check</em> espacial sobre ~189 estaciones, cálculo de índices probabilísticos (SPEI/SPI) en malla nativa (~5 km) y validación cruzada LOOCV con reporte automático.</p>
           </div>
           <div class="step-card s3">
-            <div class="step-num">Etapa 3 · Oro</div>
+            <div class="step-num">Etapa 3</div>
             <h4>Calibración 250 m (DEM 20 m)</h4>
-            <p>Desagregación topoclimática física a 250 m/píxel en WGS84 y GTM oficial, generación de índices multi-amenaza (IAF, SPPIF, CDI-WRF, Deslizamientos, Heladas) y estadísticas zonales sin PII.</p>
+            <p>Desagregación topoclimática física a 250 m/píxel en WGS84 y GTM oficial, generación de índices multi-amenaza (IAF, SPPIF, CDI-WRF, Deslizamientos, Heladas) y estadísticas zonales territoriales.</p>
           </div>
           <div class="step-card s4">
-            <div class="step-num">Etapa 4 · Publicación</div>
+            <div class="step-num">Etapa 4</div>
             <h4>Visores y Boletín AstrOnium</h4>
-            <p>Despliegue en ArcGIS Enterprise (SIG-INAB) con consultas de fuente única de verdad (coincidencia exacta mapa–leyenda–banderita) y generación automática de boletines quincenales.</p>
+            <p>Despliegue en ArcGIS Enterprise (SIG-INAB) y generación de boletines automatizados.</p>
           </div>
         </div>
 
@@ -1109,21 +1140,12 @@
           </table>
         </div>
 
-        <div class="grid-2" style="margin-bottom:0;">
-          <div class="card accent-card">
-            <div class="card-header">
-              <span class="card-title">Protección de Datos y Privacidad (Cero PII)</span>
-              <span class="card-sub">Cumplimiento institucional</span>
-            </div>
-            <p style="font-size:12px;color:#d4d4d4;line-height:1.5;">Las capas de <strong>Incentivos Forestales</strong> (PROBOSQUE, PINPEP, PINFOR) y <strong>Obligaciones de Repoblación</strong> se consultan mediante lista blanca estricta de campos técnicos (programa, modalidad, expediente, área y estado), excluyendo en origen cualquier dato personal o financiero. Asimismo, los registros de la red privada <strong>ICC</strong> se utilizan únicamente en memoria durante la calibración estadística y jamás se publican coordenadas, nombres de fincas ni series crudas.</p>
+        <div class="notice-panel">
+          <div class="notice-panel-header">
+            <span class="notice-panel-title">Alcance Técnico y Aviso de Uso</span>
+            <span class="notice-panel-sub">Licencia y atribución institucional</span>
           </div>
-          <div class="card">
-            <div class="card-header">
-              <span class="card-title">Alcance Técnico y Aviso de Uso</span>
-              <span class="card-sub">Licencia y atribución</span>
-            </div>
-            <p style="font-size:12px;color:#d4d4d4;line-height:1.5;" id="licenseText">Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias. Información técnico-referencial para gestión forestal; las alertas oficiales de protección civil y meteorología corresponden a INSIVUMEH y CONRED.</p>
-          </div>
+          <p class="notice-panel-body" id="licenseText">Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias. Información técnico-referencial para gestión forestal; las alertas oficiales de protección civil y meteorología corresponden a INSIVUMEH y CONRED.</p>
         </div>
       </section>
 
@@ -1133,7 +1155,6 @@
       <section class="boletin-section hidden-section" id="sec-referencias" data-section="referencias">
         <div class="section-eyebrow">
           <span>Soporte al Usuario</span>
-          <span class="tag-pill">Glosario · Cita · Bibliografía</span>
         </div>
         <h2 class="section-title">Glosario Técnico, Cita Institucional y Referencias Científicas</h2>
         <p class="section-lead">Guía rápida de interpretación de siglas, indicadores climáticos y respaldo bibliográfico internacional utilizado en la plataforma AstrOnium.</p>
@@ -1498,7 +1519,6 @@
         const cats = Object.keys(CAT_META).filter(c => counts.has(c));
         for (const c of counts.keys()) { if (!cats.includes(c)) cats.push(c); }
 
-        document.getElementById('metaTotalPill').textContent = `${layers.length} Capas Documentadas`;
         document.getElementById('catPills').innerHTML =
           `<button type="button" class="pill-btn ${selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">Todas (${layers.length})</button>` +
           cats.map(c => `<button type="button" class="pill-btn ${selectedCategory === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts.get(c)})</button>`).join('');
