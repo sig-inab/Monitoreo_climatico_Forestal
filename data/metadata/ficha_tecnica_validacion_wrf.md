@@ -50,9 +50,9 @@ Previo a cualquier calibración espacial, las observaciones diarias de ANACAFE e
 Para eliminar fallas reales de sensores sin descartar jamás huracanes, frentes fríos severos, olas de calor o sequías prolongadas, el control de calidad separa estrictamente dos niveles:
 
 1. **Nivel 1 — Fallas determinísticas de hardware (imposibles físicamente):**
-   - **Consistencia interna:** $T_{\min} > T_{\max}$, $T_{\text{med}}$ fuera del intervalo $[T_{\min}, T_{\max}]$, amplitud diurna $< 0.4\text{ °C}$ (sensor congelado o lectura parcial) o $> 28\text{ °C}$.
+   - **Consistencia interna y topes térmicos:** $T_{\min} > T_{\max}$, $T_{\text{med}}$ fuera del intervalo $[T_{\min}, T_{\max}]$, topes físicos superiores de Guatemala ($T_{\max} > 45\text{ °C}$ o $T_{\text{med}} > 44\text{ °C}$, preservando heladas reales $< 0\text{ °C}$ en el Altiplano), y amplitud diurna $< 0.4\text{ °C}$ (sensor congelado o lectura parcial) o $> 28\text{ °C}$.
    - **Persistencia plana ("sensor pegado"):** repetición idéntica de temperatura ($|\Delta T| < 0.01\text{ °C}$) durante $\ge 3$ días consecutivos.
-   - **Humedad relativa nula:** $\text{HR} \le 2\%$ o $> 100\%$ en condiciones tropicales de Guatemala (sensor desconectado).
+   - **Humedad relativa fuera de rango físico:** $\text{HR} < 10\%$ o $> 100\%$ en condiciones tropicales de Guatemala (umbral mínimo homologado con el protocolo del ICC).
    - **Desvío altitudinal físicamente imposible:** desviación $> \pm 8.5\text{ °C}$ respecto al gradiente altitudinal verificado de Guatemala ($T_{\text{esp}}(z) = 27.5 - 0.0058 \cdot z$), lo cual neutraliza automáticamente estaciones hidrológicas o costeras con termómetros averiados.
 2. **Nivel 2 — Consenso Espacial (*Buddy Check* OMM-488) para preservar extremos reales:**
    - **Lluvia extrema ($> 200\text{ mm/día}$, ej. tormentas tropicales o huracanes):** se **conserva** como `EXTREMO_VALIDADO` si al menos 1 estación vecina ($< 55\text{ km}$) registró $\ge 45\text{ mm/día}$ en ventana $\pm 1$ día; solo se excluye (`EXCL_LLUVIA_AISLADA`) si es un pico aislado sin respaldo espacial (rebote de balancín).

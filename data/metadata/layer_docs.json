@@ -727,8 +727,8 @@
       }
     ],
     "control_calidad_estaciones_omm488": {
-      "arquitectura": "Medallion (Bronce: crudos privados intactos; Plata: estaciones_integradas_limpias.csv con banderas qc_temp/qc_precip/qc_rh; Oro: calibración directa de capas 250 m).",
-      "nivel_1_hardware": "Descarta exclusivamente fallas físicas imposibles: orden Tmin>Tmax, amplitud <0.4 °C o >28 °C, sensor pegado >=3 días consecutivos, HR<=2% o >100%, y desvío altitudinal >8.5 °C respecto al gradiente de Guatemala (27.5 − 0.0058·z, completando altitud con DEM_Guatemala_20m).",
+      "arquitectura": "Procesamiento en capas depuradas (estaciones_integradas_limpias.csv con banderas qc_temp/qc_precip/qc_rh para calibración directa de capas 250 m).",
+      "nivel_1_hardware": "Descarta exclusivamente fallas físicas imposibles: orden Tmin>Tmax, topes térmicos superiores de Guatemala (Tmax > 45 °C, Tmed > 44 °C; preservando heladas reales < 0 °C en Altiplano), amplitud <0.4 °C o >28 °C, sensor pegado >=3 días consecutivos, humedad relativa <10% o >100% (homologado con ICC), y desvío altitudinal >8.5 °C respecto al gradiente de Guatemala (27.5 − 0.0058·z, completando altitud con DEM_Guatemala_20m).",
       "nivel_2_buddy_check_extremos": "Preserva eventos climáticos extremos reales (EXTREMO_VALIDADO): lluvias >200 mm/d se conservan si >=1 vecina (<55 km) reporta >=45 mm/d en ±1 día; saltos térmicos >7.5 °C/d se conservan con señal coherente en vecinas (<60 km); pluviómetros en 0.0 mm >=30d solo se excluyen si vecinas (<45 km) acumulan >=40 mm (no descarta sequías reales).",
       "auditoria_verificada_2026": "23,560 registros evaluados -> 22,766 registros limpios aprobados (ANACAFE: 97.4% temperatura y 100% lluvia válida; ICC privado: 15 tormentas >200 mm/d preservadas por Buddy Check, 1 pico aislado de lluvia rechazado, 2,124 lecturas de sensores térmicos averiados/pegados y 556 registros HR nula filtrados)."
     }

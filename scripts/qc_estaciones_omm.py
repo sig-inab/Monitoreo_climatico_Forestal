@@ -10,9 +10,10 @@ extremos reales (huracanes, frentes fríos intensos, olas de calor o sequías):
 
   Nivel 1 — Fallas determinísticas de hardware (imposibles físicamente):
     * Orden térmico inválido (Tmin > Tmed, Tmed > Tmax, Tmin > Tmax)
+    * Tope físico térmico superior de Guatemala (Tmax > 45 °C, Tmed > 44 °C, Tmin > 40 °C; preservando heladas reales < 0 °C en Altiplano)
     * Amplitud térmica diurna < 0.4 °C (sensor congelado / 1 lectura) o > 28 °C
     * Persistencia plana ("sensor pegado"): |ΔT| < 0.01 °C durante >= 3 días seguidos
-    * Humedad relativa <= 2% o > 100% en Guatemala (sensor desconectado)
+    * Humedad relativa < 10% o > 100% en Guatemala (umbral físico homologado con ICC)
     * Desvío sistemático permanente > 8.5 °C respecto al gradiente altitudinal
       esperado de Guatemala (ej. estaciones hidrológicas -RLS reportando 0–8 °C en costa)
 
@@ -54,7 +55,7 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
     """
     Evalúa y etiqueta in-place una lista de dicts homologados (ANACAFE + ICC).
     Agrega a cada fila:
-      - qc_temp:   OK | EXTREMO_VALIDADO | EXCL_ORDEN | EXCL_AMPLITUD | EXCL_PEGADO | EXCL_ALTITUD | EXCL_SALTO_AISLADO | VACIO
+      - qc_temp:   OK | EXTREMO_VALIDADO | EXCL_RANGO_TEMP | EXCL_ORDEN | EXCL_AMPLITUD | EXCL_PEGADO | EXCL_ALTITUD | EXCL_SALTO_AISLADO | VACIO
       - qc_precip: OK | EXTREMO_VALIDADO | EXCL_RANGO | EXCL_LLUVIA_AISLADA | EXCL_PLUVIO_TAPADO | VACIO
       - qc_rh:     OK | EXCL_RH_NULA | VACIO
     Retorna (rows_etiquetadas, rows_limpias_calibracion, reporte_qc_dict).
@@ -146,6 +147,12 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
             # A. Temperatura
             if tm is None and tx is None and tn is None:
                 qc_temp[idx] = "VACIO"
+            elif (
+                (tx is not None and (tx > 45.0 or tx < -8.0))
+                or (tm is not None and (tm > 44.0 or tm < -10.0))
+                or (tn is not None and (tn > 40.0 or tn < -12.0))
+            ):
+                qc_temp[idx] = "EXCL_RANGO_TEMP"
             elif tx is not None and tn is not None and (
                 tn > tx + 0.1 or (tm is not None and (tm > tx + 0.25 or tm < tn - 0.25))
             ):
@@ -171,10 +178,10 @@ def run_wmo_qc_on_integrated(rows: list) -> tuple:
                 prev_t = tm
                 prev_date = dt
 
-            # B. Humedad Relativa
+            # B. Humedad Relativa (umbral físico mínimo 10% homologado con ICC)
             if rh is None:
                 qc_rh[idx] = "VACIO"
-            elif rh <= 2.0 or rh > 100.0:
+            elif rh < 10.0 or rh > 100.0:
                 qc_rh[idx] = "EXCL_RH_NULA"
 
             # C. Precipitación (rango físico base)

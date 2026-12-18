@@ -259,11 +259,11 @@ def fetch_station_daily(station: dict, start_date: str, end_date: str, now_iso: 
         if hora_str >= bucket["last_hora"]:
             bucket["last_hora"] = hora_str
 
-        t_v = parse_qc_float(arr_t[idx] if idx < len(arr_t) else None, -10.0, 48.0)
-        h_v = parse_qc_float(arr_h[idx] if idx < len(arr_h) else None, 0.0, 100.0)
+        t_v = parse_qc_float(arr_t[idx] if idx < len(arr_t) else None, -10.0, 45.0)
+        h_v = parse_qc_float(arr_h[idx] if idx < len(arr_h) else None, 10.0, 100.0)
         p_v = parse_qc_float(arr_p[idx] if idx < len(arr_p) else None, 0.0, 500.0)
         w_v = parse_qc_float(arr_w[idx] if idx < len(arr_w) else None, 0.0, 250.0)
-        r_v = parse_qc_float(arr_r[idx] if idx < len(arr_r) else None, 0.0, 1600.0)
+        r_v = parse_qc_float(arr_r[idx] if idx < len(arr_r) else None, 0.0, 1400.0)
         d_v = parse_qc_float(arr_d[idx] if idx < len(arr_d) else None, -15.0, 38.0)
         s_v = parse_qc_float(arr_s[idx] if idx < len(arr_s) else None, 0.0, 100.0)
 

@@ -572,17 +572,17 @@ def main():
                     dia = str(it.get("dia") or "").strip()[:10]
                     if not dia:
                         continue
-                    tavg = parse_float_qc(it.get("tempavg"), -8.0, 48.0)
-                    tmin = parse_float_qc(it.get("tempmin"), -10.0, 46.0)
-                    tmax = parse_float_qc(it.get("tempmax"), -5.0, 52.0)
-                    rh = parse_float_qc(it.get("humedadavg"), 0.0, 100.0)
-                    rh_min = parse_float_qc(it.get("humedadmin"), 0.0, 100.0)
-                    rh_max = parse_float_qc(it.get("humedadmax"), 0.0, 100.0)
+                    tavg = parse_float_qc(it.get("tempavg"), -8.0, 44.0)
+                    tmin = parse_float_qc(it.get("tempmin"), -10.0, 40.0)
+                    tmax = parse_float_qc(it.get("tempmax"), -5.0, 45.0)
+                    rh = parse_float_qc(it.get("humedadavg"), 10.0, 100.0)
+                    rh_min = parse_float_qc(it.get("humedadmin"), 10.0, 100.0)
+                    rh_max = parse_float_qc(it.get("humedadmax"), 10.0, 100.0)
                     pp = parse_float_qc(it.get("lluviasum"), 0.0, 450.0)
                     viento = parse_float_qc(it.get("vientoavg"), 0.0, 180.0)
                     rad_tot = parse_float_qc(it.get("radiaciontotal"), 0.0, 150000.0)
                     # radiaciontotal en REDMET suele ser suma diaria de 96 lecturas cada 15 min (~22,000 => ~229 W/m2)
-                    rad_wm2 = (rad_tot / 96.0) if (rad_tot is not None and rad_tot > 1200.0) else rad_tot
+                    rad_wm2 = (rad_tot / 96.0) if (rad_tot is not None and rad_tot > 1400.0) else rad_tot
 
                     if tavg is None and pp is None and tmax is None:
                         continue
