@@ -733,10 +733,11 @@
         </div>
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Susceptibilidad Integrada por Región INAB (I a X)</span>
-            <span class="card-sub">% Territorio en Alto + Muy Alto (IAF) · Diag. vs. Persp.</span>
+            <span class="card-title">Susceptibilidad Integrada por Región INAB</span>
+            <span class="card-sub">Regiones con superficie crítica (≥0.1% Alto + Muy Alto) · Diag. vs. Persp.</span>
           </div>
           <div class="chart-box tall"><canvas id="chartRegInab"></canvas></div>
+          <div id="regInabZeroNote" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
         </div>
       </div>
 
@@ -745,14 +746,14 @@
         <div class="card inc-panel">
           <div class="card-header">
             <span class="card-title">Incentivos Forestales Expuestos — Ranking (10) Subregiones</span>
-            <span class="card-sub">Hectáreas en riesgo Alto + Muy Alto (Diagnóstico · IAF)</span>
+            <span class="card-sub">Subregiones con mayor área de incentivos en Alto + Muy Alto (Diag.)</span>
           </div>
           <div class="chart-box tall"><canvas id="chartSubregInc"></canvas></div>
         </div>
         <div class="card rep-panel">
           <div class="card-header">
             <span class="card-title">Obligaciones de Repoblación Expuestas — Ranking (10) Subregiones</span>
-            <span class="card-sub">Hectáreas en riesgo Alto + Muy Alto (Diagnóstico · IAF)</span>
+            <span class="card-sub">Subregiones con mayor área de repoblación en Alto + Muy Alto (Diag.)</span>
           </div>
           <div class="chart-box tall"><canvas id="chartSubregRep"></canvas></div>
         </div>
@@ -1869,7 +1870,18 @@
 
         const allSubs = Array.from(subDMap.values());
         const rank10Sub = [...allSubs]
+          .filter(s => s.pct_alto >= 0.1 || ((subFMap.get(s.key) || {}).pct_alto || 0) >= 0.1)
           .sort((a, b) => b.pct_alto - a.pct_alto)
+          .slice(0, 10);
+
+        const rank10SubInc = [...allSubs]
+          .filter(s => s.inc_ha >= 1)
+          .sort((a, b) => b.inc_ha - a.inc_ha)
+          .slice(0, 10);
+
+        const rank10SubRep = [...allSubs]
+          .filter(s => s.rep_ha >= 1)
+          .sort((a, b) => b.rep_ha - a.rep_ha)
           .slice(0, 10);
 
         const regList = Array.from(regDMap.values()).sort((a, b) => {
@@ -1878,23 +1890,29 @@
           return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
         });
 
+        const regChartList = [...regList]
+          .filter(r => r.pct_alto >= 0.1 || ((regFMap.get(r.key) || {}).pct_alto || 0) >= 0.1)
+          .sort((a, b) => b.pct_alto - a.pct_alto);
+
+        const regZeroList = regList.filter(r => r.pct_alto < 0.1 && ((regFMap.get(r.key) || {}).pct_alto || 0) < 0.1);
+
         const topReg = [...regList].sort((a, b) => b.pct_alto - a.pct_alto)[0];
         const top3SubTxt = rank10Sub.slice(0, 3)
           .map(s => `<strong>${esc(s.key)}</strong> (Región ${esc(s.reg)}: ${fmtNum(s.pct_alto)}%)`)
           .join(', ');
 
-        const r10IncProy = rank10Sub.reduce((acc, s) => acc + s.inc_proy, 0);
-        const r10IncHa = rank10Sub.reduce((acc, s) => acc + s.inc_ha, 0);
-        const r10RepObl = rank10Sub.reduce((acc, s) => acc + s.rep_oblig, 0);
-        const r10RepHa = rank10Sub.reduce((acc, s) => acc + s.rep_ha, 0);
+        const r10IncProy = rank10SubInc.reduce((acc, s) => acc + s.inc_proy, 0);
+        const r10IncHa = rank10SubInc.reduce((acc, s) => acc + s.inc_ha, 0);
+        const r10RepObl = rank10SubRep.reduce((acc, s) => acc + s.rep_oblig, 0);
+        const r10RepHa = rank10SubRep.reduce((acc, s) => acc + s.rep_ha, 0);
 
         const nacIncHa = allSubs.reduce((acc, s) => acc + s.inc_ha, 0);
         const nacRepHa = allSubs.reduce((acc, s) => acc + s.rep_ha, 0);
         const pctIncNac = nacIncHa > 0 ? (100 * r10IncHa / nacIncHa) : 0;
         const pctRepNac = nacRepHa > 0 ? (100 * r10RepHa / nacRepHa) : 0;
 
-        const maxIncSub = [...rank10Sub].sort((a, b) => b.inc_proy - a.inc_proy)[0] || { key: '—', inc_proy: 0 };
-        const maxRepSub = [...rank10Sub].sort((a, b) => b.rep_oblig - a.rep_oblig)[0] || { key: '—', rep_oblig: 0 };
+        const maxIncSub = rank10SubInc[0] || { key: '—', inc_ha: 0, inc_proy: 0 };
+        const maxRepSub = rank10SubRep[0] || { key: '—', rep_ha: 0, rep_oblig: 0 };
 
         // Análisis por tipo de susceptibilidad (nacional)
         const threatOrder = ['integrado', 'incendios', 'sequia', 'deslizamientos', 'heladas'];
@@ -1920,14 +1938,14 @@
               <div class="kpi-foot">Región ${esc(r1.reg)} · ${fmtHaExact(r1.ha_alto)} · Siguen <strong>${esc(r2.key)}</strong> (${fmtNum(r2.pct_alto)}%) y <strong>${esc(r3.key)}</strong> (${fmtNum(r3.pct_alto)}%)</div>
             </div>
             <div class="kpi-card accent-border">
-              <div class="kpi-label">Incentivos en Ranking (10) Subregiones</div>
+              <div class="kpi-label">Incentivos — Ranking (10) Subregiones</div>
               <div class="kpi-value accent">${r10IncProy.toLocaleString('es-GT')} proy.</div>
-              <div class="kpi-foot">${fmtHaExact(r10IncHa)} (<strong>${fmtNum(pctIncNac)}%</strong> del área nacional expuesta) · Foco: <strong>${esc(maxIncSub.key)}</strong> (${maxIncSub.inc_proy.toLocaleString('es-GT')} proy.)</div>
+              <div class="kpi-foot">${fmtHaExact(r10IncHa)} (<strong>${fmtNum(pctIncNac)}%</strong> del área nacional expuesta) · #1: <strong>${esc(maxIncSub.key)}</strong> (${fmtHaExact(maxIncSub.inc_ha)})</div>
             </div>
             <div class="kpi-card rep-border">
-              <div class="kpi-label">Oblig. Repoblación (Ranking 10)</div>
+              <div class="kpi-label">Oblig. Repoblación — Ranking (10)</div>
               <div class="kpi-value rep">${r10RepObl.toLocaleString('es-GT')} oblig.</div>
-              <div class="kpi-foot">${fmtHaExact(r10RepHa)} (<strong>${fmtNum(pctRepNac)}%</strong> del área nacional expuesta) · Foco: <strong>${esc(maxRepSub.key)}</strong> (${maxRepSub.rep_oblig.toLocaleString('es-GT')} oblig.)</div>
+              <div class="kpi-foot">${fmtHaExact(r10RepHa)} (<strong>${fmtNum(pctRepNac)}%</strong> del área nacional expuesta) · #1: <strong>${esc(maxRepSub.key)}</strong> (${fmtHaExact(maxRepSub.rep_ha)})</div>
             </div>
             <div class="kpi-card warn-border">
               <div class="kpi-label">Región INAB y Amenaza Principal</div>
@@ -1938,7 +1956,7 @@
         }
 
         document.getElementById('inabNarrativa').innerHTML = `
-          <p><strong>Ranking (10) Subregiones INAB:</strong> en el diagnóstico quincenal, las subregiones con mayor porcentaje de superficie en susceptibilidad integrada Alta o Muy Alta fueron ${top3SubTxt}. Estas 10 subregiones concentran <span class="hl-accent">${r10IncProy.toLocaleString('es-GT')} proyectos de incentivos</span> (${fmtHaExact(r10IncHa)}, equivalente al ${fmtNum(pctIncNac)}% del área nacional de incentivos en riesgo) y <span class="hl-rep">${r10RepObl.toLocaleString('es-GT')} obligaciones de repoblación</span> (${fmtHaExact(r10RepHa)}, ${fmtNum(pctRepNac)}% del área nacional expuesta).</p>
+          <p><strong>Ranking (10) Subregiones INAB:</strong> en el diagnóstico quincenal, las subregiones con mayor porcentaje de superficie en susceptibilidad integrada Alta o Muy Alta fueron ${top3SubTxt}. En términos de exposición directa, las 10 subregiones con mayor área de incentivos en riesgo concentran <span class="hl-accent">${r10IncProy.toLocaleString('es-GT')} proyectos</span> (${fmtHaExact(r10IncHa)}, equivalente al ${fmtNum(pctIncNac)}% del área nacional expuesta, encabezadas por <strong>${esc(maxIncSub.key)}</strong>), mientras que las 10 subregiones con mayor área de obligaciones de repoblación reúnen <span class="hl-rep">${r10RepObl.toLocaleString('es-GT')} obligaciones</span> (${fmtHaExact(r10RepHa)}, ${fmtNum(pctRepNac)}% del total nacional, lideradas por <strong>${esc(maxRepSub.key)}</strong>).</p>
           <p><strong>Regiones INAB y Tipo de Susceptibilidad:</strong> a nivel regional, <strong>Región ${esc(topReg ? topReg.key : '—')}</strong> registra el mayor porcentaje territorial crítico (${topReg ? fmtNum(topReg.pct_alto) : '—'}%). Por tipo de amenaza en diagnóstico, <strong>${esc(maxThreatInc ? maxThreatInc.name : '—')}</strong> concentra la mayor exposición en Incentivos Forestales con <strong>${maxThreatInc ? maxThreatInc.incD.proy_c45.toLocaleString('es-GT') : '0'} proyectos</strong> sobre <strong>${maxThreatInc ? fmtHaExact(maxThreatInc.incD.ha_c45) : '—'}</strong>.</p>
         `;
 
@@ -1989,22 +2007,32 @@
           }
         });
 
-        // GRÁFICA 2: 10 Regiones INAB (I a X)
+        // GRÁFICA 2: Regiones INAB con susceptibilidad activa (ordenadas de mayor a menor)
+        const regZeroNoteEl = document.getElementById('regInabZeroNote');
+        if (regZeroNoteEl) {
+          if (regZeroList.length > 0) {
+            regZeroNoteEl.textContent = `Sin superficie crítica (<0.1% Alto/MA) en esta quincena: ${regZeroList.map(r => 'Región ' + r.key).join(', ')} (detalle completo I–X en la tabla inferior).`;
+            regZeroNoteEl.style.display = 'block';
+          } else {
+            regZeroNoteEl.style.display = 'none';
+          }
+        }
+
         destroyChart('regInab');
         charts.regInab = new Chart(document.getElementById('chartRegInab'), {
           type: 'bar',
           data: {
-            labels: regList.map(r => `Región ${r.key}`),
+            labels: regChartList.map(r => `Región ${r.key}`),
             datasets: [
               {
                 label: 'Diagnóstico (% Alto/MA)',
-                data: regList.map(r => Number(r.pct_alto.toFixed(1))),
+                data: regChartList.map(r => Number(r.pct_alto.toFixed(1))),
                 backgroundColor: '#b5e65b',
                 borderRadius: 4
               },
               {
                 label: 'Perspectiva 15d (% Alto/MA)',
-                data: regList.map(r => Number(((regFMap.get(r.key) || {}).pct_alto || 0).toFixed(1))),
+                data: regChartList.map(r => Number(((regFMap.get(r.key) || {}).pct_alto || 0).toFixed(1))),
                 backgroundColor: '#f97316',
                 borderRadius: 4
               }
@@ -2017,7 +2045,7 @@
               tooltip: {
                 callbacks: {
                   label: ctx => {
-                    const r = regList[ctx.dataIndex];
+                    const r = regChartList[ctx.dataIndex];
                     if (ctx.datasetIndex === 0) {
                       return `Diag.: ${ctx.raw}% (${fmtHaExact(r.ha_alto)})`;
                     }
@@ -2034,16 +2062,16 @@
           }
         });
 
-        // GRÁFICA 3: Incentivos Forestales Expuestos en Ranking (10) Subregiones (separado)
+        // GRÁFICA 3: Ranking (10) Subregiones con Mayor Área de Incentivos Forestales Expuestos
         destroyChart('subregInc');
         charts.subregInc = new Chart(document.getElementById('chartSubregInc'), {
           type: 'bar',
           data: {
-            labels: rank10Sub.map(s => `${s.key} (Reg. ${s.reg})`),
+            labels: rank10SubInc.map(s => `${s.key} (Reg. ${s.reg})`),
             datasets: [
               {
                 label: 'Incentivos Forestales (ha Alto/MA)',
-                data: rank10Sub.map(s => Math.round(s.inc_ha)),
+                data: rank10SubInc.map(s => Math.round(s.inc_ha)),
                 backgroundColor: '#b5e65b',
                 borderRadius: 4
               }
@@ -2056,7 +2084,7 @@
               tooltip: {
                 callbacks: {
                   label: ctx => {
-                    const s = rank10Sub[ctx.dataIndex];
+                    const s = rank10SubInc[ctx.dataIndex];
                     return `Incentivos: ${fmtHaExact(s.inc_ha)} (${s.inc_proy.toLocaleString('es-GT')} proyectos)`;
                   }
                 }
@@ -2072,16 +2100,16 @@
           }
         });
 
-        // GRÁFICA 4: Obligaciones de Repoblación Expuestas en Ranking (10) Subregiones (separado)
+        // GRÁFICA 4: Ranking (10) Subregiones con Mayor Área de Obligaciones de Repoblación Expuestas
         destroyChart('subregRep');
         charts.subregRep = new Chart(document.getElementById('chartSubregRep'), {
           type: 'bar',
           data: {
-            labels: rank10Sub.map(s => `${s.key} (Reg. ${s.reg})`),
+            labels: rank10SubRep.map(s => `${s.key} (Reg. ${s.reg})`),
             datasets: [
               {
                 label: 'Obligaciones de Repoblación (ha Alto/MA)',
-                data: rank10Sub.map(s => Math.round(s.rep_ha)),
+                data: rank10SubRep.map(s => Math.round(s.rep_ha)),
                 backgroundColor: '#e879f9',
                 borderRadius: 4
               }
@@ -2094,7 +2122,7 @@
               tooltip: {
                 callbacks: {
                   label: ctx => {
-                    const s = rank10Sub[ctx.dataIndex];
+                    const s = rank10SubRep[ctx.dataIndex];
                     return `Repoblación: ${fmtHaExact(s.rep_ha)} (${s.rep_oblig.toLocaleString('es-GT')} obligaciones)`;
                   }
                 }
