@@ -1804,8 +1804,11 @@
           ['Tmax', loocv.tmax_c, '°C'],
           ['Tmed', loocv.tmed_c, '°C'],
           ['Tmin', loocv.tmin_c, '°C'],
-          ['Precipitación', loocv.precip_mm, 'mm']
+          ['Precip. diaria', loocv.precip_mm, 'mm/d']
         ];
+        if (loocv.precip_15d_mm && loocv.precip_15d_mm.wrf_calibrado) {
+          vCards.push(['Precip. 15d', loocv.precip_15d_mm, 'mm']);
+        }
         document.getElementById('valGrid').innerHTML = vCards.map(([lbl, obj, unit]) => {
           if (!obj || !obj.wrf_calibrado) {
             return `<div class="val-item"><div class="v-name">${lbl}</div><div class="v-stat">Sin cruces</div></div>`;

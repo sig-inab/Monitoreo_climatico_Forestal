@@ -855,7 +855,7 @@
           </div>
           <div class="achievement-card">
             <h4>02 · Calibración Multi-Red (~189 Estaciones)</h4>
-            <p>Integra diariamente registros de <strong>ANACAFE e ICC</strong> mediante corrección de residuales con decaimiento espacial y validación <strong>LOOCV</strong>, reduciendo el sesgo de lluvia WRF de −49.8% a +2.3% y elevando la precisión térmica a <strong>R² = 0.902</strong>.</p>
+            <p>Integra diariamente registros de <strong>ANACAFE e ICC</strong> con corrección residual térmica (σ ≈ 38 km) y <strong>Regresión-Kriging adaptativa</strong> en precipitación (σ ≈ 20 km + control de intermitencia) bajo validación <strong>LOOCV</strong>, eliminando el sesgo de lluvia WRF a categoría <strong>Muy Bueno (&lt;10%)</strong> y elevando la precisión térmica a <strong>R² ≈ 0.90</strong>.</p>
           </div>
           <div class="achievement-card">
             <h4>03 · Control de Calidad OMM-488 + Buddy Check</h4>
@@ -955,14 +955,14 @@
         <div class="grid-2">
           <div class="card accent-card">
             <div class="card-header">
-              <span class="card-title">Mejora en Precisión Térmica WRF (R² · LOOCV)</span>
-              <span class="card-sub">WRF Crudo vs. WRF + DEM 20 m + ANACAFE + ICC</span>
+              <span class="card-title">Mejora en Precisión WRF (R² · LOOCV)</span>
+              <span class="card-sub">WRF Crudo vs. WRF Calibrado 250 m (Temperatura + Lluvia 15d)</span>
             </div>
             <div class="chart-box"><canvas id="chartValR2"></canvas></div>
           </div>
           <div class="card accent-card">
             <div class="card-header">
-              <span class="card-title">Reducción de Error RMSE (°C) y Sesgo |PBIAS| (%)</span>
+              <span class="card-title">Reducción de Sesgo |PBIAS| (%) por Variable</span>
               <span class="card-sub">Antes vs. Después · Referencia Moriasi (&lt;10% Muy Bueno)</span>
             </div>
             <div class="chart-box"><canvas id="chartValErr"></canvas></div>
@@ -1043,10 +1043,10 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td class="num">&lt; 10%</td><td><span class="badge badge-ok">Muy Bueno</span></td><td><strong>WRF Calibrado (+2.31% lluvia; −0.24% Tmax)</strong> · ECMWF Diario (+0.62% T2m)</td></tr>
+                  <tr><td class="num">&lt; 10%</td><td><span class="badge badge-ok">Muy Bueno</span></td><td id="moriasiOkCell"><strong>WRF Calibrado (&lt;5% lluvia; &lt;1% Tmax)</strong> · ECMWF Diario T2m</td></tr>
                   <tr><td class="num">10% – 15%</td><td><span class="badge badge-info">Bueno</span></td><td>Margen aceptable en eventos convectivos intensos</td></tr>
                   <tr><td class="num">15% – 25%</td><td><span class="badge badge-warn">Satisfactorio</span></td><td>Límite operativo superior recomendado</td></tr>
-                  <tr><td class="num">≥ 25%</td><td><span class="badge badge-bad">Insatisfactorio</span></td><td>WRF Crudo sin calibración (−49.79% lluvia)</td></tr>
+                  <tr><td class="num">≥ 25%</td><td><span class="badge badge-bad">Insatisfactorio</span></td><td id="moriasiBadCell">WRF Crudo sin calibración (−52.2% lluvia)</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1177,10 +1177,17 @@
 
         <ul class="ref-list">
           <li><strong>Allen, R. G., Pereira, L. S., Raes, D., &amp; Smith, M. (1998).</strong> <em>Crop evapotranspiration: Guidelines for computing crop water requirements</em> (FAO Irrigation and Drainage Paper No. 56). Roma: Organización de las Naciones Unidas para la Alimentación y la Agricultura (FAO).</li>
+          <li><strong>Chappell, A., Renzullo, L. J., Raupach, T. H., &amp; Haylock, M. (2013).</strong> <em>Evaluating geostatistical methods of blending satellite and gauge data to estimate near real-time daily rainfall for Australia.</em> Journal of Hydrology, 493, 105–114.</li>
+          <li><strong>Ebert, E. E. (2008).</strong> <em>Fuzzy verification of high-resolution gridded forecasts: A review and proposed framework.</em> Meteorological Applications, 15(1), 51–64.</li>
           <li><strong>Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., et al. (2015).</strong> <em>The climate hazards infrared precipitation with stations — a new environmental record for monitoring extremes.</em> Scientific Data, 2, 150066.</li>
+          <li><strong>Goovaerts, P. (2000).</strong> <em>Geostatistical approaches for incorporating elevation into the spatial interpolation of rainfall.</em> Journal of Hydrology, 228(1–2), 113–129.</li>
+          <li><strong>Goudenhoofdt, E., &amp; Delobbe, L. (2009).</strong> <em>Evaluation of radar-gauge merging methods for quantitative precipitation estimates.</em> Hydrology and Earth System Sciences, 13, 195–203.</li>
+          <li><strong>Grimes, D. I. F., &amp; Pardo-Igúzquiza, E. (2010).</strong> <em>Geostatistical analysis of rainfall.</em> Geographical Analysis, 42(2), 136–160.</li>
+          <li><strong>Hengl, T., Heuvelink, G. B. M., &amp; Rossiter, D. G. (2007).</strong> <em>About regression-kriging: From equations to case studies.</em> Computers &amp; Geosciences, 33(10), 1301–1315.</li>
           <li><strong>Hosking, J. R. M., &amp; Wallis, J. R. (1997).</strong> <em>Regional Frequency Analysis: An Approach Based on L-Moments.</em> Cambridge University Press.</li>
           <li><strong>Moriasi, D. N., Arnold, J. G., Van Liew, M. W., Bingner, R. L., Harmel, R. D., &amp; Veith, T. L. (2007).</strong> <em>Model evaluation guidelines for systematic quantification of accuracy in watershed simulations.</em> Transactions of the ASABE, 50(3), 885–900.</li>
           <li><strong>Organización Meteorológica Mundial (OMM).</strong> <em>Guía de Prácticas Climatológicas</em> (OMM-N° 100 / OMM-N° 488 Control de Calidad), <em>Guía del usuario del SPI</em> (OMM-N° 1090, 2012), <em>Manual de indicadores e índices de sequía</em> (OMM-N° 1173, 2016) y <em>Directrices sobre el cálculo de normales climáticas 1991–2020</em> (OMM-N° 1203, 2017).</li>
+          <li><strong>Roberts, N. M., &amp; Lean, H. W. (2008).</strong> <em>Scale-selective verification of rainfall accumulations from high-resolution forecasts of convective events.</em> Monthly Weather Review, 136(1), 78–97.</li>
           <li><strong>Stagge, J. H., Tallaksen, L. M., Gudmundsson, L., Van Loon, A. F., &amp; Stahl, K. (2015).</strong> <em>Candidate distributions for climatological drought indices (SPI and SPEI).</em> International Journal of Climatology, 35(13), 4027–4040.</li>
           <li><strong>Vega-Nieva, D. J., Briseño-Reyes, J., Nava-Miranda, M. G., et al. (2018).</strong> <em>Developing models to predict the number of fire hotspots from an accumulated fuel dryness index by vegetation type and region in Mexico.</em> Forests, 9(4), 190.</li>
           <li><strong>Vicente-Serrano, S. M., Beguería, S., &amp; López-Moreno, J. I. (2010).</strong> <em>A multiscalar drought index sensitive to global warming: The Standardized Precipitation Evapotranspiration Index (SPEI).</em> Journal of Climate, 23(7), 1696–1718.</li>
@@ -1261,12 +1268,21 @@
         // Prioriza métricas vivas de susceptibilidad_quincenal.json y cae al benchmark oficial de layer_docs.json
         const liveLoocv = SUSC && SUSC.meta && SUSC.meta.loocv;
         if (liveLoocv && liveLoocv.tmax_c && liveLoocv.tmax_c.wrf_calibrado) {
-          return [
+          const rows = [
             { variable: 'Tmax (°C)', n: liveLoocv.tmax_c.n_muestras, wrf_crudo: liveLoocv.tmax_c.wrf_crudo, wrf_calibrado: liveLoocv.tmax_c.wrf_calibrado },
             { variable: 'Tmed (°C)', n: liveLoocv.tmed_c.n_muestras, wrf_crudo: liveLoocv.tmed_c.wrf_crudo, wrf_calibrado: liveLoocv.tmed_c.wrf_calibrado },
             { variable: 'Tmin (°C)', n: liveLoocv.tmin_c.n_muestras, wrf_crudo: liveLoocv.tmin_c.wrf_crudo, wrf_calibrado: liveLoocv.tmin_c.wrf_calibrado },
-            { variable: 'Precipitación (mm)', n: liveLoocv.precip_mm.n_muestras, wrf_crudo: liveLoocv.precip_mm.wrf_crudo, wrf_calibrado: liveLoocv.precip_mm.wrf_calibrado }
+            { variable: 'Precipitación diaria (mm/d)', n: liveLoocv.precip_mm.n_muestras, wrf_crudo: liveLoocv.precip_mm.wrf_crudo, wrf_calibrado: liveLoocv.precip_mm.wrf_calibrado }
           ];
+          if (liveLoocv.precip_15d_mm && liveLoocv.precip_15d_mm.wrf_calibrado) {
+            rows.push({
+              variable: 'Precipitación acumulada 15d (mm)',
+              n: liveLoocv.precip_15d_mm.n_muestras,
+              wrf_crudo: liveLoocv.precip_15d_mm.wrf_crudo,
+              wrf_calibrado: liveLoocv.precip_15d_mm.wrf_calibrado
+            });
+          }
+          return rows;
         }
         const vm = (DOCS && DOCS.validacion_metodologica) || {};
         return vm.benchmark_loocv_15d_anacafe_icc || vm.benchmark_loocv_15d || [];
@@ -1279,7 +1295,7 @@
         const totalLayers = layers.length;
         const wrfRows = getWrfBenchRows();
         const tmedRow = wrfRows.find(r => r.variable.startsWith('Tmed'));
-        const ppRow = wrfRows.find(r => r.variable.startsWith('Precip'));
+        const ppRow = wrfRows.find(r => r.variable.includes('diaria')) || wrfRows.find(r => r.variable.startsWith('Precip'));
 
         const engine = CLIM_OMM && CLIM_OMM.drought_index_engine ? CLIM_OMM.drought_index_engine : 'climate_indices (SPEI GLO / SPI PE3)';
         document.getElementById('heroMetaChips').innerHTML = `
@@ -1366,20 +1382,20 @@
         const diagSpan = (SUSC && SUSC.meta && SUSC.meta.diag_start) ? `${SUSC.meta.diag_start} al ${SUSC.meta.diag_end}` : '';
 
         document.getElementById('validacionNarrativa').innerHTML = `
-          <p><strong>Metodología de validación cruzada (LOOCV):</strong> cada estación meteorológica automática de las redes <strong>ANACAFE e ICC</strong> (~189 estaciones depuradas bajo OMM-488) se oculta temporalmente del ajuste, se predice su valor empleando únicamente el modelo calibrado con las estaciones restantes y se compara contra la medición real en tierra. Este protocolo cuantifica el desempeño real esperado en áreas forestales sin instrumentos.</p>
+          <p><strong>Metodología de validación cruzada (LOOCV):</strong> cada estación meteorológica automática de las redes <strong>ANACAFE e ICC</strong> (~189 estaciones depuradas bajo OMM-488) se oculta temporalmente del ajuste, se predice su valor empleando únicamente el modelo calibrado con las estaciones restantes y se compara contra la medición real en tierra. En precipitación se aplica <strong>Regresión-Kriging adaptativa</strong> con radio corto (σ = 0.18° ≈ 20 km; Goovaerts, 2000; Hengl et al., 2007), ganancia diaria β ∈ [0, 1] y control suave de intermitencia seco/húmedo (Chappell et al., 2013), evaluada tanto a escala <strong>diaria puntual</strong> como en el <strong>acumulado quincenal de 15 días</strong> que alimenta los mapas de susceptibilidad (Ebert, 2008; Roberts &amp; Lean, 2008).</p>
           <p><strong>Fusión espacial complementaria:</strong> ${esc(vm.justificacion_chirps || 'La calibración diaria con estaciones limpias ANACAFE + ICC elimina el sesgo donde existe red en tierra, mientras CHIRPS v3.0 corrige multiplicativamente el sesgo convectivo en zonas sin estaciones y aporta la normal climática OMM 1991–2020.')}</p>
         `;
 
-        // Gráfica R² (solo variables térmicas)
-        const tempRows = wrfRows.filter(r => !r.variable.startsWith('Precip'));
+        // Gráfica R² (variables térmicas + acumulado quincenal 15d cuando está disponible)
+        const r2Rows = wrfRows.filter(r => !r.variable.includes('diaria'));
         destroyChart('valR2');
         charts.valR2 = new Chart(document.getElementById('chartValR2'), {
           type: 'bar',
           data: {
-            labels: tempRows.map(r => r.variable),
+            labels: r2Rows.map(r => r.variable.replace('Precipitación acumulada 15d (mm)', 'Precip. 15d (mm)')),
             datasets: [
-              { label: 'WRF Crudo (R²)', data: tempRows.map(r => r.wrf_crudo.r2), backgroundColor: 'rgba(163,163,163,0.45)', borderRadius: 4 },
-              { label: 'WRF Calibrado 250 m (R²)', data: tempRows.map(r => r.wrf_calibrado.r2), backgroundColor: '#b5e65b', borderRadius: 4 }
+              { label: 'WRF Crudo (R²)', data: r2Rows.map(r => Math.max(0, r.wrf_crudo.r2)), backgroundColor: 'rgba(163,163,163,0.45)', borderRadius: 4 },
+              { label: 'WRF Calibrado 250 m (R²)', data: r2Rows.map(r => Math.max(0, r.wrf_calibrado.r2)), backgroundColor: '#b5e65b', borderRadius: 4 }
             ]
           },
           options: {
@@ -1392,12 +1408,14 @@
           }
         });
 
-        // Gráfica RMSE (térmicas) + |PBIAS| lluvia escalado en barra agrupada clara: mejor mostrar |PBIAS| en las 4 variables
+        // Gráfica |PBIAS| en todas las variables WRF
         destroyChart('valErr');
         charts.valErr = new Chart(document.getElementById('chartValErr'), {
           type: 'bar',
           data: {
-            labels: wrfRows.map(r => r.variable),
+            labels: wrfRows.map(r => r.variable
+              .replace('Precipitación diaria (mm/d)', 'Precip. diaria')
+              .replace('Precipitación acumulada 15d (mm)', 'Precip. 15d')),
             datasets: [
               { label: '|PBIAS| WRF Crudo (%)', data: wrfRows.map(r => Math.abs(r.wrf_crudo.pbias_pct)), backgroundColor: '#f97316', borderRadius: 4 },
               { label: '|PBIAS| WRF Calibrado (%)', data: wrfRows.map(r => Math.abs(r.wrf_calibrado.pbias_pct)), backgroundColor: '#22c55e', borderRadius: 4 }
@@ -1410,7 +1428,7 @@
               tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
             },
             scales: {
-              x: { ticks: { color: '#ffffff', font: { size: 11 } }, grid: { display: false } },
+              x: { ticks: { color: '#ffffff', font: { size: 10.5 } }, grid: { display: false } },
               y: { ticks: { color: '#a3a3a3', font: { size: 10.5 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.07)' } }
             }
           }
@@ -1421,7 +1439,7 @@
         document.getElementById('tblValWrf').innerHTML = wrfRows.map(r => {
           const cr = r.wrf_crudo || {};
           const cal = r.wrf_calibrado || {};
-          const unit = r.variable.includes('mm') ? 'mm' : '°C';
+          const unit = r.variable.includes('mm/d') ? 'mm/d' : (r.variable.includes('mm') ? 'mm' : '°C');
           return `<tr>
             <td><strong>${esc(r.variable)}</strong></td>
             <td class="num">${Number(r.n || 0).toLocaleString('es-GT')}</td>
@@ -1430,6 +1448,22 @@
             <td>${pbiasBadge(cal.pbias_pct)}</td>
           </tr>`;
         }).join('');
+
+        // Actualizar celdas dinámicas de Moriasi
+        const ppDaily = wrfRows.find(r => r.variable.includes('diaria')) || wrfRows.find(r => r.variable.startsWith('Precip'));
+        const tmaxRow = wrfRows.find(r => r.variable.startsWith('Tmax'));
+        const okCell = document.getElementById('moriasiOkCell');
+        const badCell = document.getElementById('moriasiBadCell');
+        if (okCell && ppDaily && tmaxRow) {
+          const pbPp = ppDaily.wrf_calibrado.pbias_pct;
+          const pbTx = tmaxRow.wrf_calibrado.pbias_pct;
+          const dailyT2Pb = VAL_DAILY && VAL_DAILY.temperature_2m && VAL_DAILY.temperature_2m.post_hybrid_loocv ? VAL_DAILY.temperature_2m.post_hybrid_loocv.pbias : null;
+          okCell.innerHTML = `<strong>WRF Calibrado (${pbPp >= 0 ? '+' : ''}${fmtNum(pbPp, 2)}% lluvia; ${pbTx >= 0 ? '+' : ''}${fmtNum(pbTx, 2)}% Tmax)</strong>${dailyT2Pb != null ? ` · ECMWF Diario (${dailyT2Pb >= 0 ? '+' : ''}${fmtNum(dailyT2Pb, 2)}% T2m)` : ''}`;
+        }
+        if (badCell && ppDaily) {
+          const pbRaw = ppDaily.wrf_crudo.pbias_pct;
+          badCell.textContent = `WRF Crudo sin calibración (${pbRaw >= 0 ? '+' : ''}${fmtNum(pbRaw, 2)}% lluvia)`;
+        }
 
         // Tabla 2 + Semivariograma: Monitoreo Diario
         if (VAL_DAILY && VAL_DAILY.temperature_2m) {

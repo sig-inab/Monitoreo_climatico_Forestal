@@ -669,16 +669,20 @@ def calibrate_daily_grid_with_stations(
     is_precip: bool = False,
 ):
     """
-    Calibración diaria de residuales (Estaciones ANACAFE - WRF+DEM) con decaimiento
-    gaussiano por distancia para respetar el WRF oficial donde no hay red de estaciones.
-    Calcula métricas LOOCV (antes y después) para trazabilidad científica.
+    Calibración diaria con estaciones limpias OMM-488 (ANACAFE + ICC privado):
+      - Temperatura: corrección de residuales con decaimiento gaussiano (sigma=0.35°, ~38 km).
+      - Precipitación: Regresión-Kriging (Hengl et al., 2007; Goudenhoofdt & Delobbe, 2009)
+        con radio específico corto (sigma=0.18°, ~20 km; Goovaerts, 2000), ganancia adaptativa
+        beta en [0, 1] para la deriva WRF y control suave de intermitencia seco/húmedo
+        (Chappell et al., 2013), retornando suavemente al WRF oficial fuera de la red.
+    Calcula métricas LOOCV (sin fuga de información) para trazabilidad científica.
     """
     if not stations or grid_250m is None:
         return grid_250m, []
 
     H, W = grid_250m.shape
     lon_min, lat_min, lon_max, lat_max = BBOX_GT
-    pts_lat, pts_lon, obs_vals, mod_vals = [], [], [], []
+    pts_lat, pts_lon, obs_vals, mod_vals, st_ids = [], [], [], [], []
 
     for st in stations:
         ov = st.get(var_key)
@@ -702,6 +706,7 @@ def calibrate_daily_grid_with_stations(
         pts_lon.append(st["lon"])
         obs_vals.append(ov)
         mod_vals.append(mv)
+        st_ids.append(str(st.get("id") or f"{st['lat']:.4f},{st['lon']:.4f}"))
 
     n = len(obs_vals)
     if n < 5:
@@ -713,48 +718,117 @@ def calibrate_daily_grid_with_stations(
     mod_arr = np.array(mod_vals, dtype=np.float32)
     res_arr = obs_arr - mod_arr
 
-    # Validación LOOCV sobre las estaciones del día
-    inv_2s2 = 1.0 / (2.0 * sigma_deg * sigma_deg)
+    sigma_eff = 0.18 if (is_precip and sigma_deg >= 0.30) else float(sigma_deg)
+    inv_2s2 = 1.0 / (2.0 * sigma_eff * sigma_eff)
     d2_mat = (pts_lat[:, None] - pts_lat[None, :]) ** 2 + (pts_lon[:, None] - pts_lon[None, :]) ** 2
     w_mat = np.exp(-d2_mat * inv_2s2)
     np.fill_diagonal(w_mat, 0.0)
     w_sum = w_mat.sum(axis=1)
-    # Factor de amortiguación suave (ridge = 0.25) para evitar extrapolación brusca
-    loocv_corr = (w_mat @ res_arr) / (w_sum + 0.25)
-    loocv_pred = mod_arr + loocv_corr
-    if is_precip:
-        loocv_pred = np.maximum(loocv_pred, 0.0)
 
-    loocv_pairs = list(zip(obs_arr.tolist(), mod_arr.tolist(), loocv_pred.tolist()))
-
-    # Interpolación rápida sobre malla gruesa (184x184) y upsampling bilineal a 1840x1840
     ch, cw = 184, 184
     clats = np.linspace(lat_max, lat_min, ch, dtype=np.float32)
     clons = np.linspace(lon_min, lon_max, cw, dtype=np.float32)
     d2_lat = (clats[:, None] - pts_lat[None, :]) ** 2  # (ch, n)
     d2_lon = (clons[:, None] - pts_lon[None, :]) ** 2  # (cw, n)
-
-    corr_coarse = np.zeros((ch, cw), dtype=np.float32)
-    wsum_coarse = np.full((ch, cw), 0.35, dtype=np.float32)  # decaimiento a 0 lejos de estaciones
-    for i in range(n):
-        wi = np.exp(-(d2_lat[:, i:i+1] + d2_lon[None, :, i]) * inv_2s2)
-        corr_coarse += wi * res_arr[i]
-        wsum_coarse += wi
-    corr_coarse = corr_coarse / wsum_coarse
-
-    # Remuestrear campo suave de corrección a 1840x1840
     rr = np.linspace(0, ch - 1, H, dtype=np.float32)
     cc = np.linspace(0, cw - 1, W, dtype=np.float32)
-    corr_250m = map_coordinates(
-        corr_coarse,
-        [np.broadcast_to(rr[:, None], (H, W)), np.broadcast_to(cc[None, :], (H, W))],
-        order=1,
-        mode="nearest",
-    ).astype(np.float32)
+    coords_250 = [np.broadcast_to(rr[:, None], (H, W)), np.broadcast_to(cc[None, :], (H, W))]
 
-    out = grid_250m + corr_250m
-    if is_precip:
-        out = np.maximum(out, 0.0)
+    if not is_precip:
+        # Temperatura: corrección residual gaussiana estándar (mantiene R² ~0.90)
+        loocv_corr = (w_mat @ res_arr) / (w_sum + 0.25)
+        loocv_pred = mod_arr + loocv_corr
+        loocv_pairs = list(zip(obs_arr.tolist(), mod_arr.tolist(), loocv_pred.tolist(), st_ids))
+
+        corr_coarse = np.zeros((ch, cw), dtype=np.float32)
+        wsum_coarse = np.full((ch, cw), 0.35, dtype=np.float32)
+        for i in range(n):
+            wi = np.exp(-(d2_lat[:, i:i+1] + d2_lon[None, :, i]) * inv_2s2)
+            corr_coarse += wi * res_arr[i]
+            wsum_coarse += wi
+        corr_coarse = corr_coarse / wsum_coarse
+        corr_250m = map_coordinates(corr_coarse, coords_250, order=1, mode="nearest").astype(np.float32)
+        out = grid_250m + corr_250m
+        return out.astype(np.float32), loocv_pairs
+
+    # ── PRECIPITACIÓN: REGRESIÓN-KRIGING ADAPTATIVA + CONTROL DE INTERMITENCIA ──
+    wet_ind = (obs_arr >= 0.2).astype(np.float32)
+    ridge_pp = 0.15
+
+    # 1) Validación cruzada estricta LOOCV (parámetros beta y ratio estimados sin la estación i)
+    loocv_pred = np.zeros(n, dtype=np.float32)
+    obs64 = obs_arr.astype(np.float64)
+    mod64 = mod_arr.astype(np.float64)
+    sum_o_all = float(np.sum(obs64))
+    sum_m_all = float(np.sum(mod64))
+    sum_mm_all = float(np.sum(mod64 * mod64))
+    sum_mo_all = float(np.sum(mod64 * obs64))
+    nm1 = max(n - 1, 1)
+
+    for i in range(n):
+        so = sum_o_all - obs64[i]
+        sm = sum_m_all - mod64[i]
+        mo = so / nm1
+        mm = sm / nm1
+        vm = (sum_mm_all - mod64[i] * mod64[i]) / nm1 - mm * mm
+        cmo = (sum_mo_all - mod64[i] * obs64[i]) / nm1 - mm * mo
+        beta_i = float(np.clip(cmo / vm, 0.0, 1.0)) if vm > 1e-4 else 0.0
+        ratio_i = float(np.clip(so / max(sm, 0.5), 0.5, 2.0)) if so > 0.5 else 1.0
+
+        ws = float(w_sum[i])
+        alpha_i = ws / (ws + ridge_pp)
+        if ws > 1e-6:
+            y_loc_i = float(np.dot(w_mat[i], obs_arr)) / ws
+            m_loc_i = float(np.dot(w_mat[i], mod_arr)) / ws
+            p_wet_i = float(np.dot(w_mat[i], wet_ind)) / ws
+        else:
+            y_loc_i = float(mod_arr[i]) * ratio_i
+            m_loc_i = float(mod_arr[i])
+            p_wet_i = 1.0 if mod_arr[i] >= 0.2 else 0.0
+
+        rk_i = max(0.0, y_loc_i + beta_i * (float(mod_arr[i]) - m_loc_i))
+        pred_i = alpha_i * rk_i + (1.0 - alpha_i) * (float(mod_arr[i]) * ratio_i)
+        if ws > 0.20 and p_wet_i < 0.08 and float(mod_arr[i]) < 0.2:
+            pred_i = 0.0
+        loocv_pred[i] = max(0.0, pred_i)
+
+    loocv_pairs = list(zip(obs_arr.tolist(), mod_arr.tolist(), loocv_pred.tolist(), st_ids))
+
+    # 2) Aplicación espacial en malla 250 m (retorna al WRF oficial donde no hay estaciones)
+    mm_all = sum_m_all / n
+    mo_all = sum_o_all / n
+    vm_all = sum_mm_all / n - mm_all * mm_all
+    cmo_all = sum_mo_all / n - mm_all * mo_all
+    beta_all = float(np.clip(cmo_all / vm_all, 0.0, 1.0)) if vm_all > 1e-4 else 0.0
+
+    wsum_c = np.zeros((ch, cw), dtype=np.float32)
+    yw_c = np.zeros((ch, cw), dtype=np.float32)
+    mw_c = np.zeros((ch, cw), dtype=np.float32)
+    pw_c = np.zeros((ch, cw), dtype=np.float32)
+    for i in range(n):
+        wi = np.exp(-(d2_lat[:, i:i+1] + d2_lon[None, :, i]) * inv_2s2)
+        wsum_c += wi
+        yw_c += wi * obs_arr[i]
+        mw_c += wi * mod_arr[i]
+        if wet_ind[i] > 0.5:
+            pw_c += wi
+
+    safe_ws = np.maximum(wsum_c, 1e-6)
+    yloc_c = np.where(wsum_c > 1e-6, yw_c / safe_ws, 0.0)
+    mloc_c = np.where(wsum_c > 1e-6, mw_c / safe_ws, 0.0)
+    pwet_c = np.where(wsum_c > 1e-6, pw_c / safe_ws, 1.0)
+
+    wsum_250 = map_coordinates(wsum_c, coords_250, order=1, mode="nearest").astype(np.float32)
+    yloc_250 = map_coordinates(yloc_c, coords_250, order=1, mode="nearest").astype(np.float32)
+    mloc_250 = map_coordinates(mloc_c, coords_250, order=1, mode="nearest").astype(np.float32)
+    pwet_250 = map_coordinates(pwet_c, coords_250, order=1, mode="nearest").astype(np.float32)
+
+    alpha_250 = wsum_250 / (wsum_250 + ridge_pp)
+    rk_250 = np.maximum(0.0, yloc_250 + beta_all * (grid_250m - mloc_250))
+    # Fuera de la red de estaciones (alpha -> 0, ej. Petén/Izabal), conserva WRF oficial 250 m para fusión CHIRPS
+    out = alpha_250 * rk_250 + (1.0 - alpha_250) * grid_250m
+    out = np.where((wsum_250 > 0.20) & (pwet_250 < 0.08) & (grid_250m < 0.2), 0.0, out)
+    out = np.maximum(out, 0.0)
     return out.astype(np.float32), loocv_pairs
 
 
@@ -787,46 +861,117 @@ def summarize_loocv(pairs: list) -> dict:
     }
 
 
+def summarize_loocv_15d(pairs: list, min_days: int = 10) -> dict:
+    """
+    Validación LOOCV sobre precipitación acumulada quincenal (15 días) por estación,
+    escala operativa real que alimenta los mapas SPPIF, CDI-WRF y Deslizamientos
+    (Ebert, 2008; Roberts & Lean, 2008).
+    """
+    by_st = {}
+    for p in pairs:
+        if len(p) < 4:
+            continue
+        obs_v, raw_v, cal_v, sid = p[0], p[1], p[2], p[3]
+        acc = by_st.get(sid)
+        if acc is None:
+            by_st[sid] = [float(obs_v), float(raw_v), float(cal_v), 1]
+        else:
+            acc[0] += float(obs_v)
+            acc[1] += float(raw_v)
+            acc[2] += float(cal_v)
+            acc[3] += 1
+    agg_pairs = [(v[0], v[1], v[2]) for v in by_st.values() if v[3] >= min_days]
+    if len(agg_pairs) < 5:
+        agg_pairs = [(v[0], v[1], v[2]) for v in by_st.values() if v[3] >= 5]
+    return summarize_loocv(agg_pairs)
+
+
 # ── FUSIÓN MULTIPLICATIVA DE SESGO CHIRPS v3.0 (OMM-1090 / FUNK ET AL. 2015) ─
 def _discover_chirps_daily_urls(years_list: list) -> tuple:
-    """Descubre archivos diarios CHIRPS v3.0 (UCSB CHC) con respaldo automático a v2.0."""
+    """Descubre archivos diarios CHIRPS v3.0 (UCSB CHC, COGs y GeoTIFFs) con reintento y respaldo a v2.0."""
     available = {}
     used_v3 = False
+    headers = {"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}
+
+    def _get_retry(url: str, timeout: int = 18):
+        for attempt in range(2):
+            try:
+                r = requests.get(url, headers=headers, timeout=timeout)
+                if r.status_code == 429:
+                    time.sleep(2.5 * (attempt + 1))
+                    continue
+                return r
+            except Exception:
+                if attempt == 0:
+                    time.sleep(2.0)
+                else:
+                    raise
+        return None
 
     def _scan(base_u: str, is_v3: bool):
         nonlocal used_v3
         try:
-            r = requests.get(base_u, headers={"User-Agent": "Mozilla/5.0 SIG-INAB/3.0"}, timeout=25)
-            if r.status_code != 200:
-                return
+            r = _get_retry(base_u, timeout=18)
+            if r is None or r.status_code != 200:
+                return 0
             pat = (
                 r'href="(chirps-v3\.0[^"]*?(\d{4})\.(\d{2})\.(\d{2})\.(?:tif|cog)(?:\.gz)?)"'
                 if is_v3
                 else r'href="(chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})\.tif(?:\.gz)?)"'
             )
+            found = 0
             for m in re.finditer(pat, r.text, flags=re.IGNORECASE):
                 fn, y_s, m_s, d_s = m.groups()
                 d_iso = f"{y_s}-{m_s}-{d_s}"
                 if d_iso not in available or (is_v3 and "CHIRPS-2.0" in available[d_iso]):
                     available[d_iso] = base_u + fn
+                    found += 1
                     if is_v3:
                         used_v3 = True
+            return found
         except Exception as exc:
             print(f"  Aviso escaneo CHIRPS ({base_u}): {type(exc).__name__}", flush=True)
+            return 0
 
+    v3_root = "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/"
     for y_q in years_list:
         for base_u in (
-            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/prelim/sat/{y_q}/",
-            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/sat/{y_q}/",
-            f"https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl/{y_q}/",
+            f"{v3_root}prelim/sat/cogs/{y_q}/",
+            f"{v3_root}prelim/sat/{y_q}/",
+            f"{v3_root}prelim/sat/tifs/{y_q}/",
+            f"{v3_root}final/sat/cogs/{y_q}/",
+            f"{v3_root}final/sat/{y_q}/",
+            f"{v3_root}final/sat/tifs/{y_q}/",
+            f"{v3_root}final/rnl/cogs/{y_q}/",
+            f"{v3_root}final/rnl/{y_q}/",
+            f"{v3_root}final/rnl/tifs/{y_q}/",
         ):
             _scan(base_u, True)
-        if not used_v3:
-            for base_u in (
-                f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y_q}/",
-                f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y_q}/",
-            ):
-                _scan(base_u, False)
+
+    if not used_v3:
+        try:
+            r_idx = _get_retry(v3_root, timeout=12)
+            if r_idx is not None and r_idx.status_code == 200:
+                sub1 = [m.group(1) for m in re.finditer(r'href="([a-zA-Z0-9._-]+/)"', r_idx.text) if not m.group(1).startswith(".")]
+                for s1 in sub1[:6]:
+                    u1 = v3_root + s1
+                    r2 = _get_retry(u1, timeout=10)
+                    if r2 is None or r2.status_code != 200:
+                        continue
+                    for y_q in years_list:
+                        _scan(f"{u1}{y_q}/", True)
+                        _scan(f"{u1}cogs/{y_q}/", True)
+                        _scan(f"{u1}tifs/{y_q}/", True)
+        except Exception:
+            pass
+
+    # Respaldo automático CHIRPS v2.0 para cualquier fecha aún no disponible en v3.0
+    for y_q in years_list:
+        for base_u in (
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/prelim/global_daily/tifs/p05/{y_q}/",
+            f"https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05/{y_q}/",
+        ):
+            _scan(base_u, False)
 
     return available, ("CHIRPS v3.0" if used_v3 else "CHIRPS v2.0")
 
@@ -919,7 +1064,7 @@ def apply_chirps_v3_bias_merging(
     pp_ch_sum = np.zeros((H, W), dtype=np.float32)
     pp_wrf_ov = np.zeros((H, W), dtype=np.float32)
     ok_days = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
         for d_iso, ch_arr in ex.map(_fetch_one, matched_dates):
             if ch_arr is not None:
                 pp_ch_sum += ch_arr
@@ -1085,7 +1230,7 @@ def fetch_wrf_diagnostic_window(
         if pp is not None:
             pp = np.maximum(pp * oro_factor, 0.0)
             pp, pairs_p = calibrate_daily_grid_with_stations(
-                pp, st_day, "precip", lats_1d, lons_1d, max_abs_resid=85.0, is_precip=True
+                pp, st_day, "precip", lats_1d, lons_1d, max_abs_resid=85.0, sigma_deg=0.18, is_precip=True
             )
             loocv_pp.extend(pairs_p)
             pp_by_date[dt_str] = pp
@@ -1207,6 +1352,7 @@ def fetch_wrf_diagnostic_window(
             "tmed_c": summarize_loocv(loocv_tmed),
             "tmin_c": summarize_loocv(loocv_tmin),
             "precip_mm": summarize_loocv(loocv_pp),
+            "precip_15d_mm": summarize_loocv_15d(loocv_pp, min_days=10),
         },
     }
 
@@ -2437,7 +2583,8 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
         f"- **Tmax (°C):** {json.dumps(loocv.get('tmax_c'), ensure_ascii=False)}",
         f"- **Tmed (°C):** {json.dumps(loocv.get('tmed_c'), ensure_ascii=False)}",
         f"- **Tmin (°C):** {json.dumps(loocv.get('tmin_c'), ensure_ascii=False)}",
-        f"- **Precipitación (mm):** {json.dumps(loocv.get('precip_mm'), ensure_ascii=False)}",
+        f"- **Precipitación diaria (mm/d):** {json.dumps(loocv.get('precip_mm'), ensure_ascii=False)}",
+        f"- **Precipitación acumulada 15 días (mm):** {json.dumps(loocv.get('precip_15d_mm'), ensure_ascii=False)}",
         f"- **Fusión Multiplicativa {ca.get('version', 'CHIRPS v3.0')} (zonas sin cobertura ANACAFE):** {json.dumps(ca, ensure_ascii=False)}",
         "- **Nota metodológica completa (PBIAS y umbrales Moriasi et al., 2007):** ver `ficha_tecnica_validacion_wrf.md`.",
     ]
@@ -2498,7 +2645,13 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
     )
 
     loocv_rows_html = ""
-    for var_key, var_lbl, unit in [("tmax_c", "Tmax", "°C"), ("tmed_c", "Tmed", "°C"), ("tmin_c", "Tmin", "°C"), ("precip_mm", "Precipitación", "mm")]:
+    for var_key, var_lbl, unit in [
+        ("tmax_c", "Tmax", "°C"),
+        ("tmed_c", "Tmed", "°C"),
+        ("tmin_c", "Tmin", "°C"),
+        ("precip_mm", "Precipitación diaria", "mm/d"),
+        ("precip_15d_mm", "Precipitación acumulada 15d", "mm"),
+    ]:
         obj = loocv.get(var_key) or {}
         cr = obj.get("wrf_crudo") or {}
         cal = obj.get("wrf_calibrado") or {}
