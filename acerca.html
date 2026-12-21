@@ -1508,7 +1508,7 @@
           `;
 
           document.getElementById('moranBox').innerHTML = `
-            <p><strong>Diagnóstico de autocorrelación espacial (I de Moran):</strong> en Temperatura 2 m calibrada, <strong>I = ${fmtNum(t2.morans_i_residuals, 4)}</strong> (y en Precipitación diaria, <strong>I = ${fmtNum(pp.morans_i_residuals, 4)}</strong>). Valores tan cercanos a <code>0.0</code> confirman que los residuales se distribuyen aleatoriamente en el espacio, demostrando que la desagregación DEM + corrección híbrida eliminó sesgos regionales sistemáticos.</p>
+            <p><strong>Diagnóstico de autocorrelación espacial (I de Moran):</strong> en Temperatura 2 m calibrada, <strong>I = ${fmtNum(t2.morans_i_residuals, 4)}</strong> (y en Precipitación diaria, <strong>I = ${fmtNum(pp.morans_i_residuals, 4)}</strong>). Valores tan cercanos a <code>0.0</code> confirman que los residuales se distribuyen aleatoriamente en el espacio, demostrando que la desagregación DEM + corrección híbrida eliminó sesgos regionales sistemáticos. <em>Nota: al evaluar un único día calendario con emparejamiento estricto de fecha (±1 día), en jornadas predominantemente secas el error en milímetros (MAE y RMSE) es el indicador más representativo del ajuste real.</em></p>
           `;
 
           const sv = t2.semivariogram || [];
