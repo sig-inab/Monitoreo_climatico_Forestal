@@ -1496,14 +1496,14 @@
               <td class="num"><strong>${fmtNum(post.pbias, 2)}%</strong></td>
               <td class="num"><strong>${fmtNum(post.nse, 3)}</strong></td>
             </tr>
-            <tr>
-              <td>Precipitación Diaria (CHIRPS/IFS)</td>
-              <td class="num">${pm.n || pp.stations_n || '—'}</td>
-              <td class="num">${fmtNum(pm.r2, 3)}</td>
-              <td class="num">${fmtNum(pm.rmse, 2)} mm</td>
-              <td class="num">${fmtNum(pm.mae, 2)} mm</td>
-              <td class="num">${fmtNum(pm.pbias, 1)}%</td>
-              <td class="num">${fmtNum(pm.nse, 3)}</td>
+            <tr style="background:rgba(181,230,91,0.06);">
+              <td><strong>Precipitación Diaria · Híbrido RK (LOOCV)</strong></td>
+              <td class="num"><strong>${pm.n || pp.stations_n || '—'}</strong></td>
+              <td class="num"><strong style="color:#b5e65b;">${fmtNum(pm.r2, 3)}</strong></td>
+              <td class="num"><strong>${fmtNum(pm.rmse, 2)} mm</strong></td>
+              <td class="num"><strong>${fmtNum(pm.mae, 2)} mm</strong></td>
+              <td class="num"><strong>${fmtNum(pm.pbias, 1)}%</strong></td>
+              <td class="num"><strong>${fmtNum(pm.nse, 3)}</strong></td>
             </tr>
           `;
 

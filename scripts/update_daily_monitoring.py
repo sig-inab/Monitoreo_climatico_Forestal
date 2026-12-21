@@ -1341,22 +1341,44 @@ def export_ifs_72h_shifts_json(ifs_data: dict, out_path: str):
 # ── 5. CALIBRACIÓN HÍBRIDA CON ESTACIONES ANACAFE + VALIDACIÓN LOOCV ─────────
 def calibrate_and_validate_with_anacafe(
     anacafe_geojson_path: str,
-    bbox,
+    bbox: tuple,
     lats_1d: np.ndarray,
     lons_1d: np.ndarray,
     temp_field: np.ndarray,
     precip_field: np.ndarray,
+    target_date_iso: str = "",
 ):
     """
-    Aplica corrección híbrida de sesgo espacial (IDW acotado según OMM-1090) usando
-    las estaciones activas de ANACAFE y calcula métricas honestas mediante validación
-    cruzada Leave-One-Out (LOOCV): R², RMSE, MAE, PBIAS, NSE, Moran's I y semivariograma.
+    Aplica calibración híbrida con emparejamiento estricto por fecha (|Δt| <= 1 día)
+    sobre estaciones limpias ANACAFE + ICC privado:
+      - Temperatura 2 m: IDW acotado OMM-1090 (LOOCV).
+      - Precipitación diaria: Regresión-Kriging adaptativa (sigma=0.18° ≈ 20 km,
+        ganancia diaria beta en [0, 1] y control suave de intermitencia seco/húmedo;
+        Hengl et al., 2007; Goovaerts, 2000; Chappell et al., 2013) bajo LOOCV.
+    Retorna (temp_calibrada, precip_calibrada, reporte_validacion).
     """
     if not anacafe_geojson_path or not os.path.exists(anacafe_geojson_path):
-        return temp_field, {"status": "sin_archivo_estaciones"}
+        return temp_field, precip_field, {"status": "sin_archivo_estaciones"}
 
     with open(anacafe_geojson_path, encoding="utf-8") as fh:
         gj = json.load(fh)
+
+    if not target_date_iso:
+        target_date_iso = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-6))).date().isoformat()
+    try:
+        target_dt = datetime.date.fromisoformat(str(target_date_iso)[:10])
+    except ValueError:
+        target_dt = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-6))).date()
+        target_date_iso = target_dt.isoformat()
+
+    def _same_date_ok(dt_str: str) -> bool:
+        if not dt_str or len(dt_str) < 10:
+            return False
+        try:
+            d = datetime.date.fromisoformat(dt_str[:10])
+            return abs((target_dt - d).days) <= 1
+        except ValueError:
+            return False
 
     lon_min, lat_min, lon_max, lat_max = bbox
     y_max = float(lat_to_merc_y(lat_max))
@@ -1367,9 +1389,14 @@ def calibrate_and_validate_with_anacafe(
     t_obs, t_mod_raw = [], []
     p_coords = []
     p_obs, p_mod_raw = [], []
+    stale_skipped = 0
 
     for feat in gj.get("features", []):
         props = feat.get("properties", {})
+        st_dt = str(props.get("ultima_fecha") or props.get("fecha") or "")[:10]
+        if not _same_date_ok(st_dt):
+            stale_skipped += 1
+            continue
         lon, lat = feat.get("geometry", {}).get("coordinates", [None, None])
         if lon is None or lat is None:
             continue
@@ -1386,12 +1413,15 @@ def calibrate_and_validate_with_anacafe(
             t_obs.append(float(to_v))
             t_mod_raw.append(tm_v)
 
-            po_v = props.get("precipitacion_ult_dia_mm")
-            pm_v = float(precip_field[r_idx, c_idx])
-            if po_v is not None and not math.isnan(float(po_v)):
-                p_coords.append([float(lat), float(lon)])
-                p_obs.append(float(po_v))
-                p_mod_raw.append(pm_v)
+        po_v = props.get("precipitacion_ult_dia_mm")
+        pm_v = float(precip_field[r_idx, c_idx])
+        if po_v is not None and not math.isnan(float(po_v)) and 0.0 <= float(po_v) <= 250.0:
+            p_coords.append([float(lat), float(lon)])
+            p_obs.append(float(po_v))
+            p_mod_raw.append(pm_v)
+
+    if stale_skipped > 0:
+        print(f"  ✓ Filtro estricto de fecha ({target_date_iso}, ±1d): {stale_skipped} estaciones ANACAFE rezagadas excluidas.", flush=True)
 
     # Incorporar en memoria (estrictamente privado, sin guardar en repo) lecturas limpias OMM-488 de Red ICC
     icc_added = 0
@@ -1409,14 +1439,13 @@ def calibrate_and_validate_with_anacafe(
             try:
                 if download_remote_file(oc_b, rem_icc, tmp_icc, oc_a, timeout=45):
                     latest_by_st = {}
-                    cutoff = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-6))).date() - datetime.timedelta(days=2)).isoformat()
                     with open(tmp_icc, "r", encoding="utf-8-sig", newline="") as ifh:
                         for irow in _csv.DictReader(ifh):
                             if str(irow.get("fuente") or "").strip().upper() != "ICC":
                                 continue
                             dt_i = str(irow.get("fecha") or "")[:10]
                             sid_i = str(irow.get("id_estacion") or "")
-                            if dt_i >= cutoff and sid_i:
+                            if _same_date_ok(dt_i) and sid_i:
                                 prev_i = latest_by_st.get(sid_i)
                                 if prev_i is None or dt_i > prev_i[0]:
                                     latest_by_st[sid_i] = (dt_i, irow)
@@ -1424,39 +1453,42 @@ def calibrate_and_validate_with_anacafe(
                         try:
                             ilat = float(irow.get("latitud") or "")
                             ilon = float(irow.get("longitud") or "")
-                            ito = float(irow.get("temp_media_c") or "")
                         except ValueError:
                             continue
                         if not (lon_min <= ilon <= lon_max and lat_min <= ilat <= lat_max):
                             continue
                         ir = int(np.clip((y_max - float(lat_to_merc_y(ilat))) / (y_max - y_min) * (h - 1), 0, h - 1))
                         ic = int(np.clip((ilon - lon_min) / (lon_max - lon_min) * (w - 1), 0, w - 1))
-                        itm = float(temp_field[ir, ic])
-                        if math.isfinite(ito) and abs(ito - itm) < 10.0:
-                            st_coords.append([ilat, ilon])
-                            t_obs.append(ito)
-                            t_mod_raw.append(itm)
-                            icc_added += 1
-                            try:
-                                ipo = float(irow.get("precipitacion_mm") or "")
-                                if math.isfinite(ipo) and ipo >= 0.0:
-                                    p_coords.append([ilat, ilon])
-                                    p_obs.append(ipo)
-                                    p_mod_raw.append(float(precip_field[ir, ic]))
-                            except ValueError:
-                                pass
+                        try:
+                            ito = float(irow.get("temp_media_c") or "")
+                            itm = float(temp_field[ir, ic])
+                            if math.isfinite(ito) and abs(ito - itm) < 10.0:
+                                st_coords.append([ilat, ilon])
+                                t_obs.append(ito)
+                                t_mod_raw.append(itm)
+                                icc_added += 1
+                        except ValueError:
+                            pass
+                        try:
+                            ipo = float(irow.get("precipitacion_mm") or "")
+                            if math.isfinite(ipo) and 0.0 <= ipo <= 250.0:
+                                p_coords.append([ilat, ilon])
+                                p_obs.append(ipo)
+                                p_mod_raw.append(float(precip_field[ir, ic]))
+                        except ValueError:
+                            pass
             finally:
                 if os.path.exists(tmp_icc):
                     os.remove(tmp_icc)
     except Exception:
         pass
     if icc_added > 0:
-        print(f"  ✓ Calibración diaria reforzada en memoria con +{icc_added} estaciones privadas REDMET ICC.", flush=True)
+        print(f"  ✓ Calibración diaria reforzada en memoria con +{icc_added} estaciones privadas REDMET ICC ({target_date_iso} ±1d).", flush=True)
 
     if len(t_obs) < 5:
-        return temp_field, {"status": "estaciones_insuficientes", "n": len(t_obs)}
+        return temp_field, precip_field, {"status": "estaciones_insuficientes", "n": len(t_obs)}
 
-    # 1. Validación honesta Leave-One-Out (LOOCV) del ajuste híbrido IDW
+    # 1. Validación honesta Leave-One-Out (LOOCV) del ajuste híbrido IDW (Temperatura 2 m)
     residuals = np.array(t_obs, dtype=np.float32) - np.array(t_mod_raw, dtype=np.float32)
     coords_np = np.array(st_coords, dtype=np.float32)
     t_mod_loocv = []
@@ -1475,9 +1507,10 @@ def calibrate_and_validate_with_anacafe(
     g_h, g_w = 180, 180
     g_lats, g_lons = build_mercator_axes(bbox, g_h, g_w)
     glat2d, glon2d = np.meshgrid(g_lats, g_lons, indexing="ij")
+    dst_lats, dst_lons = np.meshgrid(lats_1d, lons_1d, indexing="ij")
 
     num_grid = np.zeros((g_h, g_w), dtype=np.float32)
-    den_grid = np.full((g_h, g_w), 0.15, dtype=np.float32)  # amortiguamiento suave lejos de estaciones
+    den_grid = np.full((g_h, g_w), 0.15, dtype=np.float32)
     for (slat, slon), res_val in zip(st_coords, residuals):
         dist2 = (glat2d - slat) ** 2 + (glon2d - slon) ** 2
         w_s = np.where(dist2 < 0.45, 1.0 / np.maximum(dist2, 0.0015), 0.0)
@@ -1485,11 +1518,107 @@ def calibrate_and_validate_with_anacafe(
         den_grid += w_s
 
     corr_coarse = np.clip(0.65 * (num_grid / den_grid), -3.0, 3.0)
-    dst_lats, dst_lons = np.meshgrid(lats_1d, lons_1d, indexing="ij")
     corr_full = resample_regular_to_grid(corr_coarse, g_lats, g_lons, dst_lats, dst_lons, order=1)
     temp_calibrated = temp_field + corr_full
 
-    # 3. Calcular reporte estadístico oficial (SKILL agroclima-forestal-inab)
+    # 3. Calibración diaria de Precipitación: Regresión-Kriging adaptativa (sigma=0.18° ≈ 20 km) + LOOCV
+    precip_calibrated = precip_field.astype(np.float32)
+    p_metrics_pre = None
+    p_metrics_post = None
+    p_moran = None
+    if len(p_obs) >= 5:
+        p_coords_np = np.array(p_coords, dtype=np.float32)
+        p_obs_arr = np.array(p_obs, dtype=np.float32)
+        p_mod_arr = np.array(p_mod_raw, dtype=np.float32)
+        wet_ind = (p_obs_arr >= 0.2).astype(np.float32)
+
+        sigma_pp = 0.18
+        ridge_pp = 0.15
+        inv_2s2 = 1.0 / (2.0 * sigma_pp * sigma_pp)
+        d2_p = (p_coords_np[:, 0:1] - p_coords_np[None, :, 0]) ** 2 + (p_coords_np[:, 1:2] - p_coords_np[None, :, 1]) ** 2
+        w_p = np.exp(-d2_p * inv_2s2)
+        np.fill_diagonal(w_p, 0.0)
+        ws_p = w_p.sum(axis=1)
+
+        n_p = len(p_obs)
+        obs64 = p_obs_arr.astype(np.float64)
+        mod64 = p_mod_arr.astype(np.float64)
+        sum_o = float(np.sum(obs64))
+        sum_m = float(np.sum(mod64))
+        sum_mm = float(np.sum(mod64 * mod64))
+        sum_mo = float(np.sum(mod64 * obs64))
+        nm1 = max(n_p - 1, 1)
+
+        p_mod_loocv = []
+        for i in range(n_p):
+            so = sum_o - obs64[i]
+            sm = sum_m - mod64[i]
+            mo = so / nm1
+            mm = sm / nm1
+            vm = (sum_mm - mod64[i] * mod64[i]) / nm1 - mm * mm
+            cmo = (sum_mo - mod64[i] * obs64[i]) / nm1 - mm * mo
+            beta_i = float(np.clip(cmo / vm, 0.0, 1.0)) if vm > 1e-4 else 0.0
+            ratio_i = float(np.clip(so / max(sm, 0.5), 0.5, 2.0)) if so > 0.5 else 1.0
+            wsi = float(ws_p[i])
+            alpha_i = wsi / (wsi + ridge_pp)
+            if wsi > 1e-6:
+                y_loc = float(np.dot(w_p[i], p_obs_arr)) / wsi
+                m_loc = float(np.dot(w_p[i], p_mod_arr)) / wsi
+                p_wet = float(np.dot(w_p[i], wet_ind)) / wsi
+            else:
+                y_loc = float(p_mod_arr[i]) * ratio_i
+                m_loc = float(p_mod_arr[i])
+                p_wet = 1.0 if p_mod_arr[i] >= 0.2 else 0.0
+            rk_i = max(0.0, y_loc + beta_i * (float(p_mod_arr[i]) - m_loc))
+            pred_i = alpha_i * rk_i + (1.0 - alpha_i) * (float(p_mod_arr[i]) * ratio_i)
+            if wsi > 0.20 and p_wet < 0.08 and float(p_mod_arr[i]) < 0.2:
+                pred_i = 0.0
+            p_mod_loocv.append(max(0.0, pred_i))
+
+        # Aplicación espacial en malla 250 m (retorna suavemente al campo base fuera de la red)
+        mm_all = sum_m / n_p
+        mo_all = sum_o / n_p
+        vm_all = sum_mm / n_p - mm_all * mm_all
+        cmo_all = sum_mo / n_p - mm_all * mo_all
+        beta_all = float(np.clip(cmo_all / vm_all, 0.0, 1.0)) if vm_all > 1e-4 else 0.0
+
+        wsum_c = np.zeros((g_h, g_w), dtype=np.float32)
+        yw_c = np.zeros((g_h, g_w), dtype=np.float32)
+        mw_c = np.zeros((g_h, g_w), dtype=np.float32)
+        pw_c = np.zeros((g_h, g_w), dtype=np.float32)
+        for i in range(n_p):
+            d2 = (glat2d - p_coords_np[i, 0]) ** 2 + (glon2d - p_coords_np[i, 1]) ** 2
+            wi = np.exp(-d2 * inv_2s2).astype(np.float32)
+            wsum_c += wi
+            yw_c += wi * p_obs_arr[i]
+            mw_c += wi * p_mod_arr[i]
+            if wet_ind[i] > 0.5:
+                pw_c += wi
+        safe_ws = np.maximum(wsum_c, 1e-6)
+        yloc_c = np.where(wsum_c > 1e-6, yw_c / safe_ws, 0.0)
+        mloc_c = np.where(wsum_c > 1e-6, mw_c / safe_ws, 0.0)
+        pwet_c = np.where(wsum_c > 1e-6, pw_c / safe_ws, 1.0)
+
+        wsum_f = resample_regular_to_grid(wsum_c, g_lats, g_lons, dst_lats, dst_lons, order=1)
+        yloc_f = resample_regular_to_grid(yloc_c, g_lats, g_lons, dst_lats, dst_lons, order=1)
+        mloc_f = resample_regular_to_grid(mloc_c, g_lats, g_lons, dst_lats, dst_lons, order=1)
+        pwet_f = resample_regular_to_grid(pwet_c, g_lats, g_lons, dst_lats, dst_lons, order=1)
+
+        alpha_f = wsum_f / (wsum_f + ridge_pp)
+        rk_f = np.maximum(0.0, yloc_f + beta_all * (precip_field - mloc_f))
+        precip_calibrated = alpha_f * rk_f + (1.0 - alpha_f) * precip_field
+        precip_calibrated = np.where((wsum_f > 0.20) & (pwet_f < 0.08) & (precip_field < 0.2), 0.0, precip_calibrated)
+        precip_calibrated = np.clip(precip_calibrated, 0.0, 300.0).astype(np.float32)
+
+        p_metrics_pre = val_mod.calculate_statistical_metrics(p_obs, p_mod_raw)
+        p_metrics_post = val_mod.calculate_statistical_metrics(p_obs, p_mod_loocv)
+        p_moran = val_mod.morans_i(p_coords, p_metrics_post["residuals"]) if p_metrics_post else None
+        if p_metrics_pre:
+            p_metrics_pre.pop("residuals", None)
+        if p_metrics_post:
+            p_metrics_post.pop("residuals", None)
+
+    # 4. Calcular reporte estadístico oficial (SKILL agroclima-forestal-inab)
     t_metrics_pre = val_mod.calculate_statistical_metrics(t_obs, t_mod_raw)
     t_metrics_post = val_mod.calculate_statistical_metrics(t_obs, t_mod_loocv)
     t_moran = val_mod.morans_i(st_coords, t_metrics_post["residuals"]) if t_metrics_post else 0.0
@@ -1500,15 +1629,12 @@ def calibrate_and_validate_with_anacafe(
     if t_metrics_post:
         t_metrics_post.pop("residuals", None)
 
-    p_metrics = val_mod.calculate_statistical_metrics(p_obs, p_mod_raw) if len(p_obs) >= 5 else None
-    p_moran = val_mod.morans_i(p_coords, p_metrics["residuals"]) if p_metrics else None
-    if p_metrics:
-        p_metrics.pop("residuals", None)
-
     report = {
         "validated_at_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "ground_truth_network": "ANACAFE Automated Meteorological Network",
-        "method": "Physical DEM 30m Lapse-Rate Downscaling + OMM-1090 Bounded IDW Hybrid Bias Correction (LOOCV)",
+        "reference_date": target_date_iso,
+        "date_alignment": "strict_same_date_1d",
+        "ground_truth_network": "ANACAFE + REDMET ICC (OMM-488)",
+        "method": "Physical DEM 20m Lapse-Rate Downscaling + OMM-1090 IDW (T2m) & Adaptive Regression-Kriging sigma=0.18 deg (Precip) (LOOCV)",
         "temperature_2m": {
             "stations_n": len(t_obs),
             "pre_hybrid_dem_only": t_metrics_pre,
@@ -1518,11 +1644,13 @@ def calibrate_and_validate_with_anacafe(
         },
         "precipitation_daily": {
             "stations_n": len(p_obs),
-            "metrics": p_metrics,
+            "reference_date": target_date_iso,
+            "pre_hybrid_raw": p_metrics_pre,
+            "metrics": p_metrics_post,
             "morans_i_residuals": p_moran,
         },
     }
-    return temp_calibrated.astype(np.float32), report
+    return temp_calibrated.astype(np.float32), precip_calibrated.astype(np.float32), report
 
 
 # ── 6. CODIFICACIÓN VISUAL RGBA + MATRIZ NUMÉRICA SIN PÉRDIDA (u16 RGB) ──────
@@ -1689,17 +1817,37 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             0.0, 85.0
         )
 
-        # Precipitación observada CHIRPS v3.0 (o respaldo IFS 24h si CHIRPS no respondió)
+        # Precipitación diaria (emparejada a la fecha actual: CHIRPS solo si rezago <=2 días, si no ECMWF IFS 24h)
+        # y acumulado móvil de 30 días (CHIRPS v3.0 con respaldo IFS)
+        ifs_24h = np.maximum(0.0, ifs["tp_accum_mm"][min(4, len(ifs["tp_accum_mm"]) - 1)] - ifs["tp_accum_mm"][0])
+        ifs_date_iso = str(ifs.get("ref_time_utc") or now_utc.strftime("%Y-%m-%d"))[:10]
+        precip_day_date_iso = ifs_date_iso
         if chirps is not None and "precip_daily_mm" in chirps:
-            p_day_base = resample_regular_to_grid(chirps["precip_daily_mm"], chirps["lats"], chirps["lons"], dst_lats, dst_lons)
             p_30d_base = resample_regular_to_grid(chirps["precip_30d_mm"], chirps["lats"], chirps["lons"], dst_lats, dst_lons)
             chirps_date_str = chirps["latest_date"]
+            try:
+                ch_dt = datetime.date.fromisoformat(str(chirps_date_str)[:10])
+                ch_lag = abs((now_utc.date() - ch_dt).days)
+            except ValueError:
+                ch_lag = 999
+            if ch_lag <= 2:
+                p_day_base = resample_regular_to_grid(chirps["precip_daily_mm"], chirps["lats"], chirps["lons"], dst_lats, dst_lons)
+                precip_day_date_iso = str(chirps_date_str)[:10]
+            else:
+                # Evitar desfase de fechas: usar lluvia IFS 24h de hoy para el día actual y CHIRPS v3.0 para 30d
+                p_day_base = resample_regular_to_grid(ifs_24h, ifs["lats"], ifs["lons"], dst_lats, dst_lons)
+                precip_day_date_iso = ifs_date_iso
+                print(
+                    f"  ✓ Guardia de fecha diaria: CHIRPS ({chirps_date_str}) tiene {ch_lag}d de rezago -> "
+                    f"lluvia diaria usa IFS 24h ({ifs_date_iso}) + Regresión-Kriging ANACAFE/ICC; CHIRPS se mantiene para 30d.",
+                    flush=True,
+                )
         else:
-            ifs_24h = np.maximum(0.0, ifs["tp_accum_mm"][min(4, len(ifs["tp_accum_mm"]) - 1)] - ifs["tp_accum_mm"][0])
             p_day_base = resample_regular_to_grid(ifs_24h, ifs["lats"], ifs["lons"], dst_lats, dst_lons)
             p_30d_base = np.clip(p_day_base * 18.0 + 65.0, 10.0, 900.0)
             note = f" [{chirps['error_note']}]" if isinstance(chirps, dict) and chirps.get("error_note") else ""
-            chirps_date_str = ifs["ref_time_utc"][:10] + " (IFS)" + note
+            chirps_date_str = ifs_date_iso + " (IFS)" + note
+            precip_day_date_iso = ifs_date_iso
 
         precip_30m = np.clip(p_day_base * oro_factor, 0.0, 300.0)
         precip_mensual_30m = np.clip(p_30d_base * oro_factor, 0.0, 1500.0)
@@ -1711,10 +1859,10 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
         soil1_pct = s1_m3 * 100.0
         soil2_pct = s2_m3 * 100.0
 
-        # 5. Calibración híbrida con estaciones ANACAFE + validación cruzada LOOCV
+        # 5. Calibración híbrida con estaciones ANACAFE + ICC (misma fecha exacta) + validación cruzada LOOCV
         anacafe_gj = os.path.join(repo_root, "data", "estaciones", "01_HISTORICO", "anacafe_estaciones_latest.geojson")
-        temp_30m, val_report = calibrate_and_validate_with_anacafe(
-            anacafe_gj, BBOX_GT, lats_1d, lons_1d, temp_30m, precip_30m
+        temp_30m, precip_30m, val_report = calibrate_and_validate_with_anacafe(
+            anacafe_gj, BBOX_GT, lats_1d, lons_1d, temp_30m, precip_30m, target_date_iso=precip_day_date_iso
         )
 
         # 6. Capas biofísicas, Evapotranspiración FAO-56 (diaria) y amenazas forestales derivadas
