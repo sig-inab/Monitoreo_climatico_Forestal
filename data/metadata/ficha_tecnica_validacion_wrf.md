@@ -2,7 +2,7 @@
 
 **Plataforma:** AstrOnium — Sistema de Monitoreo Climático Forestal (SIG-INAB)  
 **Ámbito:** Boletines Climáticos Forestales Quincenales y Visor de Susceptibilidad en ArcGIS Experience Builder (`250 m/píxel`, agregación por subregiones, regiones INAB, municipios, departamentos y regiones REDD+)  
-**Línea base documentada:** Quincena `2026-12_Q1` (`2026-11-27` al `2026-12-11`, 15 días completos, corrida WRF `20261211_00Z`)
+**Línea base documentada:** Quincena `2026-12_Q2` (`2026-12-07` al `2026-12-21`, 15 días completos, corrida WRF `20261221_00Z`)
 
 ---
 
@@ -13,38 +13,31 @@ El modelo numérico regional **WRF de INSIVUMEH** (`ecmwf_bmj_4km`, `regional`, 
 Para conservar el insumo oficial de INSIVUMEH y garantizar exactitud cuantitativa en campo, el pipeline quincenal aplica un esquema auditable en tres capas:
 
 1. **Desagregación topográfica a 250 m (`DEM_Guatemala_20m`):** corrige la temperatura mediante el gradiente adiabático ambiental ($-0.0065\text{ °C/m}$) respecto a la elevación media de la celda WRF de 4 km y aplica modulación orográfica conservativa en precipitación.
-2. **Calibración diaria *in situ* con la Red ANACAFE (~128 estaciones automáticas):** cada día $d$ de la quincena se compara contra los registros medidos en tierra de esa misma fecha, interpolando el campo residual ($r_i = \text{Observado}_i - \text{WRF+DEM}_i$) con decaimiento gaussiano por distancia ($\sigma = 0.35^\circ \approx 38\text{ km}$).
-3. **Fusión multiplicativa con CHIRPS v3.0 (OMM-1090 / Funk et al., 2015) en zonas sin cobertura ANACAFE:** en territorios alejados de la red cafetalera (Petén, Izabal, Franja Transversal del Norte), donde el peso de ANACAFE decae a cero, se aplica un factor acotado de corrección de sesgo precipitación WRF vs. **CHIRPS v3.0** (`0.55–1.85`) ponderado por $(1 - w_{\text{ANACAFE}})$. Además, CHIRPS v3.0 aporta la **Normal Climatológica Estándar 1991–2020** y la memoria de sequía multimes (**SPI-3 / SPEI-3**).
+2. **Calibración diaria *in situ* diferenciada por variable (~189 estaciones limpias OMM-488 de ANACAFE + REDMET ICC):**
+   - **Temperatura ($T_{\max}, T_{\text{med}}, T_{\min}$):** interpolación del campo residual ($r_i = \text{Observado}_i - \text{WRF+DEM}_i$) con decaimiento gaussiano por distancia ($\sigma = 0.35^\circ \approx 38\text{ km}$).
+   - **Precipitación:** **Regresión-Kriging adaptativa** (Hengl et al., 2007; Goudenhoofdt & Delobbe, 2009) con radio espacial corto específico para lluvia ($\sigma = 0.18^\circ \approx 20\text{ km}$; Goovaerts, 2000; Grimes & Pardo-Igúzquiza, 2010), ganancia diaria adaptativa $\beta \in [0, 1]$ estimada sin fuga en LOOCV y control suave de intermitencia seco/húmedo ($p_{\text{wet}} < 0.08$ y $\text{WRF} < 0.2\text{ mm} \rightarrow 0\text{ mm}$; Chappell et al., 2013), retornando suavemente al WRF oficial en regiones sin cobertura instrumental.
+3. **Fusión multiplicativa con CHIRPS v3.0 (OMM-1090 / Funk et al., 2015) en zonas sin cobertura de estaciones:** en territorios alejados de la red en tierra (Petén, Izabal, Franja Transversal del Norte), donde el peso instrumental decae a cero, se aplica un factor acotado de corrección de sesgo precipitación WRF vs. **CHIRPS v3.0** (`0.55–1.85`) ponderado por $(1 - w_{\text{estaciones}})$. Además, CHIRPS v3.0 aporta la **Normal Climatológica Estándar 1991–2020** y la memoria de sequía multimes (**SPI-3 / SPEI-3**).
 
 ---
 
 ## 2. Validación Estadística LOOCV (*Leave-One-Out Cross-Validation*)
 
-La validación se ejecuta contra la **verdad en tierra (*in situ*)** de la Red ANACAFE (~1,545 pares diarios estación–píxel en 15 días). Mediante **LOOCV**, cada estación se oculta temporalmente del ajuste, se predice su valor usando solo las estaciones restantes y se compara contra su registro real para medir el desempeño genuino en áreas forestales sin instrumentos.
+La validación se ejecuta contra la **verdad en tierra (*in situ*)** de las redes **ANACAFE + REDMET ICC** (~189 estaciones depuradas OMM-488). Mediante **LOOCV**, cada estación se oculta temporalmente del ajuste, se predice su valor usando solo las estaciones restantes (incluyendo la estimación de $\beta_{-i}$ fuera de muestra en precipitación) y se compara contra su registro real. En precipitación se evalúan **dos escalas complementarias** (Ebert, 2008; Roberts & Lean, 2008): la escala **diaria puntual** (afectada por el *double penalty* convectivo) y el **acumulado quincenal de 15 días**, que es el insumo real que alimenta los mapas de susceptibilidad (SPPIF, CDI-WRF y Deslizamientos).
 
-### Resultados de Referencia — Quincena `2026-12_Q1` (15 días completos)
-
-#### A. Calibración con Red ANACAFE (~128 estaciones, $n \approx 1{,}545$)
-| Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | WRF + DEM 20 m + ANACAFE Calibrado | Mejora Verificada |
+### Resultados Verificados en Producción — Quincena `2026-12_Q2` (`2026-12-07` al `2026-12-21`, ANACAFE + ICC OMM-488)
+| Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | **WRF + DEM 20 m + ANACAFE + ICC (Calibrado 250 m)** | Mejora Verificada |
 | :--- | ---: | :--- | :--- | :--- |
-| **$T_{\max}$ (°C)** | 1,541 | $R^2 = 0.458$ · RMSE $2.90\text{ °C}$ · MAE $2.35\text{ °C}$ · PBIAS $-5.71\%$ | **$R^2 = 0.679$ · RMSE $2.23\text{ °C}$ · MAE $1.69\text{ °C}$ · PBIAS $-0.31\%$** | Sesgo prácticamente eliminado; $+0.221$ en $R^2$ |
-| **$T_{\text{med}}$ (°C)** | 1,549 | $R^2 = 0.619$ · RMSE $1.78\text{ °C}$ · MAE $1.35\text{ °C}$ · PBIAS $-2.94\%$ | **$R^2 = 0.700$ · RMSE $1.58\text{ °C}$ · MAE $1.18\text{ °C}$ · PBIAS $-0.42\%$** | Error RMSE reducido en $0.20\text{ °C}$ |
-| **$T_{\min}$ (°C)** | 1,542 | $R^2 = 0.266$ · RMSE $2.37\text{ °C}$ · MAE $1.83\text{ °C}$ · PBIAS $-3.85\%$ | **$R^2 = 0.474$ · RMSE $2.01\text{ °C}$ · MAE $1.52\text{ °C}$ · PBIAS $-0.59\%$** | Mayor precisión para alertas de heladas |
-| **Precipitación (mm)** | 1,549 | PBIAS **$-45.15\%$** *(subestima lluvia real)* | **PBIAS $+1.27\%$** *(sesgo eliminado)* | De *Insatisfactorio* a ***Muy Bueno*** |
-
-#### B. Calibración Conjunta ANACAFE + REDMET ICC (~189 estaciones limpias OMM-488, $n \approx 2{,}067\text{–}2{,}169$, Run #6)
-| Variable | Muestras ($n$) | WRF INSIVUMEH Crudo | **WRF + DEM 20 m + ANACAFE + ICC** | Mejora Verificada |
-| :--- | ---: | :--- | :--- | :--- |
-| **$T_{\max}$ (°C)** | 2,067 | $R^2 = 0.767$ · RMSE $2.52\text{ °C}$ · PBIAS $-5.08\%$ | **$R^2 = 0.871$ · RMSE $1.88\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.24\%$** | $+0.104$ en $R^2$; sesgo eliminado |
-| **$T_{\text{med}}$ (°C)** | 2,076 | $R^2 = 0.875$ · RMSE $1.55\text{ °C}$ · PBIAS $-1.43\%$ | **$R^2 = 0.902$ · RMSE $1.37\text{ °C}$ · MAE $1.03\text{ °C}$ · PBIAS $-0.26\%$** | Precisión térmica de referencia ($R^2 > 0.90$) |
-| **$T_{\min}$ (°C)** | 2,073 | $R^2 = 0.691$ · RMSE $2.22\text{ °C}$ · PBIAS $+0.82\%$ | **$R^2 = 0.790$ · RMSE $1.83\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.49\%$** | Mayor precisión para alertas de heladas |
-| **Precipitación (mm)** | 2,169 | PBIAS **$-49.79\%$** · RMSE $2.91\text{ mm}$ | **PBIAS $+2.31\%$ · RMSE $2.69\text{ mm}$** | De *Insatisfactorio* a ***Muy Bueno*** ($|\text{PBIAS}| < 10\%$) |
+| **$T_{\max}$ (°C)** | 2,044 | $R^2 = 0.729$ · RMSE $2.85\text{ °C}$ · PBIAS $-3.74\%$ | **$R^2 = 0.887$ · RMSE $1.84\text{ °C}$ · MAE $1.37\text{ °C}$ · PBIAS $-0.20\%$** | $+0.158$ en $R^2$; RMSE $-1.01\text{ °C}$ |
+| **$T_{\text{med}}$ (°C)** | 2,065 | $R^2 = 0.847$ · RMSE $1.70\text{ °C}$ · PBIAS $-0.67\%$ | **$R^2 = 0.902$ · RMSE $1.36\text{ °C}$ · MAE $1.02\text{ °C}$ · PBIAS $-0.19\%$** | Precisión térmica de referencia ($R^2 > 0.90$) |
+| **$T_{\min}$ (°C)** | 2,061 | $R^2 = 0.709$ · RMSE $2.08\text{ °C}$ · PBIAS $+0.35\%$ | **$R^2 = 0.800$ · RMSE $1.72\text{ °C}$ · MAE $1.29\text{ °C}$ · PBIAS $-0.41\%$** | Mayor precisión para alertas de heladas |
+| **Precipitación diaria (mm/d)** | 2,135 | $R^2 = 0.099$ · RMSE $3.91\text{ mm/d}$ · PBIAS **$-65.60\%$** | **$R^2 = 0.276$ · RMSE $3.51\text{ mm/d}$ · MAE $0.81\text{ mm/d}$ · PBIAS $-4.79\%$** | $+0.177$ en $R^2$; PBIAS de *Insatisfactorio* a ***Muy Bueno*** |
+| **Precipitación acumulada 15d (mm)** | 151 | $R^2 = 0.356$ · RMSE $25.73\text{ mm}$ · PBIAS **$-64.91\%$** | **$R^2 = 0.556$ · RMSE $21.35\text{ mm}$ · MAE $7.55\text{ mm}$ · PBIAS $-2.88\%$** | $+0.200$ en $R^2$; escala operativa real de mapas |
 
 ---
 
 ## 3. Control de Calidad Automático de Estaciones (QA/QC OMM-488 + *Buddy Check*)
 
-Previo a cualquier calibración espacial, las observaciones diarias de ANACAFE e ICC pasan por una arquitectura **Medallion** en tres capas (*Bronce*: crudos intactos en archivo privado; *Plata*: base integrada limpia y etiquetada `estaciones_integradas_limpias.csv`; *Oro*: calibración directa de capas 250 m), implementada en `scripts/qc_estaciones_omm.py`.
+Previo a cualquier calibración espacial, las observaciones diarias de ANACAFE e ICC pasan por una depuración automatizada implementada en `scripts/qc_estaciones_omm.py` (`estaciones_integradas_limpias.csv` en memoria privada).
 
 ### Protección de Eventos Climáticos Extremos (Sin Exclusiones Ciegas)
 Para eliminar fallas reales de sensores sin descartar jamás huracanes, frentes fríos severos, olas de calor o sequías prolongadas, el control de calidad separa estrictamente dos niveles:
@@ -73,25 +66,32 @@ $$\text{PBIAS} = 100 \times \frac{\sum_{i=1}^{n} (M_i - O_i)}{\sum_{i=1}^{n} O_i
 
 donde $M_i$ es el valor del modelo (WRF crudo o calibrado) y $O_i$ es el valor observado en estación meteorológica.
 
-- **Valor óptimo:** **`0.0%`** (cero error sistemático). Lo determinante no es si el signo es positivo o negativo, sino la magnitud absoluta $| \text{PBIAS} |$ respecto a cero.
-- **Signo negativo (ej. `-45.15%` en los 15 días completos / `-33.3%` en prueba de 5 días):** indica que el modelo **subestima** la realidad. En términos concretos, por cada **100 mm** de lluvia medidos en estaciones reales, el WRF crudo estimó únicamente **~55 mm**.
-- **Signo positivo cercano a cero (ej. `+1.27%` en los 15 días completos / `+3.5%` en prueba de 5 días):** representa una mejora sustancial; por cada **100 mm** reales medidos en campo, el producto calibrado estima **101.3 mm**.
+- **Valor óptimo:** **`0.0%`** (cero error sistemático). Lo determinante no es si el signo es positivo o negativo, sino la magnitud absoluta $|\text{PBIAS}|$ respecto a cero.
+- **Signo negativo severo (ej. `-65.6%` en WRF crudo):** indica que el modelo **subestima** fuertemente la realidad en campo.
+- **Cercano a cero (ej. `-2.88%` en acumulado 15d y `-4.79%` en lluvia diaria):** clasifica como **Muy Bueno** según Moriasi et al. (2007).
 
 ### Umbrales Oficiales de Desempeño Hidrometeorológico (Moriasi et al., 2007)
 
 | Rango de $\|\text{PBIAS}\|$ | Categoría de Desempeño | Estado del Producto |
 | :--- | :--- | :--- |
-| $|\text{PBIAS}| < 10\%$ | **Muy Bueno** | **WRF + DEM + ANACAFE Calibrado (`+1.27%` lluvia; `-0.31%` $T_{\max}$)** |
-| $10\% \le |\text{PBIAS}| < 15\%$ | Bueno | — |
-| $15\% \le |\text{PBIAS}| < 25\%$ | Satisfactorio | — |
-| $|\text{PBIAS}| \ge 25\%$ | Insatisfactorio | WRF INSIVUMEH Crudo sin calibración (`-45.15%` lluvia) |
+| $|\text{PBIAS}| < 10\%$ | **Muy Bueno** | **WRF Calibrado (`-2.88%` lluvia 15d; `-4.79%` lluvia diaria; `-0.20%` $T_{\max}$)** |
+| $10\% \le |\text{PBIAS}| < 15\%$ | Bueno | Margen aceptable en eventos convectivos intensos |
+| $15\% \le |\text{PBIAS}| < 25\%$ | Satisfactorio | Límite operativo superior recomendado |
+| $|\text{PBIAS}| \ge 25\%$ | Insatisfactorio | WRF INSIVUMEH Crudo sin calibración (`-65.60%` lluvia) |
 
 ---
 
 ## 5. Referencias Metodológicas
 
-- Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., Husak, G., Rowland, J., Harrison, L., Hoell, A., & Michaelsen, J. (2015). *The climate hazards infrared precipitation with stations—a new environmental record for monitoring extremes*. Scientific Data, 2, 150066. https://doi.org/10.1038/sdata.2015.66
+- Chappell, A., Renzullo, L. J., Raupach, T. H., & Haylock, M. (2013). *Evaluating geostatistical methods of blending satellite and gauge data to estimate near real-time daily rainfall for Australia*. Journal of Hydrology, 493, 105–114.
+- Ebert, E. E. (2008). *Fuzzy verification of high-resolution gridded forecasts: A review and proposed framework*. Meteorological Applications, 15(1), 51–64.
+- Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., Husak, G., Rowland, J., Harrison, L., Hoell, A., & Michaelsen, J. (2015). *The climate hazards infrared precipitation with stations—a new environmental record for monitoring extremes*. Scientific Data, 2, 150066.
+- Goovaerts, P. (2000). *Geostatistical approaches for incorporating elevation into the spatial interpolation of rainfall*. Journal of Hydrology, 228(1–2), 113–129.
+- Goudenhoofdt, E., & Delobbe, L. (2009). *Evaluation of radar-gauge merging methods for quantitative precipitation estimates*. Hydrology and Earth System Sciences, 13, 195–203.
+- Grimes, D. I. F., & Pardo-Igúzquiza, E. (2010). *Geostatistical analysis of rainfall*. Geographical Analysis, 42(2), 136–160.
+- Hengl, T., Heuvelink, G. B. M., & Rossiter, D. G. (2007). *About regression-kriging: From equations to case studies*. Computers & Geosciences, 33(10), 1301–1315.
 - Moriasi, D. N., Arnold, J. G., Van Liew, M. W., Bingner, R. L., Harmel, R. D., & Veith, T. L. (2007). *Model evaluation guidelines for systematic quantification of accuracy in watershed simulations*. Transactions of the ASABE, 50(3), 885–900.
 - Organización Meteorológica Mundial (OMM). (2012). *Índice normalizado de precipitación: Guía del usuario* (OMM-N° 1090). Ginebra, Suiza.
 - Organización Meteorológica Mundial (OMM). (2017). *Directrices de la OMM sobre el cálculo de las normales climáticas* (OMM-N° 1203). Ginebra, Suiza.
+- Roberts, N. M., & Lean, H. W. (2008). *Scale-selective verification of rainfall accumulations from high-resolution forecasts of convective events*. Monthly Weather Review, 136(1), 78–97.
 - Vega-Nieva, D. J., Briseño-Reyes, J., Nava-Miranda, M. G., Calleros-Flores, E., López-Serrano, P. M., Corral-Rivas, J. J., Montiel-Antuna, E., Cruz-López, M. I., Cuahutle, M., Ressl, R., Alvarado, E., González-Cabán, A., Jiménez, E., & Álvarez-González, J. G. (2018). *Developing models to predict the number of fire hotspots from an accumulated fuel dryness index by vegetation type and region in Mexico*. Forests, 9(4), 190.

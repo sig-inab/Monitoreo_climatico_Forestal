@@ -555,7 +555,7 @@
       "descripcion": "Envolvente sintética multi-amenaza (0–100) que integra Incendios Forestales (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas, cuantificando hectáreas exactas en GTM por subregiones, regiones INAB, municipios, departamentos, regiones REDD+, PINPEP, PROBOSQUE, Obligaciones de Repoblación y Ecosistemas Estratégicos, con sincronización automática quincenal hacia los FeatureServers alojados del Portal SIG-INAB.",
       "formula": "IAF = 0.55 · max(S_inc, S_seq, S_des, S_hel) + 0.45 · promedio(2 amenazas principales)",
       "variables_formula": "S_inc, S_seq, S_des, S_hel: puntajes continuos (0–100) de Incendios (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas a 250 m/pix.",
-      "metodologia": "1) Ingesta quincenal (días 1 y 16) de las corridas WRF 4 km de INSIVUMEH en doble horizonte: Diagnóstico (últimos 15 días reales de ecmwf_bmj_4km) y Perspectiva (próximos 15 días de regional + gfsd1). 2) Desagregación topoclimática a 250 m (1840×1840 px) con DEM_Guatemala_20m (−0.0065 °C/m en temperatura y factor orográfico en lluvia), calibración residual diaria con ~189 estaciones limpias OMM-488 (ANACAFE + ICC privado, validación LOOCV) y fusión multiplicativa CHIRPS v3.0 en regiones sin estaciones. 3) Cálculo de las 4 amenazas (Incendios SPPIF, Sequía CDI-WRF, Deslizamientos y Heladas) y consolidación de la envolvente integrada IAF (55% amenaza máxima + 45% promedio de las 2 amenazas dominantes). 4) Cruce zonal sin PII en hectáreas GTM sobre 343 unidades Municipio × Subregión INAB, 10 regiones INAB, 5 regiones REDD+, ecosistemas, Incentivos Forestales y Obligaciones de Repoblación, con sincronización a ArcGIS Enterprise y ownCloud.",
+      "metodologia": "1) Ingesta quincenal (días 1 y 16) de las corridas WRF 4 km de INSIVUMEH en doble horizonte: Diagnóstico (últimos 15 días reales de ecmwf_bmj_4km) y Perspectiva (próximos 15 días de regional + gfsd1). 2) Desagregación topoclimática a 250 m (1840×1840 px) con DEM_Guatemala_20m (−0.0065 °C/m en temperatura y factor orográfico en lluvia), calibración diaria con ~189 estaciones limpias OMM-488 (ANACAFE + ICC privado, validación LOOCV: residual gaussiano σ ≈ 38 km en temperatura y Regresión-Kriging adaptativa σ ≈ 20 km con control de intermitencia en lluvia, validada en escala diaria y acumulada 15d) y fusión multiplicativa CHIRPS v3.0 en regiones sin estaciones. 3) Cálculo de las 4 amenazas (Incendios SPPIF, Sequía CDI-WRF, Deslizamientos y Heladas) y consolidación de la envolvente integrada IAF (55% amenaza máxima + 45% promedio de las 2 amenazas dominantes). 4) Cruce zonal sin PII en hectáreas GTM sobre 343 unidades Municipio × Subregión INAB, 10 regiones INAB, 5 regiones REDD+, ecosistemas, Incentivos Forestales y Obligaciones de Repoblación, con sincronización a ArcGIS Enterprise y ownCloud.",
       "uso_forestal_umbrales": "0–20 Muy Baja; 20–40 Baja; 40–60 Moderada; 60–80 Alta; 80–100 Muy Alta. Insumo directo para boletines climáticos forestales quincenales.",
       "limitaciones": "Los datos del horizonte Perspectiva (próximos 15 días) reflejan pronóstico dinámico WRF oficial sujeto a incertidumbre sinóptica propia de plazos medios.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Índice Integrado Multi-Amenaza Forestal IAF a 250 m [Conjunto de datos geoespaciales]. Plataforma AstrOnium — Monitoreo Climático Forestal de Guatemala. Fuentes primarias: WRF INSIVUMEH, CHIRPS v3.0 y Copernicus Sentinel-3 OLCI; calibración in situ con registros meteorológicos de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -574,7 +574,7 @@
       "descripcion": "Adaptación nacional de la metodología del Sistema de Predicción de Peligro de Incendios Forestales (SPPIF — CONAFOR México), combinando el Índice de Sequedad del Combustible (ISC: combustible muerto WRF + combustible vivo NDVI 250 m) con el índice exponencial oficial p_incendios_exp de INSIVUMEH, viento máximo y tipo de ecosistema, agregado por subregiones, regiones INAB, municipios y departamentos.",
       "formula": "ISC = 100·(0.68·CombMuerto(Tmax, 100−RH, CDD, P_15d) + 0.32·CombVivo(NDVI_250m))  ;  Peligro = 0.42·ISC + 0.33·p_inc_exp + 0.15·Vmax + 0.10·F_eco",
       "variables_formula": "Tmax (°C) calibrada con Red ANACAFE + Red Privada REDMET ICC (QC OMM-488); RH (%); CDD (días secos); NDVI_250m (Sentinel-3 OLCI); p_inc_exp (INSIVUMEH WRF); Vmax (veldmax km/h); F_eco (factor de combustible del ecosistema).",
-      "metodologia": "1) Ingesta oficial WRF INSIVUMEH (4 km): para el Diagnóstico (últimos 15 días) descarga diaria de los GeoTIFF t_tmax1.tif, rh1.tif, ppd1.tif, veldmax1.tif y p_incendios_exp1.tif de las corridas 00Z (ecmwf_bmj_4km); para la Perspectiva (próximos 15 días) integra los 15 días de pronóstico oficial desde WRF/regional/translated (ppd, rh, veldmax, p_incendios_exp) y WRF/gfsd1/translated (tmax). 2) Desagregación topoclimática y calibración en tierra a 250 m (1840×1840 px): remuestreo bilineal de cada GeoTIFF, ajuste térmico adiabático (−0.0065 °C/m) y factor orográfico de lluvia (clip(1 + 0.00022·ΔZ, 0.78, 1.32)) sobre el DEM_Guatemala_20m; en Diagnóstico se calibran diariamente Tmax y lluvia por residuales con decaimiento espacial frente a ~189 estaciones depuradas OMM-488 (ANACAFE + ICC privado, validación LOOCV), obteniendo días secos consecutivos (CDD <1 mm) y lluvia acumulada de 15 días. 3) Cálculo jerárquico SPPIF (CONAFOR) + INSIVUMEH: el Índice de Sequedad del Combustible (ISC, 0–100) combina 68% combustible muerto (30% Tmax [22–38 °C], 30% sequedad 100−RH [12–62%], 25% CDD [2–14 días] y 15% déficit de lluvia 15d [0–60 mm]) + 32% combustible vivo (déficit de verdor 0.78 − NDVI Sentinel-3 OLCI a 250 m, atenuado en agua/urbano <0.18). El peligro final integra 42% ISC + 33% p_incendios_exp normalizado [15–145] + 15% viento máximo [10–48 km/h] + 10% factor de combustible por ecosistema (0.90 Bosque Seco, 0.72 Tierras Bajas del Norte, 0.62 Coníferas/Mixto, 0.35 Bosque Nuboso), clasificado en 5 niveles (0–100) y exportado a GeoTIFF 250 m (WGS84 y GTM) y estadísticas territoriales por subregiones INAB, incentivos y obligaciones de repoblación.",
+      "metodologia": "1) Ingesta oficial WRF INSIVUMEH (4 km): para el Diagnóstico (últimos 15 días) descarga diaria de los GeoTIFF t_tmax1.tif, rh1.tif, ppd1.tif, veldmax1.tif y p_incendios_exp1.tif de las corridas 00Z (ecmwf_bmj_4km); para la Perspectiva (próximos 15 días) integra los 15 días de pronóstico oficial desde WRF/regional/translated (ppd, rh, veldmax, p_incendios_exp) y WRF/gfsd1/translated (tmax). 2) Desagregación topoclimática y calibración en tierra a 250 m (1840×1840 px): remuestreo bilineal de cada GeoTIFF, ajuste térmico adiabático (−0.0065 °C/m) y factor orográfico de lluvia (clip(1 + 0.00022·ΔZ, 0.78, 1.32)) sobre el DEM_Guatemala_20m; en Diagnóstico se calibran diariamente frente a ~189 estaciones depuradas OMM-488 (ANACAFE + ICC privado, validación LOOCV): Tmax mediante corrección residual gaussiana (σ = 0.35° ≈ 38 km) y precipitación mediante Regresión-Kriging adaptativa (σ = 0.18° ≈ 20 km, ganancia diaria β ∈ [0, 1] y control suave de intermitencia seco/húmedo; validación dual diaria y acumulada 15d), obteniendo días secos consecutivos (CDD <1 mm) y lluvia acumulada de 15 días. 3) Cálculo jerárquico SPPIF (CONAFOR) + INSIVUMEH: el Índice de Sequedad del Combustible (ISC, 0–100) combina 68% combustible muerto (30% Tmax [22–38 °C], 30% sequedad 100−RH [12–62%], 25% CDD [2–14 días] y 15% déficit de lluvia 15d [0–60 mm]) + 32% combustible vivo (déficit de verdor 0.78 − NDVI Sentinel-3 OLCI a 250 m, atenuado en agua/urbano <0.18). El peligro final integra 42% ISC + 33% p_incendios_exp normalizado [15–145] + 15% viento máximo [10–48 km/h] + 10% factor de combustible por ecosistema (0.90 Bosque Seco, 0.72 Tierras Bajas del Norte, 0.62 Coníferas/Mixto, 0.35 Bosque Nuboso), clasificado en 5 niveles (0–100) y exportado a GeoTIFF 250 m (WGS84 y GTM) y estadísticas territoriales por subregiones INAB, incentivos y obligaciones de repoblación.",
       "uso_forestal_umbrales": "Muy Bajo (<20), Bajo (20–40), Medio (40–60), Alto (60–80), Extremo (≥80). Permite focalizar áreas bajo incentivos PINPEP/PROBOSQUE y bosques secos/coníferas.",
       "limitaciones": "Evalúa susceptibilidad física del combustible y atmósfera; no predice la ignición antrópica puntual.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Peligro de Incendios Forestales SPPIF-WRF (250 m/pix) [Conjunto de datos geoespaciales]. Adaptación metodológica de CONAFOR México (SPPIF); calibración in situ con registros meteorológicos de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -593,7 +593,7 @@
       "descripcion": "Índice Compuesto de Sequía Forestal que integra el déficit de lluvia quincenal, la humedad profunda del suelo WRF (40–200 cm), el calor y la demanda evaporativa física (ET0 FAO-56 Penman-Monteith con Tmax, Tmin, RH, viento 10 m y DEM), el estrés foliar (NDVI 250 m) y la memoria hídrica trimestral (SPEI-3).",
       "formula": "CDI_WRF = 100·(0.24·DefP_15d + 0.26·DefSuelo_40_200 + 0.20·Calor_ET0_FAO56 + 0.15·Estres_NDVI + 0.15·Estres_SPEI3)",
       "variables_formula": "DefP_15d: déficit de precipitación calibrada 15d; DefSuelo_40_200: déficit en capas soilw40_100cm y soilw100_200cm; Calor_ET0_FAO56: combinación de Tmax y balance ET0(FAO-56 Penman-Monteith)−P; Estres_NDVI: anomalía de verdor 250 m; Estres_SPEI3: sequía trimestral GLO.",
-      "metodologia": "1) Consolidación quincenal sobre la malla de 250 m (1840×1840 px) de lluvia acumulada 15d calibrada (WRF + ANACAFE/ICC + CHIRPS), humedad profunda del suelo WRF (65% capa 40–100 cm + 35% capa 100–200 cm), demanda evaporativa ET₀ FAO-56 Penman-Monteith a 15 días, Tmax calibrada, NDVI Sentinel-3 OLCI y memoria de sequía trimestral SPEI-3. 2) Normalización lineal [0–1] de los 5 componentes (déficit de lluvia 0–75 mm, déficit de suelo 14–42%, calor/déficit ET₀−P, estrés NDVI y −SPEI-3) y suma ponderada (24% lluvia + 26% suelo profundo + 20% calor/ET₀ + 15% NDVI + 15% SPEI-3) escalada de 0 a 100 para Diagnóstico y Perspectiva 15d.",
+      "metodologia": "1) Consolidación quincenal sobre la malla de 250 m (1840×1840 px) de lluvia acumulada 15d calibrada por Regresión-Kriging adaptativa (WRF + ANACAFE/ICC con σ = 0.18° ≈ 20 km y control de intermitencia + fusión CHIRPS v3.0 en zonas sin estaciones), humedad profunda del suelo WRF (65% capa 40–100 cm + 35% capa 100–200 cm), demanda evaporativa ET₀ FAO-56 Penman-Monteith a 15 días, Tmax calibrada, NDVI Sentinel-3 OLCI y memoria de sequía trimestral SPEI-3. 2) Normalización lineal [0–1] de los 5 componentes (déficit de lluvia 0–75 mm, déficit de suelo 14–42%, calor/déficit ET₀−P, estrés NDVI y −SPEI-3) y suma ponderada (24% lluvia + 26% suelo profundo + 20% calor/ET₀ + 15% NDVI + 15% SPEI-3) escalada de 0 a 100 para Diagnóstico y Perspectiva 15d.",
       "uso_forestal_umbrales": "≥ 60 (Alta) y ≥ 80 (Muy Alta) señalan estrés hídrico y térmico combinado en plantaciones jóvenes y ecosistemas del Corredor Seco y Tierras Bajas.",
       "limitaciones": "La humedad del suelo WRF modela el perfil genérico del suelo a 4 km y no captura micro-variaciones locales de compactación o pedregosidad.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Susceptibilidad a Sequía Forestal CDI-WRF (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB. Fuentes primarias: WRF INSIVUMEH, CHIRPS v3.0 y Copernicus Sentinel-3 OLCI; calibración in situ con registros de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -612,7 +612,7 @@
       "descripcion": "Evalúa la predisposición a movimientos en masa en tierras forestales combinando pendiente topográfica, saturación hídrica del suelo en profundidad, lluvia detonante (72 h y quincenal) y grado de protección del dosel vegetal (NDVI 250 m).",
       "formula": "Desl = 100·(0.36·Pendiente + 0.30·Lluvia(72h,15d) + 0.22·Saturacion_Suelo + 0.12·(1−NDVI)) · M_pendiente",
       "variables_formula": "Pendiente: grados derivados del DEM 20 m; Lluvia: pp72h y acumulado 15d WRF; Saturacion_Suelo: soilw40_100cm_3d y soilw100_200cm_3d (o ASMU/ASML si disponibles); M_pendiente: atenuador en zonas planas.",
-      "metodologia": "1) Derivación de la pendiente real en grados desde el DEM_Guatemala_20m en proyección métrica (normalizada entre 5° y 32°) sobre la malla de 250 m. 2) Integración de la lluvia detonante WRF calibrada (60% acumulado reciente pp72h [10–120 mm] + 40% acumulado 15d [25–260 mm]), saturación edáfica profunda (65% soilw40_100cm_3d + 35% soilw100_200cm_3d [22–48%], con soporte automático para capas ASMU/ASML de INSIVUMEH cuando estén activas) y exposición del suelo (0.75 − NDVI Sentinel-3 OLCI). 3) Suma ponderada (36% pendiente + 30% lluvia + 22% saturación + 12% falta de dosel) atenuada físicamente en zonas planas mediante el factor clip(0.35 + 0.85·F_pend, 0.20, 1.0) y escalada de 0 a 100.",
+      "metodologia": "1) Derivación de la pendiente real en grados desde el DEM_Guatemala_20m en proyección métrica (normalizada entre 5° y 32°) sobre la malla de 250 m. 2) Integración de la lluvia detonante WRF calibrada por Regresión-Kriging adaptativa (σ ≈ 20 km sobre ANACAFE + ICC: 60% acumulado reciente pp72h [10–120 mm] + 40% acumulado 15d [25–260 mm]), saturación edáfica profunda (65% soilw40_100cm_3d + 35% soilw100_200cm_3d [22–48%], con soporte automático para capas ASMU/ASML de INSIVUMEH cuando estén activas) y exposición del suelo (0.75 − NDVI Sentinel-3 OLCI). 3) Suma ponderada (36% pendiente + 30% lluvia + 22% saturación + 12% falta de dosel) atenuada físicamente en zonas planas mediante el factor clip(0.35 + 0.85·F_pend, 0.20, 1.0) y escalada de 0 a 100.",
       "uso_forestal_umbrales": "≥ 60 (Alta) y ≥ 80 (Muy Alta) identifican cuencas y laderas de alta pendiente bajo saturación hídrica intensa.",
       "limitaciones": "No incorpora litología detallada ni estabilidad geotécnica puntual de taludes de carreteras.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Susceptibilidad a Deslizamientos Forestales WRF-DEM (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB. Fuentes primarias: WRF INSIVUMEH, DEM_Guatemala_20m y Copernicus Sentinel-3 OLCI; calibración in situ con registros de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -659,7 +659,7 @@
   "validacion_metodologica": {
     "titulo": "Validación Estadística LOOCV y Calibración WRF INSIVUMEH + Red ANACAFE + Red Privada REDMET ICC + CHIRPS v3.0",
     "archivo_ficha_completa": "data/metadata/ficha_tecnica_validacion_wrf.md",
-    "quincena_referencia": "2026-12_Q1 (2026-11-27 al 2026-12-11, 15 días completos)",
+    "quincena_referencia": "2026-12_Q2 (2026-12-07 al 2026-12-21 · 15 días completos)",
     "referencia_en_tierra": "Red integrada de ~189 estaciones meteorológicas automáticas (Red ANACAFE + Red Privada REDMET ICC depuradas bajo estándar OMM-488 + Buddy Check, ~2,067–2,169 cruces diarios estación–píxel) evaluados por validación cruzada estricta LOOCV (Leave-One-Out Cross-Validation).",
     "justificacion_chirps": "WRF INSIVUMEH (4 km) es un modelo numérico dinámico de pronóstico sin asimilación de pluviómetros locales en tiempo real. La calibración diaria con estaciones limpias ANACAFE + ICC elimina el sesgo donde existe red en tierra, mientras CHIRPS v3.0 corrige multiplicativamente el sesgo convectivo en zonas sin cobertura de estaciones (Petén, Izabal, norte del país) y aporta la Normal OMM 1991–2020 y la memoria de sequía multimes (SPI-3 / SPEI-3).",
     "indicador_pbias": {
@@ -743,66 +743,82 @@
     "benchmark_loocv_15d_anacafe_icc": [
       {
         "variable": "Tmax (°C)",
-        "n": 2067,
+        "n": 2044,
         "wrf_crudo": {
-          "r2": 0.767,
-          "rmse": 2.52,
-          "mae": 1.98,
-          "pbias_pct": -5.08
+          "r2": 0.729,
+          "rmse": 2.85,
+          "mae": 2.18,
+          "pbias_pct": -3.74
         },
         "wrf_calibrado": {
-          "r2": 0.871,
-          "rmse": 1.88,
+          "r2": 0.887,
+          "rmse": 1.84,
           "mae": 1.37,
-          "pbias_pct": -0.24
+          "pbias_pct": -0.2
         }
       },
       {
         "variable": "Tmed (°C)",
-        "n": 2076,
+        "n": 2065,
         "wrf_crudo": {
-          "r2": 0.875,
-          "rmse": 1.55,
-          "mae": 1.17,
-          "pbias_pct": -1.43
+          "r2": 0.847,
+          "rmse": 1.7,
+          "mae": 1.25,
+          "pbias_pct": -0.67
         },
         "wrf_calibrado": {
           "r2": 0.902,
-          "rmse": 1.37,
-          "mae": 1.03,
-          "pbias_pct": -0.26
+          "rmse": 1.36,
+          "mae": 1.02,
+          "pbias_pct": -0.19
         }
       },
       {
         "variable": "Tmin (°C)",
-        "n": 2073,
+        "n": 2061,
         "wrf_crudo": {
-          "r2": 0.691,
-          "rmse": 2.22,
-          "mae": 1.73,
-          "pbias_pct": 0.82
+          "r2": 0.709,
+          "rmse": 2.08,
+          "mae": 1.61,
+          "pbias_pct": 0.35
         },
         "wrf_calibrado": {
-          "r2": 0.79,
-          "rmse": 1.83,
-          "mae": 1.37,
-          "pbias_pct": -0.49
+          "r2": 0.8,
+          "rmse": 1.72,
+          "mae": 1.29,
+          "pbias_pct": -0.41
         }
       },
       {
-        "variable": "Precipitación (mm)",
-        "n": 2169,
+        "variable": "Precipitación diaria (mm/d)",
+        "n": 2135,
         "wrf_crudo": {
-          "r2": -0.048,
-          "rmse": 2.91,
-          "mae": 0.61,
-          "pbias_pct": -49.79
+          "r2": 0.099,
+          "rmse": 3.91,
+          "mae": 0.79,
+          "pbias_pct": -65.6
         },
         "wrf_calibrado": {
-          "r2": 0.103,
-          "rmse": 2.69,
-          "mae": 0.72,
-          "pbias_pct": 2.31
+          "r2": 0.276,
+          "rmse": 3.51,
+          "mae": 0.81,
+          "pbias_pct": -4.79
+        }
+      },
+      {
+        "variable": "Precipitación acumulada 15d (mm)",
+        "n": 151,
+        "wrf_crudo": {
+          "r2": 0.356,
+          "rmse": 25.73,
+          "mae": 7.89,
+          "pbias_pct": -64.91
+        },
+        "wrf_calibrado": {
+          "r2": 0.556,
+          "rmse": 21.35,
+          "mae": 7.55,
+          "pbias_pct": -2.88
         }
       }
     ],
@@ -811,6 +827,7 @@
       "nivel_1_hardware": "Descarta exclusivamente fallas físicas imposibles: orden Tmin>Tmax, topes térmicos superiores de Guatemala (Tmax > 45 °C, Tmed > 44 °C; preservando heladas reales < 0 °C en Altiplano), amplitud <0.4 °C o >28 °C, sensor pegado >=3 días consecutivos, humedad relativa <10% o >100% (homologado con ICC), y desvío altitudinal >8.5 °C respecto al gradiente de Guatemala (27.5 − 0.0058·z, completando altitud con DEM_Guatemala_20m).",
       "nivel_2_buddy_check_extremos": "Preserva eventos climáticos extremos reales (EXTREMO_VALIDADO): lluvias >200 mm/d se conservan si >=1 vecina (<55 km) reporta >=45 mm/d en ±1 día; saltos térmicos >7.5 °C/d se conservan con señal coherente en vecinas (<60 km); pluviómetros en 0.0 mm >=30d solo se excluyen si vecinas (<45 km) acumulan >=40 mm (no descarta sequías reales).",
       "auditoria_verificada_2026": "23,560 registros evaluados -> 22,766 registros limpios aprobados (ANACAFE: 97.4% temperatura y 100% lluvia válida; ICC privado: 15 tormentas >200 mm/d preservadas por Buddy Check, 1 pico aislado de lluvia rechazado, 2,124 lecturas de sensores térmicos averiados/pegados y 556 registros HR nula filtrados)."
-    }
+    },
+    "metodo_calibracion_precipitacion": "Regresión-Kriging adaptativa (Hengl et al., 2007; Goudenhoofdt & Delobbe, 2009) con radio espacial corto específico para lluvia (sigma = 0.18° ≈ 20 km; Goovaerts, 2000; Grimes & Pardo-Igúzquiza, 2010), ganancia diaria adaptativa beta ∈ [0, 1] estimada sin fuga en LOOCV y control suave de intermitencia seco/húmedo (p_wet < 0.08 y WRF < 0.2 mm -> 0 mm; Chappell et al., 2013), retornando suavemente al WRF oficial en regiones sin estaciones para fusión multiplicativa con CHIRPS v3.0. Validación cruzada dual en escala diaria puntual y acumulado quincenal de 15 días (Ebert, 2008; Roberts & Lean, 2008)."
   }
 }
