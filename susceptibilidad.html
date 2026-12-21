@@ -651,7 +651,7 @@
 
           <div class="map-toolbar">
             <label><input type="checkbox" id="chkSat" /> Mapa base Satelital</label>
-            <label><input type="checkbox" id="chkMunis" checked /> Límites Municipales INAB</label>
+            <label><input type="checkbox" id="chkMunis" checked /> Municipios / Subregiones INAB</label>
             <label><input type="checkbox" id="chkInc" /> Incentivos (zoom ≥ 11)</label>
             <label><input type="checkbox" id="chkRep" /> Repoblación (zoom ≥ 11)</label>
             <div class="opacity-row">
@@ -751,7 +751,9 @@
         opacity: 0.82
       };
 
-      let map, darkTiles, satTiles, rasterOverlay, layerMunis, layerInc, layerRep;
+      let map, darkTiles, satTiles, rasterOverlay, layerMunis, layerSubreg, layerInc, layerRep;
+      let filterMaskGroup, filterHighlightGroup, filterQueryAbort = null;
+      let hasTerritorialFilter = false;
       let charts = {};
 
       function esc(s) {
@@ -773,6 +775,26 @@
 
       function initMap() {
         map = L.map('map', { center: [15.78, -90.23], zoom: 7, minZoom: 6, maxZoom: 16, zoomControl: true });
+
+        // Panes ordenados: ráster < máscara territorial < municipios (sólido) < subregiones (punteado) < incentivos/repoblación
+        map.createPane('rasterPane');
+        map.getPane('rasterPane').style.zIndex = 250;
+        map.getPane('rasterPane').style.pointerEvents = 'none';
+
+        map.createPane('maskPane');
+        map.getPane('maskPane').style.zIndex = 390;
+        map.getPane('maskPane').style.pointerEvents = 'none';
+
+        map.createPane('municipiosPane');
+        map.getPane('municipiosPane').style.zIndex = 410;
+
+        map.createPane('subregionesPane');
+        map.getPane('subregionesPane').style.zIndex = 418;
+        map.getPane('subregionesPane').style.pointerEvents = 'none';
+
+        map.createPane('inabPolygonsPane');
+        map.getPane('inabPolygonsPane').style.zIndex = 440;
+
         // Mapa base oscuro gratuito de Esri (sin API Key)
         const darkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Esri Dark Gray Canvas | INAB · INSIVUMEH', maxZoom: 16
@@ -786,24 +808,43 @@
           attribution: 'Esri World Imagery | INAB · INSIVUMEH', maxZoom: 18
         });
 
+        filterMaskGroup = L.layerGroup().addTo(map);
+        filterHighlightGroup = L.layerGroup().addTo(map);
+
+        // Municipios: línea continua (no punteada) y más gruesa
         layerMunis = L.esri.featureLayer({
           url: `${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0`,
-          minZoom: 7, isModern: false, simplifyFactor: 0.5, precision: 4,
+          minZoom: 6, isModern: false, simplifyFactor: 0.5, precision: 4,
+          pane: 'municipiosPane',
           fields: ['objectid', 'codigo', 'municipio', 'depto', 'codreg', 'codsubreg'],
           requestParams: { resultType: 'none', f: 'json' },
-          style: () => ({ color: '#ffffff', weight: 0.7, opacity: 0.35, fillOpacity: 0.02 })
+          style: () => hasTerritorialFilter
+            ? { color: '#b5e65b', weight: 1.9, opacity: 0.92, fillColor: '#b5e65b', fillOpacity: 0.04 }
+            : { color: '#e2e8f0', weight: 1.5, opacity: 0.72, fillOpacity: 0.02 }
         }).bindPopup(l => {
           const p = l.feature.properties || {};
           const m = findMuniRecord(p.codigo);
           const tk = state.threat === 'perfil_humedad' ? 'integrado' : state.threat;
           const extra = m ? `<br><b>Riesgo Alto/MA:</b> ${fmtHa(m.amenazas[tk].ha_alto)} (${m.amenazas[tk].pct_alto}%)<br><b>Lluvia 15d:</b> ${m.clima.pp_15d_mm} mm · <b>Suelo 40–100cm:</b> ${m.clima.soil40_pct}%` : '';
-          return `<div style="font-size:12px;line-height:1.45;"><b style="color:#b5e65b;">${esc(p.municipio || '-')}</b><br><b>Depto:</b> ${esc(p.depto || '-')} · <b>Subregión:</b> ${esc((p.codsubreg || '-').toUpperCase())}${extra}</div>`;
+          return `<div style="font-size:12px;line-height:1.45;"><b style="color:#b5e65b;">${esc(p.municipio || '-')}</b><br><b>Depto:</b> ${esc(p.depto || '-')} · <b>Subregión:</b> ${esc((p.codsubreg || '-').toUpperCase().replace('_', '-'))}${extra}</div>`;
+        }).addTo(map);
+
+        // Subregiones INAB: línea punteada manteniendo grosor fino (no bloquea clics)
+        layerSubreg = L.esri.featureLayer({
+          url: `${BASE_INAB}/Regiones_Subregiones_INAB/FeatureServer/0`,
+          minZoom: 6, isModern: false, simplifyFactor: 0.5, precision: 4,
+          pane: 'subregionesPane',
+          interactive: false,
+          fields: ['objectid', 'codsubreg', 'codreg', 'nomsubreg'],
+          requestParams: { resultType: 'none', f: 'json' },
+          style: () => ({ color: '#facc15', weight: 1.25, opacity: 0.90, fill: false, dashArray: '5, 5' })
         }).addTo(map);
 
         // Capas institucionales (whitelist estricta sin PII, desactivadas al inicio, minZoom 11)
         layerInc = L.esri.featureLayer({
           url: `${BASE_INAB}/Incentivos_Forestales_INAB_Vista/FeatureServer/0`,
           minZoom: 11, isModern: false, simplifyFactor: 0.5, precision: 4,
+          pane: 'inabPolygonsPane',
           fields: ['objectid', 'programa', 'expediente', 'modalidad', 'estado_proyecto', 'areaactual'],
           where: "estado_proyecto IN ('APROBADO','APROBADO PARCIAL')",
           requestParams: { resultType: 'none', f: 'json' },
@@ -816,6 +857,7 @@
         layerRep = L.esri.featureLayer({
           url: `${BASE_INAB}/Obligaciones_de_Repoblaci%C3%B3n_Forestal/FeatureServer/1`,
           minZoom: 11, isModern: false, simplifyFactor: 0.5, precision: 4,
+          pane: 'inabPolygonsPane',
           fields: ['objectid', 'codigo_expediente', 'estado', 'tipo_obligacion', 'area_obligacion'],
           where: "estado IN ('VIGENTE','COBRO')",
           requestParams: { resultType: 'none', f: 'json' },
@@ -834,7 +876,7 @@
         const url = `layers/susceptibilidad/${effMode}/${state.threat}.png?v=${ver}`;
         if (rasterOverlay) map.removeLayer(rasterOverlay);
         let fellBack = false;
-        rasterOverlay = L.imageOverlay(url, BBOX_BOUNDS, { opacity: state.opacity, interactive: false }).addTo(map);
+        rasterOverlay = L.imageOverlay(url, BBOX_BOUNDS, { opacity: state.opacity, interactive: false, pane: 'rasterPane' }).addTo(map);
         rasterOverlay.on('error', () => {
           if (state.mode === 'perspectiva' && state.threat === 'perfil_humedad' && !fellBack) {
             fellBack = true;
@@ -1242,21 +1284,152 @@
         setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 15000);
       }
 
-      function zoomToFilteredTerritory() {
-        if (!map) return;
-        let where = '';
-        if (state.muni) where = `codigo=${Number(state.muni)}`;
-        else if (state.depto) where = `cod_dep=${Number(state.depto)}`;
-        else if (state.subreg) where = `UPPER(codsubreg)='${state.subreg.replace('-', '_')}' OR UPPER(codsubreg)='${state.subreg}'`;
-        else { map.setView([15.78, -90.23], 7); return; }
-
-        fetch(`${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query?where=${encodeURIComponent(where)}&returnExtentOnly=true&outSR=4326&f=json`)
-          .then(r => r.json())
-          .then(d => {
-            if (d && d.extent && isFinite(d.extent.xmin)) {
-              map.fitBounds([[d.extent.ymin, d.extent.xmin], [d.extent.ymax, d.extent.xmax]], { padding: [24, 24], maxZoom: 12 });
+      function buildInverseMaskLatLngs(geojson) {
+        const worldOuter = [[-85, -180], [85, -180], [85, 180], [-85, 180], [-85, -180]];
+        const rings = [worldOuter];
+        const toLatLngRing = (ring) => ring.map(pt => [pt[1], pt[0]]);
+        for (const f of (geojson.features || [])) {
+          const g = f && f.geometry;
+          if (!g || !g.coordinates) continue;
+          if (g.type === 'Polygon' && g.coordinates[0]) {
+            rings.push(toLatLngRing(g.coordinates[0]));
+          } else if (g.type === 'MultiPolygon') {
+            for (const poly of g.coordinates) {
+              if (poly && poly[0]) rings.push(toLatLngRing(poly[0]));
             }
-          }).catch(() => {});
+          }
+        }
+        return rings;
+      }
+
+      function applyTerritorialQueryToMap(skipZoom = false) {
+        if (!map || !DATA) return;
+        hasTerritorialFilter = Boolean(state.redd || state.regInab || state.subreg || state.depto || state.muni);
+
+        const baseIncWhere = "estado_proyecto IN ('APROBADO','APROBADO PARCIAL')";
+        const progIncClause = (state.prog === 'PROBOSQUE' || state.prog === 'PINPEP' || state.prog === 'PINFOR')
+          ? ` AND UPPER(programa)='${state.prog}'`
+          : '';
+        const baseRepWhere = "estado IN ('VIGENTE','COBRO')";
+
+        if (filterQueryAbort) {
+          filterQueryAbort.abort();
+          filterQueryAbort = null;
+        }
+        if (filterMaskGroup) filterMaskGroup.clearLayers();
+        if (filterHighlightGroup) filterHighlightGroup.clearLayers();
+
+        if (!hasTerritorialFilter) {
+          if (layerMunis) {
+            layerMunis.setWhere('1=1');
+            layerMunis.setStyle(() => ({ color: '#e2e8f0', weight: 1.5, opacity: 0.72, fillOpacity: 0.02 }));
+          }
+          if (layerSubreg) layerSubreg.setWhere('1=1');
+          if (layerInc) layerInc.setWhere(baseIncWhere + progIncClause);
+          if (layerRep) layerRep.setWhere(baseRepWhere);
+          if (!skipZoom) map.setView([15.78, -90.23], 7);
+          return;
+        }
+
+        const filtered = getFilteredMunicipios();
+        const codes = Array.from(new Set(filtered.map(m => Number(m.codigo)).filter(n => isFinite(n))));
+        const subregs = Array.from(new Set(filtered.map(m => m.codsubreg).filter(Boolean)));
+
+        if (!codes.length) {
+          if (layerMunis) layerMunis.setWhere('1=0');
+          if (layerSubreg) layerSubreg.setWhere('1=0');
+          if (layerInc) layerInc.setWhere('1=0');
+          if (layerRep) layerRep.setWhere('1=0');
+          return;
+        }
+
+        // 1. Query visual directo a Municipios (exacto para REDD+, Región INAB, Subregión, Depto y Municipio)
+        let muniWhere = `codigo IN (${codes.join(',')})`;
+        if (state.muni) muniWhere = `codigo=${Number(state.muni)}`;
+        else if (state.depto && !state.subreg && !state.regInab && !state.redd) muniWhere = `cod_dep=${Number(state.depto)}`;
+
+        if (layerMunis) {
+          layerMunis.setWhere(muniWhere);
+          layerMunis.setStyle(() => ({ color: '#b5e65b', weight: 1.9, opacity: 0.92, fillColor: '#b5e65b', fillOpacity: 0.04 }));
+        }
+
+        // 2. Query visual directo a Subregiones INAB
+        if (layerSubreg) {
+          const subVariants = [];
+          subregs.forEach(s => {
+            const up = String(s).toUpperCase();
+            subVariants.push(`'${up}'`);
+            const under = up.replace('-', '_');
+            if (under !== up) subVariants.push(`'${under}'`);
+          });
+          layerSubreg.setWhere(subVariants.length ? `UPPER(codsubreg) IN (${subVariants.join(',')})` : '1=0');
+        }
+
+        // 3. Query visual directo a Incentivos y Obligaciones de Repoblación
+        if (layerInc) {
+          layerInc.setWhere(`${baseIncWhere}${progIncClause} AND codigo_municipio IN (${codes.join(',')})`);
+        }
+        if (layerRep) {
+          const repCodeVariants = [];
+          codes.forEach(c => {
+            const s = String(c);
+            repCodeVariants.push(`'${s}'`);
+            if (s.length === 3) repCodeVariants.push(`'0${s}'`);
+          });
+          layerRep.setWhere(`${baseRepWhere} AND codigo_muni IN (${repCodeVariants.join(',')})`);
+        }
+
+        // 4. Máscara oscura de enfoque territorial sobre el ráster + Zoom automático exacto
+        const ctrl = new AbortController();
+        filterQueryAbort = ctrl;
+        const qParams = new URLSearchParams({
+          where: muniWhere,
+          outFields: 'codigo',
+          maxAllowableOffset: codes.length > 40 ? '0.004' : '0.0015',
+          geometryPrecision: '4',
+          outSR: '4326',
+          f: 'geojson'
+        });
+        fetch(`${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query?${qParams.toString()}`, { signal: ctrl.signal })
+          .then(r => r.json())
+          .then(gj => {
+            if (ctrl.signal.aborted || !gj || !gj.features || !gj.features.length) return;
+            const rings = buildInverseMaskLatLngs(gj);
+            if (rings.length > 1) {
+              L.polygon(rings, {
+                pane: 'maskPane',
+                stroke: false,
+                fillColor: '#020617',
+                fillOpacity: 0.72,
+                fillRule: 'evenodd',
+                interactive: false
+              }).addTo(filterMaskGroup);
+            }
+            const hl = L.geoJSON(gj, {
+              pane: 'maskPane',
+              interactive: false,
+              style: { color: '#b5e65b', weight: 1.6, opacity: 0.9, fill: false }
+            }).addTo(filterHighlightGroup);
+            if (!skipZoom) {
+              const b = hl.getBounds();
+              if (b && b.isValid()) {
+                map.fitBounds(b, { padding: [24, 24], maxZoom: 12 });
+              }
+            }
+          })
+          .catch(err => {
+            if (err && err.name === 'AbortError') return;
+            // Respaldo de zoom por extent si el GeoJSON fallara
+            if (!skipZoom) {
+              fetch(`${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0/query?where=${encodeURIComponent(muniWhere)}&returnExtentOnly=true&outSR=4326&f=json`)
+                .then(r => r.json())
+                .then(d => {
+                  if (d && d.extent && isFinite(d.extent.xmin)) {
+                    map.fitBounds([[d.extent.ymin, d.extent.xmin], [d.extent.ymax, d.extent.xmax]], { padding: [24, 24], maxZoom: 12 });
+                  }
+                }).catch(() => {});
+            }
+          });
       }
 
       function bindEvents() {
@@ -1294,7 +1467,9 @@
             if (cascade) populateCascadingSelects();
             renderAll();
             if (key === 'depto' || key === 'muni' || key === 'subreg' || key === 'redd' || key === 'regInab') {
-              zoomToFilteredTerritory();
+              applyTerritorialQueryToMap(false);
+            } else if (key === 'prog') {
+              applyTerritorialQueryToMap(true);
             }
           });
         };
@@ -1311,7 +1486,7 @@
           document.getElementById('selProg').value = 'INCENTIVOS';
           populateCascadingSelects();
           renderAll();
-          map.setView([15.78, -90.23], 7);
+          applyTerritorialQueryToMap(false);
         });
 
         document.getElementById('btnExportCsv').addEventListener('click', exportFilteredCsv);
@@ -1321,7 +1496,13 @@
           else { map.removeLayer(satTiles); darkTiles.addTo(map); }
         });
         document.getElementById('chkMunis').addEventListener('change', e => {
-          if (e.target.checked) layerMunis.addTo(map); else map.removeLayer(layerMunis);
+          if (e.target.checked) {
+            layerMunis.addTo(map);
+            layerSubreg.addTo(map);
+          } else {
+            map.removeLayer(layerMunis);
+            map.removeLayer(layerSubreg);
+          }
         });
         document.getElementById('chkInc').addEventListener('change', e => {
           if (e.target.checked) layerInc.addTo(map); else map.removeLayer(layerInc);
@@ -1340,7 +1521,7 @@
           state.muni = tr.dataset.mcod;
           document.getElementById('selMuni').value = state.muni;
           renderAll();
-          zoomToFilteredTerritory();
+          applyTerritorialQueryToMap(false);
         });
       }
 
