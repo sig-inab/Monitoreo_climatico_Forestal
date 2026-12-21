@@ -975,7 +975,7 @@
             <span class="card-title">Tabla 1 · Validación LOOCV Quincenal — Modelo WRF INSIVUMEH (ANACAFE + ICC)</span>
             <span class="card-sub" id="tblWrfSub">Cargando ventana activa...</span>
           </div>
-          <div class="table-scroll" style="margin-bottom:0;">
+          <div class="table-scroll" style="margin-bottom:10px;">
             <table>
               <thead>
                 <tr>
@@ -988,6 +988,9 @@
               </thead>
               <tbody id="tblValWrf"></tbody>
             </table>
+          </div>
+          <div class="narrative-box" style="margin-bottom:0;">
+            <p><strong>Nota técnica sobre el R² de precipitación:</strong> el indicador reportado aplica el criterio más estricto (equivalente a la eficiencia NSE bajo validación cruzada <em>Leave-One-Out</em> fuera de muestra), evaluando la precisión real en áreas sin instrumentos y no una correlación simple dentro de muestra. En regiones tropicales de relieve montañoso sin radar meteorológico, la lluvia diaria presenta alta intermitencia y eventos muy localizados —sobre todo en períodos secos o de transición—, por lo que su R² diario es físicamente mucho menor que el de temperatura. Aun bajo esta exigencia, la calibración por Regresión-Kriging logra una mejora sustancial respecto al WRF crudo, tanto a escala diaria como en el acumulado quincenal de 15 días que alimenta los mapas de susceptibilidad, ubicando el desempeño dentro del rango aceptable respaldado por la literatura hidrometeorológica internacional y llevando el sesgo PBIAS a categoría <strong>Muy Bueno</strong> (&lt;10%, Moriasi et al., 2007; Ebert, 2008; Roberts &amp; Lean, 2008; Chappell et al., 2013).</p>
           </div>
         </div>
 
