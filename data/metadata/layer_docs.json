@@ -211,9 +211,9 @@
       "temporalidad": "Diaria · Actualización 2×/día",
       "periodo_referencia": "Operativo diario continuo",
       "descripcion": "Indicador operativo de déficit hídrico aprovechable en el perfil de suelo forestal, diseñado para detectar estrés temprano en doseles y plantaciones PINPEP / PROBOSQUE.",
-      "formula": "E_foliar = 8 × clip( 1 − [0.35·S_sup + 0.65·S_rad], 0, 1 )",
-      "variables_formula": "S_sup, S_rad: humedad superficial (0–7 cm) y radicular (7–28 cm) normalizadas entre punto de marchitez permanente y capacidad de campo; mayor peso (65%) a la zona radicular.",
-      "metodologia": "Integración ponderada del déficit combinado de humedad en el perfil superficial y radicular sobre una escala continua de 0 (dosel hidratado) a 8 (estrés hídrico severo).",
+      "formula": "E_foliar = clip( (42.0 − S_prom) × 0.45, 0, 8 )  ;  S_prom = 0.5·(S_0_7cm + S_7_28cm)",
+      "variables_formula": "S_0_7cm y S_7_28cm: humedad volumétrica del suelo (%) en capa superficial (0–7 cm) y radicular (7–28 cm) derivadas de ECMWF IFS 0.25° con ajuste topográfico por altitud (ΔZ) y pendiente del DEM_Guatemala_20m (acotadas al rango físico 10%–52%); S_prom: promedio volumétrico del perfil 0–28 cm.",
+      "metodologia": "1) Ingesta automatizada 2×/día de humedad volumétrica superficial (0–7 cm) y radicular (7–28 cm) del modelo ECMWF IFS (0.25°). 2) Remuestreo bilineal a la malla maestra nacional de 250 m (1840×1840 px) y ajuste topográfico por diferencia altitudinal respecto a la orografía del modelo y pendiente en grados del DEM_Guatemala_20m (ΔS = 0.00006·ΔZ − 0.0022·pendiente; atenuación de 0.85 en capa radicular y recorte físico a 0.10–0.52 m³/m³). 3) Promedio del perfil (0–28 cm) y transformación lineal al índice continuo 0–8 (0 sin déficit en ≥42% de humedad hasta 8 en estrés hídrico severo), enmascarado al límite oficial de Guatemala y exportado como PNG visual, PNG numérico de 16 bits y GeoTIFF.",
       "uso_forestal_umbrales": "0–2: saludable (sin estrés); 2–4: estrés leve; 4–6: estrés moderado (vigilancia en plantaciones y viveros); 6–8: estrés severo (alto riesgo de mortalidad en establecimiento y predisposición a plagas como gorgojo del pino e incendios).",
       "limitaciones": "No incorpora edad del rodal ni profundidad de raíces pivotantes de árboles maduros (> 1 m).",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Índice de Estrés Hídrico Foliar (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
@@ -230,9 +230,9 @@
       "temporalidad": "Diaria (con ventana móvil de lluvia 30 días y NDVI decadal 10 días) · Actualización 2×/día",
       "periodo_referencia": "Operativo diario continuo",
       "descripcion": "Índice Combinado de Sequía (CDI) que sintetiza en un solo mapa el déficit pluviométrico de los últimos 30 días, la sequedad radicular y la respuesta real del dosel vegetal.",
-      "formula": "CDI = 0.40 × D_suelo + 0.35 × D_lluvia30d + 0.25 × D_NDVI",
-      "variables_formula": "D_suelo: déficit normalizado de humedad radicular (7–28 cm); D_lluvia30d: déficit de precipitación acumulada en 30 días (CHIRPS v3.0); D_NDVI: déficit de vigor vegetal (Sentinel-3 OLCI).",
-      "metodologia": "Normalización biofísica [0–1] de los tres compartimentos de la sequía (meteorológico, edáfico y vegetativo) y suma ponderada alineada al marco internacional de vigilancia combinada de sequía.",
+      "formula": "CDI = clip( 0.40 × D_suelo + 0.35 × D_lluvia30d + 0.25 × D_NDVI, 0.05, 0.95 )",
+      "variables_formula": "D_suelo = clip((40 − S_prom)/24, 0, 1): déficit de humedad edáfica promedio 0–28 cm (ECMWF IFS ajustado con DEM); D_lluvia30d = clip(1 − P_30d/180, 0, 1): déficit de precipitación acumulada móvil de 30 días (CHIRPS v3.0 con factor orográfico); D_NDVI = clip((0.68 − NDVI)/0.45, 0, 1): déficit de vigor vegetal satelital (Copernicus Sentinel-3 OLCI).",
+      "metodologia": "1) Adquisición diaria de tres compartimentos independientes: precipitación acumulada de los últimos 30 días de CHIRPS v3.0 (~5 km por descarga HTTP directa desde UCSB, con respaldo automático ECMWF IFS si el servidor no responde), humedad del suelo 0–28 cm de ECMWF IFS (0.25°) y vigor vegetal NDVI decadal de Copernicus Sentinel-3 OLCI (300 m v3). 2) Remuestreo de todos los insumos a la malla nacional de 250 m (1840×1840 px), aplicando sobre la lluvia el factor orográfico del DEM_Guatemala_20m (clip(1 + 0.00025·ΔZ + 0.004·pendiente, 0.72, 1.48)) y el ajuste topográfico de relieve/pendiente sobre el suelo. 3) Normalización biofísica [0–1] de cada déficit y suma ponderada (40% suelo + 35% lluvia 30d + 25% NDVI) recortada al rango operativo [0.05, 0.95].",
       "uso_forestal_umbrales": "< 0.30: susceptibilidad baja; 0.30–0.55: susceptibilidad media (monitoreo preventivo); 0.55–0.75: alta (activar protocolos de protección contra incendios y reprogramar siembras); > 0.75: crítica.",
       "limitaciones": "En época seca normal (febrero–abril) el índice refleja aridez estacional natural; para distinguir anomalía climática extraordinaria debe complementarse con SPEI-3/6 en Climatología Forestal.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Sequía Forestal CDI (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
@@ -251,7 +251,7 @@
       "descripcion": "Temperatura mínima diaria estimada para alerta temprana de heladas meteorológicas y agrometeorológicas en bosques de coníferas, plantaciones jóvenes y viveros forestales del Altiplano.",
       "formula": "Tmin_cal(x,y) = Tmin_IFS(x,y) − 0.0065 × (Z_DEM(x,y) − Z_IFS(x,y))",
       "variables_formula": "Tmin_IFS: temperatura mínima diaria a 2 m (°C); −0.0065 °C/m: gradiente térmico altitudinal sobre el DEM_Guatemala_20m.",
-      "metodologia": "Desagregación altitudinal continua de la temperatura mínima diaria (y horizontes +24/+48/+72 h) para identificar descensos térmicos nocturnos en mesetas y montañas sobre 1,800 m s. n. m.",
+      "metodologia": "1) Ingesta 2×/día de temperatura a 2 m del modelo global ECMWF IFS Open Data (0.25° en pasos de 6 h) y extracción del valor mínimo en ventanas de 24 h para cuatro horizontes operativos: Hoy (0–24 h), +24 h, +48 h y +72 h. 2) Generación de la orografía sinóptica del modelo (Z_IFS a partir de geopotencial o suavizado gaussiano σ=65 del DEM) y cálculo del diferencial altitudinal ΔZ = Z_DEM − Z_IFS sobre el DEM_Guatemala_20m (INAB/IGN) remuestreado a 250 m (1840×1840 px). 3) Remuestreo bilineal del campo térmico mínimo a 250 m y aplicación píxel a píxel del gradiente térmico adiabático estándar (−0.0065 °C/m) para resolver descensos nocturnos en mesetas y montañas sobre 1,800 m s. n. m., exportando PNG visual, PNG numérico de 16 bits y GeoTIFF.",
       "uso_forestal_umbrales": "> 8 °C: sin riesgo de helada; 4–8 °C: vigilancia en viveros de especies sensibles; 0–4 °C: alerta preventiva de helada radiativa en hondonadas; ≤ 0 °C: helada severa (proteger viveros y suspender trasplantes).",
       "limitaciones": "Las inversiones térmicas locales en fondos de valle despejados y sin viento pueden registrar 1–3 °C menos que el gradiente adiabático promedio.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Heladas Tmin (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala (AstrOnium). Fuentes primarias: ECMWF IFS y DEM_Guatemala_20m; calibración in situ con registros de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -268,9 +268,9 @@
       "temporalidad": "Diaria · Actualización 2×/día",
       "periodo_referencia": "Operativo diario continuo",
       "descripcion": "Índice espacial de susceptibilidad dinámica a movimientos de ladera en áreas forestales considerando pendiente del terreno, saturación edáfica, lluvia acumulada de 30 días y anclaje radicular.",
-      "formula": "S_desl = clip( [0.40·F_pend + 0.30·F_sat + 0.30·F_lluvia30d] × (1.20 − 0.40·NDVI), 0, 1 )",
-      "variables_formula": "F_pend: pendiente normalizada derivada del DEM_Guatemala_20m en metros UTM 15N; F_sat: saturación superficial del suelo; F_lluvia30d: lluvia acumulada 30 días; (1.20 − 0.40·NDVI): factor de amortiguamiento radicular por cobertura boscosa.",
-      "metodologia": "Combina susceptibilidad estática topográfica (pendiente real calculada en proyección métrica UTM 15N) con detonantes hidrometeorológicos diarios y el efecto protector del dosel forestal (NDVI Sentinel-3 OLCI).",
+      "formula": "S_desl = clip( [0.45·F_pend + 0.30·F_sat + 0.25·F_lluvia30d] × clip(1.20 − 0.40·NDVI, 0.70, 1.20), 0.05, 0.95 )",
+      "variables_formula": "F_pend = clip(pendiente/35°, 0, 1): pendiente normalizada derivada del DEM_Guatemala_20m en proyección métrica UTM 15N; F_sat = clip((s1_m3 − 0.20)/0.28, 0, 1): saturación superficial del suelo 0–7 cm (ECMWF IFS ajustado por relieve); F_lluvia30d = clip(P_30d/300, 0, 1): lluvia acumulada de 30 días (CHIRPS v3.0 con factor orográfico); clip(1.20 − 0.40·NDVI, 0.70, 1.20): factor de amortiguamiento radicular por cobertura boscosa (Sentinel-3 OLCI).",
+      "metodologia": "1) Derivación de la pendiente real del terreno en grados a partir del DEM_Guatemala_20m (INAB/IGN) en proyección métrica UTM 15N, normalizada al umbral de 35° sobre la malla maestra de 250 m (1840×1840 px). 2) Integración de los detonantes hidrometeorológicos diarios remuestreados a 250 m: saturación superficial del suelo (0–7 cm de ECMWF IFS con ajuste topográfico de altitud y pendiente) y precipitación acumulada móvil de 30 días (CHIRPS v3.0 ajustada por factor orográfico). 3) Suma ponderada (45% pendiente + 30% saturación + 25% lluvia 30d) modulada multiplicativamente por el factor de protección del dosel vegetal (NDVI Sentinel-3 OLCI, entre 0.70 en bosque denso y 1.20 en suelo descubierto) y recortada al rango [0.05, 0.95].",
       "uso_forestal_umbrales": "< 0.30: baja; 0.30–0.55: media; 0.55–0.75: alta (precaución en caminos forestales y extracción maderera); > 0.75: crítica (priorizar protección de cobertura y vigilancia en laderas inestables).",
       "limitaciones": "No incorpora litología, fallas geológicas locales ni cortes artificiales de carreteras; constituye un índice hidrometeorológico-topográfico de referencia.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Susceptibilidad a Deslizamientos Forestales (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala."
@@ -287,9 +287,9 @@
       "temporalidad": "Diaria · Actualización 2×/día",
       "periodo_referencia": "Operativo diario continuo",
       "descripcion": "Concentración superficial estimada de material particulado fino (≤ 2.5 µm), esencial para vigilancia de plumas de humo generadas por incendios forestales y quemas agrícolas.",
-      "formula": "PM2.5_cal(x,y) = PM2.5_CAMS(x,y) × exp( −(Z_DEM(x,y) − Z_base(x,y)) / H_mix )",
-      "variables_formula": "PM2.5_CAMS: concentración superficial del modelo Copernicus CAMS (µg/m³); H_mix: altura de escala de capa límite atmosférica (~2,500 m) que atenúa aerosoles en cumbres elevadas.",
-      "metodologia": "Ingesta en malla regular sobre Guatemala del pronóstico de composición atmosférica Copernicus CAMS Global, con ajuste barométrico/altitudinal sobre el DEM oficial.",
+      "formula": "PM2.5_cal(x,y) = clip( PM2.5_CAMS(x,y) × clip(exp(−0.5 · Z_DEM(x,y) / 3000), 0.60, 1.25), 3.0, 120.0 )",
+      "variables_formula": "PM2.5_CAMS: concentración superficial (µg/m³) obtenida en malla regular 9×9 del modelo Copernicus CAMS Global (acotada a 2–140 µg/m³); Z_DEM: elevación topográfica (m s. n. m.) del DEM_Guatemala_20m; exp(−0.5·Z_DEM/3000): factor de atenuación exponencial por altura de capa límite atmosférica.",
+      "metodologia": "1) Consulta automatizada 2×/día vía HTTP de la malla regular de 9×9 (81 nodos sobre Guatemala entre 13.5°–18.0° N y 92.5°–88.0° W) del modelo químico atmosférico Copernicus CAMS Global (dominio cams_global vía API Open-Meteo Air Quality, con recorte a 2–140 µg/m³ y respaldo base regional ante mantenimiento). 2) Remuestreo bilineal del campo de concentración superficial a la malla nacional de 250 m (1840×1840 px). 3) Aplicación del ajuste barométrico/altitudinal exponencial sobre el DEM_Guatemala_20m (clip(exp(−0.5·Z_DEM/3000), 0.60, 1.25)) para representar la menor concentración de aerosoles en cumbres elevadas, recortando la salida final a 3–120 µg/m³.",
       "uso_forestal_umbrales": "Guía OMS / AQI: ≤ 15 µg/m³ (buena); 15–35 µg/m³ (moderada); 35–55 µg/m³ (insalubre para grupos sensibles / presencia de humo regional); > 55 µg/m³ (insalubre / alerta por humo denso de incendios forestales).",
       "limitaciones": "Focos de incendio muy recientes o de pequeña extensión (< 10 ha) pueden no reflejarse inmediatamente hasta el siguiente ciclo de asimilación satelital de CAMS.",
       "cita": "Instituto Nacional de Bosques (INAB). ({anio}). Calidad del Aire PM2.5 (250 m/pix) [Conjunto de datos geoespaciales]. Sistema de Monitoreo Climático Forestal de Guatemala. Fuente primaria: Copernicus CAMS."
@@ -555,7 +555,7 @@
       "descripcion": "Envolvente sintética multi-amenaza (0–100) que integra Incendios Forestales (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas, cuantificando hectáreas exactas en GTM por subregiones, regiones INAB, municipios, departamentos, regiones REDD+, PINPEP, PROBOSQUE, Obligaciones de Repoblación y Ecosistemas Estratégicos, con sincronización automática quincenal hacia los FeatureServers alojados del Portal SIG-INAB.",
       "formula": "IAF = 0.55 · max(S_inc, S_seq, S_des, S_hel) + 0.45 · promedio(2 amenazas principales)",
       "variables_formula": "S_inc, S_seq, S_des, S_hel: puntajes continuos (0–100) de Incendios (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas a 250 m/pix.",
-      "metodologia": "Reescalado topográfico diario de corridas WRF 4 km a 250 m con DEM 20 m, calibración diaria residual con la base limpia OMM-488 (ANACAFE + ICC privado, validación LOOCV), fusión multiplicativa CHIRPS v3.0 en zonas sin estaciones y cruce espacial sin PII contra las áreas de incentivos forestales y obligaciones de repoblación vigentes del INAB.",
+      "metodologia": "1) Ingesta quincenal (días 1 y 16) de las corridas WRF 4 km de INSIVUMEH en doble horizonte: Diagnóstico (últimos 15 días reales de ecmwf_bmj_4km) y Perspectiva (próximos 15 días de regional + gfsd1). 2) Desagregación topoclimática a 250 m (1840×1840 px) con DEM_Guatemala_20m (−0.0065 °C/m en temperatura y factor orográfico en lluvia), calibración residual diaria con ~189 estaciones limpias OMM-488 (ANACAFE + ICC privado, validación LOOCV) y fusión multiplicativa CHIRPS v3.0 en regiones sin estaciones. 3) Cálculo de las 4 amenazas (Incendios SPPIF, Sequía CDI-WRF, Deslizamientos y Heladas) y consolidación de la envolvente integrada IAF (55% amenaza máxima + 45% promedio de las 2 amenazas dominantes). 4) Cruce zonal sin PII en hectáreas GTM sobre 343 unidades Municipio × Subregión INAB, 10 regiones INAB, 5 regiones REDD+, ecosistemas, Incentivos Forestales y Obligaciones de Repoblación, con sincronización a ArcGIS Enterprise y ownCloud.",
       "uso_forestal_umbrales": "0–20 Muy Baja; 20–40 Baja; 40–60 Moderada; 60–80 Alta; 80–100 Muy Alta. Insumo directo para boletines climáticos forestales quincenales.",
       "limitaciones": "Los datos del horizonte Perspectiva (próximos 15 días) reflejan pronóstico dinámico WRF oficial sujeto a incertidumbre sinóptica propia de plazos medios.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Índice Integrado Multi-Amenaza Forestal IAF a 250 m [Conjunto de datos geoespaciales]. Plataforma AstrOnium — Monitoreo Climático Forestal de Guatemala. Fuentes primarias: WRF INSIVUMEH, CHIRPS v3.0 y Copernicus Sentinel-3 OLCI; calibración in situ con registros meteorológicos de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -574,7 +574,7 @@
       "descripcion": "Adaptación nacional de la metodología del Sistema de Predicción de Peligro de Incendios Forestales (SPPIF — CONAFOR México), combinando el Índice de Sequedad del Combustible (ISC: combustible muerto WRF + combustible vivo NDVI 250 m) con el índice exponencial oficial p_incendios_exp de INSIVUMEH, viento máximo y tipo de ecosistema, agregado por subregiones, regiones INAB, municipios y departamentos.",
       "formula": "ISC = 100·(0.68·CombMuerto(Tmax, 100−RH, CDD, P_15d) + 0.32·CombVivo(NDVI_250m))  ;  Peligro = 0.42·ISC + 0.33·p_inc_exp + 0.15·Vmax + 0.10·F_eco",
       "variables_formula": "Tmax (°C) calibrada con Red ANACAFE + Red Privada REDMET ICC (QC OMM-488); RH (%); CDD (días secos); NDVI_250m (Sentinel-3 OLCI); p_inc_exp (INSIVUMEH WRF); Vmax (veldmax km/h); F_eco (factor de combustible del ecosistema).",
-      "metodologia": "Modelo jerárquico inspirado en Vega-Nieva et al. (2018/2019) y CONAFOR SPPIF, acoplado al pronóstico oficial de incendios exponencial de INSIVUMEH y reescalado topográficamente a 250 m.",
+      "metodologia": "1) Ingesta oficial WRF INSIVUMEH (4 km): para el Diagnóstico (últimos 15 días) descarga diaria de los GeoTIFF t_tmax1.tif, rh1.tif, ppd1.tif, veldmax1.tif y p_incendios_exp1.tif de las corridas 00Z (ecmwf_bmj_4km); para la Perspectiva (próximos 15 días) integra los 15 días de pronóstico oficial desde WRF/regional/translated (ppd, rh, veldmax, p_incendios_exp) y WRF/gfsd1/translated (tmax). 2) Desagregación topoclimática y calibración en tierra a 250 m (1840×1840 px): remuestreo bilineal de cada GeoTIFF, ajuste térmico adiabático (−0.0065 °C/m) y factor orográfico de lluvia (clip(1 + 0.00022·ΔZ, 0.78, 1.32)) sobre el DEM_Guatemala_20m; en Diagnóstico se calibran diariamente Tmax y lluvia por residuales con decaimiento espacial frente a ~189 estaciones depuradas OMM-488 (ANACAFE + ICC privado, validación LOOCV), obteniendo días secos consecutivos (CDD <1 mm) y lluvia acumulada de 15 días. 3) Cálculo jerárquico SPPIF (CONAFOR) + INSIVUMEH: el Índice de Sequedad del Combustible (ISC, 0–100) combina 68% combustible muerto (30% Tmax [22–38 °C], 30% sequedad 100−RH [12–62%], 25% CDD [2–14 días] y 15% déficit de lluvia 15d [0–60 mm]) + 32% combustible vivo (déficit de verdor 0.78 − NDVI Sentinel-3 OLCI a 250 m, atenuado en agua/urbano <0.18). El peligro final integra 42% ISC + 33% p_incendios_exp normalizado [15–145] + 15% viento máximo [10–48 km/h] + 10% factor de combustible por ecosistema (0.90 Bosque Seco, 0.72 Tierras Bajas del Norte, 0.62 Coníferas/Mixto, 0.35 Bosque Nuboso), clasificado en 5 niveles (0–100) y exportado a GeoTIFF 250 m (WGS84 y GTM) y estadísticas territoriales por subregiones INAB, incentivos y obligaciones de repoblación.",
       "uso_forestal_umbrales": "Muy Bajo (<20), Bajo (20–40), Medio (40–60), Alto (60–80), Extremo (≥80). Permite focalizar áreas bajo incentivos PINPEP/PROBOSQUE y bosques secos/coníferas.",
       "limitaciones": "Evalúa susceptibilidad física del combustible y atmósfera; no predice la ignición antrópica puntual.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Peligro de Incendios Forestales SPPIF-WRF (250 m/pix) [Conjunto de datos geoespaciales]. Adaptación metodológica de CONAFOR México (SPPIF); calibración in situ con registros meteorológicos de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -593,7 +593,7 @@
       "descripcion": "Índice Compuesto de Sequía Forestal que integra el déficit de lluvia quincenal, la humedad profunda del suelo WRF (40–200 cm), el calor y la demanda evaporativa física (ET0 FAO-56 Penman-Monteith con Tmax, Tmin, RH, viento 10 m y DEM), el estrés foliar (NDVI 250 m) y la memoria hídrica trimestral (SPEI-3).",
       "formula": "CDI_WRF = 100·(0.24·DefP_15d + 0.26·DefSuelo_40_200 + 0.20·Calor_ET0_FAO56 + 0.15·Estres_NDVI + 0.15·Estres_SPEI3)",
       "variables_formula": "DefP_15d: déficit de precipitación calibrada 15d; DefSuelo_40_200: déficit en capas soilw40_100cm y soilw100_200cm; Calor_ET0_FAO56: combinación de Tmax y balance ET0(FAO-56 Penman-Monteith)−P; Estres_NDVI: anomalía de verdor 250 m; Estres_SPEI3: sequía trimestral GLO.",
-      "metodologia": "Combina la respuesta rápida atmosférica y edáfica del WRF oficial con la memoria de déficit hídrico multimes de SPEI-3, clave para bosques y plantaciones en establecimiento.",
+      "metodologia": "1) Consolidación quincenal sobre la malla de 250 m (1840×1840 px) de lluvia acumulada 15d calibrada (WRF + ANACAFE/ICC + CHIRPS), humedad profunda del suelo WRF (65% capa 40–100 cm + 35% capa 100–200 cm), demanda evaporativa ET₀ FAO-56 Penman-Monteith a 15 días, Tmax calibrada, NDVI Sentinel-3 OLCI y memoria de sequía trimestral SPEI-3. 2) Normalización lineal [0–1] de los 5 componentes (déficit de lluvia 0–75 mm, déficit de suelo 14–42%, calor/déficit ET₀−P, estrés NDVI y −SPEI-3) y suma ponderada (24% lluvia + 26% suelo profundo + 20% calor/ET₀ + 15% NDVI + 15% SPEI-3) escalada de 0 a 100 para Diagnóstico y Perspectiva 15d.",
       "uso_forestal_umbrales": "≥ 60 (Alta) y ≥ 80 (Muy Alta) señalan estrés hídrico y térmico combinado en plantaciones jóvenes y ecosistemas del Corredor Seco y Tierras Bajas.",
       "limitaciones": "La humedad del suelo WRF modela el perfil genérico del suelo a 4 km y no captura micro-variaciones locales de compactación o pedregosidad.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Susceptibilidad a Sequía Forestal CDI-WRF (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB. Fuentes primarias: WRF INSIVUMEH, CHIRPS v3.0 y Copernicus Sentinel-3 OLCI; calibración in situ con registros de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -612,7 +612,7 @@
       "descripcion": "Evalúa la predisposición a movimientos en masa en tierras forestales combinando pendiente topográfica, saturación hídrica del suelo en profundidad, lluvia detonante (72 h y quincenal) y grado de protección del dosel vegetal (NDVI 250 m).",
       "formula": "Desl = 100·(0.36·Pendiente + 0.30·Lluvia(72h,15d) + 0.22·Saturacion_Suelo + 0.12·(1−NDVI)) · M_pendiente",
       "variables_formula": "Pendiente: grados derivados del DEM 20 m; Lluvia: pp72h y acumulado 15d WRF; Saturacion_Suelo: soilw40_100cm_3d y soilw100_200cm_3d (o ASMU/ASML si disponibles); M_pendiente: atenuador en zonas planas.",
-      "metodologia": "Modelo heurístico físico-topográfico calibrado para laderas montañosas de Guatemala, con soporte automático para capas ASMU/ASML de INSIVUMEH cuando estén activas.",
+      "metodologia": "1) Derivación de la pendiente real en grados desde el DEM_Guatemala_20m en proyección métrica (normalizada entre 5° y 32°) sobre la malla de 250 m. 2) Integración de la lluvia detonante WRF calibrada (60% acumulado reciente pp72h [10–120 mm] + 40% acumulado 15d [25–260 mm]), saturación edáfica profunda (65% soilw40_100cm_3d + 35% soilw100_200cm_3d [22–48%], con soporte automático para capas ASMU/ASML de INSIVUMEH cuando estén activas) y exposición del suelo (0.75 − NDVI Sentinel-3 OLCI). 3) Suma ponderada (36% pendiente + 30% lluvia + 22% saturación + 12% falta de dosel) atenuada físicamente en zonas planas mediante el factor clip(0.35 + 0.85·F_pend, 0.20, 1.0) y escalada de 0 a 100.",
       "uso_forestal_umbrales": "≥ 60 (Alta) y ≥ 80 (Muy Alta) identifican cuencas y laderas de alta pendiente bajo saturación hídrica intensa.",
       "limitaciones": "No incorpora litología detallada ni estabilidad geotécnica puntual de taludes de carreteras.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Susceptibilidad a Deslizamientos Forestales WRF-DEM (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB. Fuentes primarias: WRF INSIVUMEH, DEM_Guatemala_20m y Copernicus Sentinel-3 OLCI; calibración in situ con registros de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -631,7 +631,7 @@
       "descripcion": "Identifica exposición de viveros, plantaciones y bosques de altura (> 1,500 m s. n. m.) a temperaturas mínimas críticas y sensación térmica fría, preservando el mínimo absoluto quincenal por subregiones, regiones INAB, municipios y departamentos.",
       "formula": "T_ef = 0.75·min(Tmin_calibrada) + 0.25·min(s_frio_DEM)  →  >10°C (Muy Baja), 6–10°C (Baja), 3–6°C (Moderada), 0.5–3°C (Alta), ≤0.5°C (Muy Alta)",
       "variables_formula": "Tmin_calibrada: mínimo absoluto diario WRF + DEM (-0.0065 °C/m) + corrección residual ANACAFE + ICC (QC OMM-488); s_frio_DEM: sensación fría WRF ajustada por altitud.",
-      "metodologia": "Downscaling topoclimático diario y consolidación por mínimo absoluto quincenal para evitar enmascarar heladas puntuales de 1–2 noches.",
+      "metodologia": "1) Descarga diaria de temperatura mínima (t_tmin1.tif / tmin1..15) y sensación térmica fría (s_frio1.tif / s_frio1..15) del WRF INSIVUMEH (4 km) para los 15 días de Diagnóstico y los 15 días de Perspectiva. 2) Desagregación altitudinal a 250 m con el gradiente adiabático (−0.0065 °C/m) sobre el DEM_Guatemala_20m y calibración diaria por residuales en Diagnóstico con las estaciones OMM-488 (ANACAFE + ICC). 3) Consolidación por mínimo absoluto quincenal (evitando promedios que oculten eventos nocturnos agudos), cálculo de la temperatura fría efectiva T_ef = 0.75·Tmin_abs + 0.25·min(s_frio_abs, Tmin_abs) y mapeo continuo a la escala 0–100 según umbrales forestales (>10 °C, 6–10 °C, 3–6 °C, 0.5–3 °C y ≤0.5 °C).",
       "uso_forestal_umbrales": "Alta (0.5–3.0 °C): riesgo de helada radiativa en valles y viveros; Muy Alta (≤ 0.5 °C): congelamiento foliar severo.",
       "limitaciones": "Inversiones térmicas micro-locales en fondos de hondonadas muy estrechas (< 250 m) pueden registrar valores 1–2 °C más fríos que el píxel.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Susceptibilidad a Heladas Forestales WRF-DEM (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB. Fuentes primarias: WRF INSIVUMEH y DEM_Guatemala_20m; calibración in situ con registros de la Asociación Nacional del Café (ANACAFE) y del Instituto Privado de Investigación sobre Cambio Climático (ICC)."
@@ -650,7 +650,7 @@
       "descripcion": "Diagnóstico climático del perfil edáfico diseñado para diferenciar zonas donde las primeras lluvias únicamente humedecieron la superficie frente a territorios con reserva efectiva de humedad en profundidad (zona radicular).",
       "formula": "1: soilw40<28% y pp72h<8mm (Déficit profundo); 2: soilw40<28% y pp72h≥8mm (Solo superficie húmeda); 3: 28%≤soilw40<42% (Reserva radicular adecuada); 4: soilw40≥42% (Suelo saturado)",
       "variables_formula": "soilw40: humedad volumétrica WRF 40–100 cm (%); pp72h: precipitación acumulada reciente de 72 horas (mm).",
-      "metodologia": "Clasificación operativa de capas de humedad edáfica del modelo Noah LSM dentro del WRF oficial de INSIVUMEH.",
+      "metodologia": "1) Ingesta de las capas de humedad volumétrica profunda (40–100 cm y 100–200 cm) del esquema de superficie Noah LSM dentro del WRF oficial de INSIVUMEH y de la precipitación acumulada de 72 horas (pp72h). 2) Remuestreo bilineal a 250 m (1840×1840 px) y clasificación en 4 estados diagnósticos: Déficit profundo (soilw40 <28% y pp72h <8 mm), Solo superficie húmeda (soilw40 <28% y pp72h ≥8 mm), Reserva radicular adecuada (28% ≤ soilw40 < 42%) y Suelo saturado (≥42%). 3) Para la Perspectiva a 15 días se proyecta la evolución del perfil mediante balance hídrico acoplado (humedad inicial WRF + lluvia pronosticada − ET₀).",
       "uso_forestal_umbrales": "Indicador climático clave para el seguimiento de ventanas de humedad en plantaciones forestales y boletines de temporada.",
       "limitaciones": "Indicador regional de humedad modelada; debe complementarse en campo verificando textura, profundidad efectiva y drenaje del sitio.",
       "cita": "Instituto Nacional de Bosques (INAB) & INSIVUMEH. ({anio}). Perfil de Humedad del Suelo WRF (250 m/pix) [Conjunto de datos geoespaciales]. Plataforma AstrOnium — INAB."
@@ -678,52 +678,132 @@
       {
         "variable": "Tmax (°C)",
         "n": 1541,
-        "wrf_crudo": { "r2": 0.458, "rmse": 2.90, "mae": 2.35, "pbias_pct": -5.71 },
-        "wrf_calibrado": { "r2": 0.679, "rmse": 2.23, "mae": 1.69, "pbias_pct": -0.31 }
+        "wrf_crudo": {
+          "r2": 0.458,
+          "rmse": 2.9,
+          "mae": 2.35,
+          "pbias_pct": -5.71
+        },
+        "wrf_calibrado": {
+          "r2": 0.679,
+          "rmse": 2.23,
+          "mae": 1.69,
+          "pbias_pct": -0.31
+        }
       },
       {
         "variable": "Tmed (°C)",
         "n": 1549,
-        "wrf_crudo": { "r2": 0.619, "rmse": 1.78, "mae": 1.35, "pbias_pct": -2.94 },
-        "wrf_calibrado": { "r2": 0.700, "rmse": 1.58, "mae": 1.18, "pbias_pct": -0.42 }
+        "wrf_crudo": {
+          "r2": 0.619,
+          "rmse": 1.78,
+          "mae": 1.35,
+          "pbias_pct": -2.94
+        },
+        "wrf_calibrado": {
+          "r2": 0.7,
+          "rmse": 1.58,
+          "mae": 1.18,
+          "pbias_pct": -0.42
+        }
       },
       {
         "variable": "Tmin (°C)",
         "n": 1542,
-        "wrf_crudo": { "r2": 0.266, "rmse": 2.37, "mae": 1.83, "pbias_pct": -3.85 },
-        "wrf_calibrado": { "r2": 0.474, "rmse": 2.01, "mae": 1.52, "pbias_pct": -0.59 }
+        "wrf_crudo": {
+          "r2": 0.266,
+          "rmse": 2.37,
+          "mae": 1.83,
+          "pbias_pct": -3.85
+        },
+        "wrf_calibrado": {
+          "r2": 0.474,
+          "rmse": 2.01,
+          "mae": 1.52,
+          "pbias_pct": -0.59
+        }
       },
       {
         "variable": "Precipitación (mm)",
         "n": 1549,
-        "wrf_crudo": { "r2": 0.072, "rmse": 5.20, "mae": 1.28, "pbias_pct": -45.15 },
-        "wrf_calibrado": { "r2": 0.162, "rmse": 4.94, "mae": 1.46, "pbias_pct": 1.27 }
+        "wrf_crudo": {
+          "r2": 0.072,
+          "rmse": 5.2,
+          "mae": 1.28,
+          "pbias_pct": -45.15
+        },
+        "wrf_calibrado": {
+          "r2": 0.162,
+          "rmse": 4.94,
+          "mae": 1.46,
+          "pbias_pct": 1.27
+        }
       }
     ],
     "benchmark_loocv_15d_anacafe_icc": [
       {
         "variable": "Tmax (°C)",
         "n": 2067,
-        "wrf_crudo": { "r2": 0.767, "rmse": 2.52, "mae": 1.98, "pbias_pct": -5.08 },
-        "wrf_calibrado": { "r2": 0.871, "rmse": 1.88, "mae": 1.37, "pbias_pct": -0.24 }
+        "wrf_crudo": {
+          "r2": 0.767,
+          "rmse": 2.52,
+          "mae": 1.98,
+          "pbias_pct": -5.08
+        },
+        "wrf_calibrado": {
+          "r2": 0.871,
+          "rmse": 1.88,
+          "mae": 1.37,
+          "pbias_pct": -0.24
+        }
       },
       {
         "variable": "Tmed (°C)",
         "n": 2076,
-        "wrf_crudo": { "r2": 0.875, "rmse": 1.55, "mae": 1.17, "pbias_pct": -1.43 },
-        "wrf_calibrado": { "r2": 0.902, "rmse": 1.37, "mae": 1.03, "pbias_pct": -0.26 }
+        "wrf_crudo": {
+          "r2": 0.875,
+          "rmse": 1.55,
+          "mae": 1.17,
+          "pbias_pct": -1.43
+        },
+        "wrf_calibrado": {
+          "r2": 0.902,
+          "rmse": 1.37,
+          "mae": 1.03,
+          "pbias_pct": -0.26
+        }
       },
       {
         "variable": "Tmin (°C)",
         "n": 2073,
-        "wrf_crudo": { "r2": 0.691, "rmse": 2.22, "mae": 1.73, "pbias_pct": 0.82 },
-        "wrf_calibrado": { "r2": 0.790, "rmse": 1.83, "mae": 1.37, "pbias_pct": -0.49 }
+        "wrf_crudo": {
+          "r2": 0.691,
+          "rmse": 2.22,
+          "mae": 1.73,
+          "pbias_pct": 0.82
+        },
+        "wrf_calibrado": {
+          "r2": 0.79,
+          "rmse": 1.83,
+          "mae": 1.37,
+          "pbias_pct": -0.49
+        }
       },
       {
         "variable": "Precipitación (mm)",
         "n": 2169,
-        "wrf_crudo": { "r2": -0.048, "rmse": 2.91, "mae": 0.61, "pbias_pct": -49.79 },
-        "wrf_calibrado": { "r2": 0.103, "rmse": 2.69, "mae": 0.72, "pbias_pct": 2.31 }
+        "wrf_crudo": {
+          "r2": -0.048,
+          "rmse": 2.91,
+          "mae": 0.61,
+          "pbias_pct": -49.79
+        },
+        "wrf_calibrado": {
+          "r2": 0.103,
+          "rmse": 2.69,
+          "mae": 0.72,
+          "pbias_pct": 2.31
+        }
       }
     ],
     "control_calidad_estaciones_omm488": {
