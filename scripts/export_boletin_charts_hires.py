@@ -31,8 +31,11 @@ except ImportError:
 
 from owncloud_client import (
     _encode_remote_path,
+    download_remote_file,
+    ensure_remote_dirs,
     list_remote_dir,
     resolve_clima_connection,
+    resolve_owncloud_connection,
     upload_files_to_clima,
 )
 
@@ -820,6 +823,169 @@ def clean_legacy_boletin_duplicates(period_id: str) -> int:
     return removed
 
 
+def _delete_remote_tree(base_url: str, remote_dir: str, auth: tuple) -> int:
+    """Elimina recursivamente archivos y subcarpetas bajo remote_dir y luego la carpeta misma."""
+    removed = 0
+    items = list_remote_dir(base_url, remote_dir, auth)
+    for it in items:
+        sub_path = it.get("path", "")
+        if not sub_path:
+            continue
+        if it.get("is_dir"):
+            removed += _delete_remote_tree(base_url, sub_path, auth)
+        else:
+            enc = _encode_remote_path(sub_path)
+            try:
+                resp = _requests.delete(f"{base_url}/{enc}", auth=auth, timeout=25)
+                if resp.status_code in (200, 204, 404):
+                    removed += 1
+                    print(f"  ✓ Eliminado: {sub_path}", flush=True)
+            except Exception as exc:
+                print(f"  Aviso al eliminar {sub_path}: {type(exc).__name__}", flush=True)
+    enc_dir = _encode_remote_path(remote_dir)
+    try:
+        resp = _requests.delete(f"{base_url}/{enc_dir}", auth=auth, timeout=25)
+        if resp.status_code in (200, 204):
+            print(f"  ✓ Carpeta eliminada: {remote_dir}/", flush=True)
+    except Exception:
+        pass
+    return removed
+
+
+def _migrate_folder_30m_to_250m(base_url: str, auth: tuple, src_dir: str, dst_dir: str, rename_fn, tmp_dir: str) -> tuple:
+    """Migra GeoTIFFs existentes de *_30M hacia *_250M antes de borrar la carpeta heredada *_30M."""
+    src_items = list_remote_dir(base_url, src_dir, auth)
+    if not src_items:
+        return 0, 0
+    existing_dst = {it["name"] for it in list_remote_dir(base_url, dst_dir, auth) if not it.get("is_dir")}
+    created_cache = set()
+    ensure_remote_dirs(base_url, dst_dir, auth, created_cache)
+    enc_dst = _encode_remote_path(dst_dir)
+
+    migrated = 0
+    deleted = 0
+    all_ok = True
+    for it in src_items:
+        if it.get("is_dir"):
+            continue
+        name = it.get("name", "")
+        src_path = it.get("path", "")
+        if not name.lower().endswith(".tif"):
+            continue
+        new_name = rename_fn(name)
+        confirmed = new_name in existing_dst
+        if not confirmed:
+            local_tmp = os.path.join(tmp_dir, name)
+            if download_remote_file(base_url, src_path, local_tmp, auth, timeout=60):
+                target_url = f"{base_url}/{enc_dst}/{urllib.parse.quote(new_name)}"
+                try:
+                    with open(local_tmp, "rb") as fh:
+                        resp = _requests.put(target_url, data=fh, auth=auth, timeout=60)
+                    if resp.status_code in (200, 201, 204):
+                        confirmed = True
+                        migrated += 1
+                        print(f"  ✓ Migrado 250 m: {src_dir}/{name} → {dst_dir}/{new_name}", flush=True)
+                except Exception as exc:
+                    print(f"  Aviso migrando {name}: {type(exc).__name__}", flush=True)
+                finally:
+                    if os.path.exists(local_tmp):
+                        os.remove(local_tmp)
+        if confirmed:
+            enc_src = _encode_remote_path(src_path)
+            try:
+                resp = _requests.delete(f"{base_url}/{enc_src}", auth=auth, timeout=25)
+                if resp.status_code in (200, 204, 404):
+                    deleted += 1
+            except Exception:
+                all_ok = False
+        else:
+            all_ok = False
+
+    if all_ok:
+        rem = list_remote_dir(base_url, src_dir, auth)
+        if not rem:
+            enc_src_dir = _encode_remote_path(src_dir)
+            try:
+                resp = _requests.delete(f"{base_url}/{enc_src_dir}", auth=auth, timeout=25)
+                if resp.status_code in (200, 204):
+                    print(f"  ✓ Carpeta heredada eliminada: {src_dir}/", flush=True)
+            except Exception:
+                pass
+    return migrated, deleted
+
+
+def cleanup_legacy_github_owncloud(tmp_dir: str) -> dict:
+    """
+    Limpia y migra en ownCloud CLIMA/GITHUB (OWNCLOUD_CONFIG):
+      1) 01_MONITOREO_DIARIO/02_CALIBRADO_30M -> 02_CALIBRADO_250M (y elimina 01_CRUDO y 02_CALIBRADO_30M)
+      2) 02_CLIMATOLOGIA/02_DESPLIEGUE_30M   -> 02_DESPLIEGUE_250M (y elimina 01_NATIVO_5KM y 02_DESPLIEGUE_30M)
+      3) 04_ANACAFE/01_HISTORICO             -> conserva solo .csv y elimina .geojson/.gpkg/.json antiguos
+    """
+    if _requests is None:
+        return {"ok": False}
+    base_url, auth = resolve_owncloud_connection()
+    if not base_url or not auth:
+        print("✗ No hay credenciales OWNCLOUD_CONFIG disponibles para limpiar GITHUB/.", flush=True)
+        return {"ok": False}
+
+    stats = {"migrated": 0, "deleted": 0}
+
+    print("=== 1) Migrando 01_MONITOREO_DIARIO/02_CALIBRADO_30M → 02_CALIBRADO_250M ===", flush=True)
+    m1, d1 = _migrate_folder_30m_to_250m(
+        base_url, auth,
+        "01_MONITOREO_DIARIO/02_CALIBRADO_30M",
+        "01_MONITOREO_DIARIO/02_CALIBRADO_250M",
+        lambda n: n.replace("_calibrado_30m.tif", "_calibrado_250m.tif").replace("_30m.tif", "_250m.tif"),
+        tmp_dir,
+    )
+    stats["migrated"] += m1
+    stats["deleted"] += d1
+
+    print("=== 2) Eliminando 01_MONITOREO_DIARIO/01_CRUDO/ ===", flush=True)
+    stats["deleted"] += _delete_remote_tree(base_url, "01_MONITOREO_DIARIO/01_CRUDO", auth)
+
+    print("=== 3) Migrando 02_CLIMATOLOGIA/02_DESPLIEGUE_30M → 02_DESPLIEGUE_250M ===", flush=True)
+    m2, d2 = _migrate_folder_30m_to_250m(
+        base_url, auth,
+        "02_CLIMATOLOGIA/02_DESPLIEGUE_30M",
+        "02_CLIMATOLOGIA/02_DESPLIEGUE_250M",
+        lambda n: n.replace("_despliegue_30m.tif", "_250m.tif").replace("_30m.tif", "_250m.tif"),
+        tmp_dir,
+    )
+    stats["migrated"] += m2
+    stats["deleted"] += d2
+
+    print("=== 4) Eliminando 02_CLIMATOLOGIA/01_NATIVO_5KM/ ===", flush=True)
+    stats["deleted"] += _delete_remote_tree(base_url, "02_CLIMATOLOGIA/01_NATIVO_5KM", auth)
+
+    print("=== 5) Limpiando archivos no-CSV en 04_ANACAFE/01_HISTORICO/ ===", flush=True)
+    for it in list_remote_dir(base_url, "04_ANACAFE/01_HISTORICO", auth):
+        if it.get("is_dir"):
+            continue
+        name = it.get("name", "")
+        if name.lower().endswith(".csv"):
+            print(f"  • Conservado (CSV): 04_ANACAFE/01_HISTORICO/{name}", flush=True)
+            continue
+        if any(name.lower().endswith(ext) for ext in (".geojson", ".gpkg", ".json")):
+            sub_path = it.get("path", "")
+            enc = _encode_remote_path(sub_path)
+            try:
+                resp = _requests.delete(f"{base_url}/{enc}", auth=auth, timeout=25)
+                if resp.status_code in (200, 204, 404):
+                    stats["deleted"] += 1
+                    print(f"  ✓ Eliminado: {sub_path}", flush=True)
+            except Exception as exc:
+                print(f"  Aviso al eliminar {sub_path}: {type(exc).__name__}", flush=True)
+
+    print("=== Verificación final en CLIMA/GITHUB ===", flush=True)
+    for chk in ("01_MONITOREO_DIARIO", "02_CLIMATOLOGIA", "04_ANACAFE/01_HISTORICO"):
+        entries = [f"{x['name']}{'/' if x['is_dir'] else ''}" for x in list_remote_dir(base_url, chk, auth)]
+        print(f"  {chk}/ → {entries}", flush=True)
+
+    stats["ok"] = True
+    return stats
+
+
 def main():
     parser = argparse.ArgumentParser(description="Exporta gráficos, PDF y mapas limpios en fondo blanco (300 DPI) para ownCloud")
     parser.add_argument("--out-dir", default="", help="Carpeta local de salida (si se omite, usa temporal)")
@@ -832,6 +998,7 @@ def main():
     parser.add_argument("--export-pdf", action="store_true", help="Generar y subir el PDF del boletín en fondo blanco a 05_BOLETIN_PDF")
     parser.add_argument("--pdf-only", action="store_true", help="Generar y subir únicamente el PDF del boletín en fondo blanco")
     parser.add_argument("--cleanup-duplicates", action="store_true", help="Eliminar *_WGS84.tif y 05_RESUMEN_CLIMATICO en ownCloud PRODUCTOS_BOLETIN/{period_id}/")
+    parser.add_argument("--cleanup-github-only", action="store_true", help="Migrar *_30M → *_250M y eliminar carpetas heredadas (01_CRUDO, 01_NATIVO_5KM, ANACAFE no-CSV) en ownCloud GITHUB/")
     args = parser.parse_args()
 
     tmp_dir = None
@@ -841,6 +1008,13 @@ def main():
         out_dir = tmp_dir
 
     try:
+        if args.cleanup_github_only:
+            res = cleanup_legacy_github_owncloud(out_dir)
+            if not res.get("ok"):
+                sys.exit(1)
+            print(f"✓ Limpieza y migración en ownCloud GITHUB/ completada: {res['migrated']} archivos migrados a 250 m, {res['deleted']} obsoletos eliminados.", flush=True)
+            return
+
         period_id = None
 
         if not args.maps_only and not args.pdf_only:
