@@ -651,7 +651,8 @@
 
           <div class="map-toolbar">
             <label><input type="checkbox" id="chkSat" /> Mapa base Satelital</label>
-            <label><input type="checkbox" id="chkMunis" checked /> Municipios / Subregiones INAB</label>
+            <label><input type="checkbox" id="chkMunis" checked /> Departamentos / Municipios</label>
+            <label><input type="checkbox" id="chkRegInab" /> Regiones / Subregiones INAB</label>
             <label><input type="checkbox" id="chkInc" /> Incentivos (zoom ≥ 11)</label>
             <label><input type="checkbox" id="chkRep" /> Repoblación (zoom ≥ 11)</label>
             <div class="opacity-row">
@@ -751,7 +752,8 @@
         opacity: 0.82
       };
 
-      let map, darkTiles, satTiles, rasterOverlay, layerMunis, layerSubreg, layerInc, layerRep;
+      let map, darkTiles, satTiles, rasterOverlay, layerMunis, layerDeptos, layerRegInab, layerInc, layerRep;
+      let deptosGeoCache = null, regionesGeoCache = null, subregGeoCache = null;
       let filterMaskGroup, filterHighlightGroup, filterQueryAbort = null;
       let hasTerritorialFilter = false;
       let charts = {};
@@ -773,10 +775,49 @@
         return Number(n).toLocaleString('es-GT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
       }
 
+      function renderDissolvedAdminLayers(depCodesSet = null, regSet = null, subSet = null) {
+        if (layerDeptos) {
+          layerDeptos.clearLayers();
+          if (deptosGeoCache) {
+            const feats = depCodesSet
+              ? deptosGeoCache.features.filter(f => depCodesSet.has(Number(f.properties.cod_dep)))
+              : deptosGeoCache.features;
+            L.geoJSON({ type: 'FeatureCollection', features: feats }, {
+              pane: 'subregionesPane',
+              interactive: false,
+              style: { color: '#cbd5e1', weight: 1.85, opacity: 0.72, fill: false }
+            }).addTo(layerDeptos);
+          }
+        }
+        if (layerRegInab) {
+          layerRegInab.clearLayers();
+          if (subregGeoCache) {
+            const sFeats = subSet
+              ? subregGeoCache.features.filter(f => subSet.has(String(f.properties.codsubreg || '').toUpperCase()))
+              : subregGeoCache.features;
+            L.geoJSON({ type: 'FeatureCollection', features: sFeats }, {
+              pane: 'subregionesPane',
+              interactive: false,
+              style: { color: '#cbd5e1', weight: 1.1, opacity: 0.65, fill: false, dashArray: '4, 4' }
+            }).addTo(layerRegInab);
+          }
+          if (regionesGeoCache) {
+            const rFeats = regSet
+              ? regionesGeoCache.features.filter(f => regSet.has(String(f.properties.codreg || '').toUpperCase()))
+              : regionesGeoCache.features;
+            L.geoJSON({ type: 'FeatureCollection', features: rFeats }, {
+              pane: 'subregionesPane',
+              interactive: false,
+              style: { color: '#e2e8f0', weight: 2.0, opacity: 0.80, fill: false }
+            }).addTo(layerRegInab);
+          }
+        }
+      }
+
       function initMap() {
         map = L.map('map', { center: [15.78, -90.23], zoom: 7, minZoom: 6, maxZoom: 16, zoomControl: true });
 
-        // Panes ordenados: ráster < máscara territorial < municipios (sólido) < subregiones (punteado) < incentivos/repoblación
+        // Panes ordenados: ráster < máscara territorial < municipios (punteado) < deptos/regiones/subregiones < incentivos/repoblación
         map.createPane('rasterPane');
         map.getPane('rasterPane').style.zIndex = 250;
         map.getPane('rasterPane').style.pointerEvents = 'none';
@@ -811,7 +852,7 @@
         filterMaskGroup = L.layerGroup().addTo(map);
         filterHighlightGroup = L.layerGroup().addTo(map);
 
-        // Municipios: línea continua (no punteada) y más gruesa
+        // Municipios: línea punteada fina en tono gris (con resaltado al filtrar)
         layerMunis = L.esri.featureLayer({
           url: `${BASE_INAB}/Municipios_SubregionesINAB/FeatureServer/0`,
           minZoom: 6, isModern: false, simplifyFactor: 0.5, precision: 4,
@@ -819,8 +860,8 @@
           fields: ['objectid', 'codigo', 'municipio', 'depto', 'codreg', 'codsubreg'],
           requestParams: { resultType: 'none', f: 'json' },
           style: () => hasTerritorialFilter
-            ? { color: '#b5e65b', weight: 1.9, opacity: 0.92, fillColor: '#b5e65b', fillOpacity: 0.04 }
-            : { color: '#e2e8f0', weight: 1.5, opacity: 0.72, fillOpacity: 0.02 }
+            ? { color: '#b5e65b', weight: 1.5, opacity: 0.88, fillColor: '#b5e65b', fillOpacity: 0.04, dashArray: '3, 3' }
+            : { color: '#cbd5e1', weight: 0.9, opacity: 0.48, fillOpacity: 0.02, dashArray: '3, 3' }
         }).bindPopup(l => {
           const p = l.feature.properties || {};
           const m = findMuniRecord(p.codigo);
@@ -829,16 +870,20 @@
           return `<div style="font-size:12px;line-height:1.45;"><b style="color:#b5e65b;">${esc(p.municipio || '-')}</b><br><b>Depto:</b> ${esc(p.depto || '-')} · <b>Subregión:</b> ${esc((p.codsubreg || '-').toUpperCase().replace('_', '-'))}${extra}</div>`;
         }).addTo(map);
 
-        // Subregiones INAB: línea punteada manteniendo grosor fino (no bloquea clics)
-        layerSubreg = L.esri.featureLayer({
-          url: `${BASE_INAB}/Regiones_Subregiones_INAB/FeatureServer/0`,
-          minZoom: 6, isModern: false, simplifyFactor: 0.5, precision: 4,
-          pane: 'subregionesPane',
-          interactive: false,
-          fields: ['objectid', 'codsubreg', 'codreg', 'nomsubreg'],
-          requestParams: { resultType: 'none', f: 'json' },
-          style: () => ({ color: '#facc15', weight: 1.25, opacity: 0.90, fill: false, dashArray: '5, 5' })
-        }).addTo(map);
+        // Departamentos (línea gruesa continua gris) y Regiones/Subregiones INAB (casilla separada, tono gris)
+        layerDeptos = L.layerGroup().addTo(map);
+        layerRegInab = L.layerGroup();
+
+        Promise.all([
+          fetch('data/cartografia/departamentos_inab.geojson').then(r => r.ok ? r.json() : null),
+          fetch('data/cartografia/regiones_inab.geojson').then(r => r.ok ? r.json() : null),
+          fetch('data/cartografia/subregiones_inab.geojson').then(r => r.ok ? r.json() : null)
+        ]).then(([dGj, rGj, sGj]) => {
+          deptosGeoCache = dGj;
+          regionesGeoCache = rGj;
+          subregGeoCache = sGj;
+          renderDissolvedAdminLayers();
+        }).catch(() => {});
 
         // Capas institucionales (whitelist estricta sin PII, desactivadas al inicio, minZoom 11)
         layerInc = L.esri.featureLayer({
@@ -1322,9 +1367,9 @@
         if (!hasTerritorialFilter) {
           if (layerMunis) {
             layerMunis.setWhere('1=1');
-            layerMunis.setStyle(() => ({ color: '#e2e8f0', weight: 1.5, opacity: 0.72, fillOpacity: 0.02 }));
+            layerMunis.setStyle(() => ({ color: '#cbd5e1', weight: 0.9, opacity: 0.48, fillOpacity: 0.02, dashArray: '3, 3' }));
           }
-          if (layerSubreg) layerSubreg.setWhere('1=1');
+          renderDissolvedAdminLayers(null, null, null);
           if (layerInc) layerInc.setWhere(baseIncWhere + progIncClause);
           if (layerRep) layerRep.setWhere(baseRepWhere);
           if (!skipZoom) map.setView([15.78, -90.23], 7);
@@ -1333,11 +1378,13 @@
 
         const filtered = getFilteredMunicipios();
         const codes = Array.from(new Set(filtered.map(m => Number(m.codigo)).filter(n => isFinite(n))));
-        const subregs = Array.from(new Set(filtered.map(m => m.codsubreg).filter(Boolean)));
+        const depCodesSet = new Set(filtered.map(m => Number(m.cod_dep)).filter(n => isFinite(n)));
+        const regSet = new Set(filtered.map(m => String(m.codreg || '').toUpperCase()).filter(Boolean));
+        const subSet = new Set(filtered.map(m => String(m.codsubreg || '').toUpperCase().replace('_', '-')).filter(Boolean));
 
         if (!codes.length) {
           if (layerMunis) layerMunis.setWhere('1=0');
-          if (layerSubreg) layerSubreg.setWhere('1=0');
+          renderDissolvedAdminLayers(new Set(), new Set(), new Set());
           if (layerInc) layerInc.setWhere('1=0');
           if (layerRep) layerRep.setWhere('1=0');
           return;
@@ -1350,20 +1397,11 @@
 
         if (layerMunis) {
           layerMunis.setWhere(muniWhere);
-          layerMunis.setStyle(() => ({ color: '#b5e65b', weight: 1.9, opacity: 0.92, fillColor: '#b5e65b', fillOpacity: 0.04 }));
+          layerMunis.setStyle(() => ({ color: '#b5e65b', weight: 1.5, opacity: 0.88, fillColor: '#b5e65b', fillOpacity: 0.04, dashArray: '3, 3' }));
         }
 
-        // 2. Query visual directo a Subregiones INAB
-        if (layerSubreg) {
-          const subVariants = [];
-          subregs.forEach(s => {
-            const up = String(s).toUpperCase();
-            subVariants.push(`'${up}'`);
-            const under = up.replace('-', '_');
-            if (under !== up) subVariants.push(`'${under}'`);
-          });
-          layerSubreg.setWhere(subVariants.length ? `UPPER(codsubreg) IN (${subVariants.join(',')})` : '1=0');
-        }
+        // 2. Query visual instantáneo a Departamentos, Regiones INAB y Subregiones INAB
+        renderDissolvedAdminLayers(depCodesSet, regSet, subSet);
 
         // 3. Query visual directo a Incentivos y Obligaciones de Repoblación
         if (layerInc) {
@@ -1498,11 +1536,15 @@
         document.getElementById('chkMunis').addEventListener('change', e => {
           if (e.target.checked) {
             layerMunis.addTo(map);
-            layerSubreg.addTo(map);
+            layerDeptos.addTo(map);
           } else {
             map.removeLayer(layerMunis);
-            map.removeLayer(layerSubreg);
+            map.removeLayer(layerDeptos);
           }
+        });
+        document.getElementById('chkRegInab').addEventListener('change', e => {
+          if (e.target.checked) layerRegInab.addTo(map);
+          else map.removeLayer(layerRegInab);
         });
         document.getElementById('chkInc').addEventListener('change', e => {
           if (e.target.checked) layerInc.addTo(map); else map.removeLayer(layerInc);

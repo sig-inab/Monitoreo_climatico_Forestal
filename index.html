@@ -508,6 +508,19 @@
         .velocity-overlay, .leaflet-windPane-pane, .leaflet-boundariesPane-pane, .leaflet-subregionesPane-pane {
             pointer-events: none !important;
         }
+        .country-label-txt {
+            color: rgba(248, 250, 252, 0.88);
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            white-space: nowrap;
+            text-align: center;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 2px rgba(0, 0, 0, 0.95);
+            pointer-events: none !important;
+            user-select: none;
+            transform: translate(-50%, -50%);
+        }
     
         /* ── CONTROL DE OPACIDAD EN LEYENDA FLOTANTE ── */
         .layer-opacity-box {
@@ -1231,7 +1244,11 @@
         </label>
         <label class="drawer-checkbox-item">
             <input type="checkbox" id="chkMunicipios" onchange="toggleInabLayer('municipios', this.checked)">
-            <span>Municipios / Subregiones</span>
+            <span>Departamentos / Municipios</span>
+        </label>
+        <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkRegionesInab" onchange="toggleInabLayer('regionesInab', this.checked)">
+            <span>Regiones / Subregiones INAB</span>
         </label>
         <label class="drawer-checkbox-item">
             <input type="checkbox" id="chkEcosistemas" onchange="toggleInabLayer('ecosistemas', this.checked)">
@@ -1514,12 +1531,42 @@
 
         // 3b. LÍMITES INTERNACIONALES A NIVEL DE PAÍS (NATURAL EARTH 1:10M GLOBAL, SIN LÍMITES DEPARTAMENTALES/MUNICIPALES)
         const boundariesLayer = L.layerGroup().addTo(map);
+        const countryLabelsGroup = L.layerGroup().addTo(boundariesLayer);
         let boundariesLoaded = false;
+        let countryLabelsData = null;
+
+        function refreshCountryLabels() {
+            countryLabelsGroup.clearLayers();
+            if (!countryLabelsData || !map.hasLayer(boundariesLayer)) return;
+            const z = map.getZoom();
+            // A escala de polígonos de incentivos/repoblación (zoom >= 10) se ocultan las etiquetas de país
+            if (z >= 10) return;
+            const fontSize = z <= 3 ? 9.5 : (z <= 5 ? 10.5 : (z <= 7 ? 11.5 : 12.5));
+            const bounds = map.getBounds().pad(0.25);
+            for (const item of countryLabelsData) {
+                if (item.z > z) continue;
+                if (!bounds.contains([item.y, item.x])) continue;
+                L.marker([item.y, item.x], {
+                    pane: 'labelsPane',
+                    interactive: false,
+                    keyboard: false,
+                    icon: L.divIcon({
+                        className: '',
+                        html: `<div class="country-label-txt" style="font-size:${fontSize}px;">${item.n}</div>`,
+                        iconSize: [0, 0],
+                        iconAnchor: [0, 0]
+                    })
+                }).addTo(countryLabelsGroup);
+            }
+        }
 
         async function loadGlobalCountryBorders() {
             if (boundariesLoaded) return;
             try {
-                const resp = await fetch('data/cartografia/limites_paises_10m.geojson');
+                const [resp, lblResp] = await Promise.all([
+                    fetch('data/cartografia/limites_paises_10m.geojson'),
+                    fetch('data/cartografia/etiquetas_paises.json')
+                ]);
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const gj = await resp.json();
                 // Halo oscuro sutil debajo para contraste sobre rásters claros y satelital
@@ -1546,19 +1593,26 @@
                         dashArray: f && f.properties && f.properties.d ? '6, 5' : null
                     })
                 }).addTo(boundariesLayer);
+                if (lblResp && lblResp.ok) {
+                    countryLabelsData = await lblResp.json();
+                    refreshCountryLabels();
+                }
                 boundariesLoaded = true;
             } catch (err) {
                 console.warn('Error cargando límites internacionales 1:10m:', err);
             }
         }
         loadGlobalCountryBorders();
+        map.on('zoomend moveend', refreshCountryLabels);
 
         function toggleBoundaries(isChecked) {
             if (isChecked) {
                 if (!boundariesLoaded) loadGlobalCountryBorders();
                 map.addLayer(boundariesLayer);
+                refreshCountryLabels();
             } else {
                 map.removeLayer(boundariesLayer);
+                countryLabelsGroup.clearLayers();
             }
         }
 
@@ -1628,11 +1682,12 @@
                 requestParams: { resultType: 'none', f: 'json' },
                 style: function() {
                     return {
-                        color: '#334155',
-                        weight: 1.85,
-                        opacity: 0.92,
+                        color: '#475569',
+                        weight: 1.2,
+                        opacity: 0.88,
                         fillColor: '#94a3b8',
-                        fillOpacity: 0.04
+                        fillOpacity: 0.04,
+                        dashArray: '4, 4'
                     };
                 }
             }).bindPopup(l => {
@@ -1650,31 +1705,64 @@
                     </div>
                 `;
             }, popupOptionsRight),
-            subregiones: L.esri.featureLayer({
-                url: `${BASE_INAB}/Regiones_Subregiones_INAB/FeatureServer/0`,
-                minZoom: 6,
-                isModern: false,
-                pane: 'subregionesPane',
-                renderer: subregionesRenderer,
-                interactive: false,
-                simplifyFactor: 0.5,
-                precision: 4,
-                fields: ['objectid', 'codsubreg', 'codreg', 'nomsubreg'],
-                requestParams: { resultType: 'none', f: 'json' },
-                style: function() {
-                    return {
-                        color: '#facc15',
-                        weight: 1.25,
-                        opacity: 0.95,
-                        fill: false,
-                        dashArray: '5, 5'
-                    };
-                }
-            }),
+            departamentos: L.layerGroup(),
+            regionesInab: L.layerGroup(),
             incentivos: L.layerGroup(),
             ecosistemas: L.layerGroup(),
             repoblacion: L.layerGroup()
         };
+
+        let deptosLoaded = false;
+        let regionesInabLoaded = false;
+
+        async function ensureDepartamentosLoaded() {
+            if (deptosLoaded) return;
+            try {
+                const r = await fetch('data/cartografia/departamentos_inab.geojson');
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const gj = await r.json();
+                L.geoJSON(gj, {
+                    pane: 'subregionesPane',
+                    renderer: subregionesRenderer,
+                    interactive: false,
+                    style: { color: '#1e293b', weight: 2.2, opacity: 0.92, fill: false }
+                }).addTo(inabLayers.departamentos);
+                deptosLoaded = true;
+            } catch (err) {
+                console.warn('Error cargando departamentos_inab.geojson:', err);
+            }
+        }
+
+        async function ensureRegionesInabLoaded() {
+            if (regionesInabLoaded) return;
+            try {
+                const [rReg, rSub] = await Promise.all([
+                    fetch('data/cartografia/regiones_inab.geojson'),
+                    fetch('data/cartografia/subregiones_inab.geojson')
+                ]);
+                if (rSub.ok) {
+                    const gjSub = await rSub.json();
+                    L.geoJSON(gjSub, {
+                        pane: 'subregionesPane',
+                        renderer: subregionesRenderer,
+                        interactive: false,
+                        style: { color: '#475569', weight: 1.25, opacity: 0.88, fill: false, dashArray: '4, 4' }
+                    }).addTo(inabLayers.regionesInab);
+                }
+                if (rReg.ok) {
+                    const gjReg = await rReg.json();
+                    L.geoJSON(gjReg, {
+                        pane: 'subregionesPane',
+                        renderer: subregionesRenderer,
+                        interactive: false,
+                        style: { color: '#0f172a', weight: 2.3, opacity: 0.94, fill: false }
+                    }).addTo(inabLayers.regionesInab);
+                }
+                regionesInabLoaded = true;
+            } catch (err) {
+                console.warn('Error cargando regiones/subregiones INAB:', err);
+            }
+        }
 
         // ── MOTOR GEOJSON RÁPIDO PARA CAPAS INAB (SIN FALLAS DE ESRI-LEAFLET NI BLOQUEOS POR ZOOM) ──
         const INAB_LAYER_CONFIG = {
@@ -2399,11 +2487,21 @@
             }
             if (layerKey === 'municipios') {
                 if (isChecked) {
+                    ensureDepartamentosLoaded();
                     map.addLayer(inabLayers.municipios);
-                    map.addLayer(inabLayers.subregiones);
+                    map.addLayer(inabLayers.departamentos);
                 } else {
                     map.removeLayer(inabLayers.municipios);
-                    map.removeLayer(inabLayers.subregiones);
+                    map.removeLayer(inabLayers.departamentos);
+                }
+                return;
+            }
+            if (layerKey === 'regionesInab') {
+                if (isChecked) {
+                    ensureRegionesInabLoaded();
+                    map.addLayer(inabLayers.regionesInab);
+                } else {
+                    map.removeLayer(inabLayers.regionesInab);
                 }
                 return;
             }
