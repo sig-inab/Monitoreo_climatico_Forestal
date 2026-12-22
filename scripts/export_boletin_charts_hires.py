@@ -678,17 +678,29 @@ PDF_WHITE_CSS = """
   .trend-flat { background: #f1f5f9 !important; color: #334155 !important; }
   #regInabZeroNote { color: #475569 !important; font-size: 10px !important; }
   .astronium-cover-logo {
+    position: relative !important;
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
     background: #ffffff !important;
+    min-height: 58px !important;
     padding: 0 0 8px 0 !important;
     margin: 0 0 10px 0 !important;
     border-bottom: 1.5px solid #e2e8f0 !important;
     break-inside: avoid !important;
   }
-  .astronium-cover-logo img {
+  .astronium-cover-logo img.logo-astronium {
     height: 54px !important;
+    width: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  .astronium-cover-logo img.logo-inab {
+    position: absolute !important;
+    right: 2px !important;
+    top: 50% !important;
+    transform: translateY(-56%) !important;
+    height: 52px !important;
     width: auto !important;
     object-fit: contain !important;
     display: block !important;
@@ -732,17 +744,29 @@ METODOLOGIA_PDF_CSS = """
     display: none !important;
   }
   .astronium-cover-logo {
+    position: relative !important;
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
     background: #ffffff !important;
+    min-height: 58px !important;
     padding: 0 0 8px 0 !important;
     margin: 0 0 10px 0 !important;
     border-bottom: 1.5px solid #e2e8f0 !important;
     break-inside: avoid !important;
   }
-  .astronium-cover-logo img {
+  .astronium-cover-logo img.logo-astronium {
     height: 54px !important;
+    width: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  .astronium-cover-logo img.logo-inab {
+    position: absolute !important;
+    right: 2px !important;
+    top: 50% !important;
+    transform: translateY(-56%) !important;
+    height: 52px !important;
     width: auto !important;
     object-fit: contain !important;
     display: block !important;
@@ -957,7 +981,7 @@ def _inject_astronium_logo_js(target_section_id: str) -> str:
         const wrap = document.createElement('div');
         wrap.id = 'astroniumCoverLogo';
         wrap.className = 'astronium-cover-logo';
-        wrap.innerHTML = '<img src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />';
+        wrap.innerHTML = '<img class="logo-astronium" src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" /><img class="logo-inab" src="assets/logos/inab_oficial.png" alt="Instituto Nacional de Bosques (INAB)" />';
         sec.insertBefore(wrap, sec.firstChild);
     }}"""
 

@@ -377,14 +377,26 @@ REPORT_CSS = """
     print-color-adjust: exact;
   }
   .astronium-cover-logo {
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
+    min-height: 58px;
     padding: 0 0 8px 0;
     margin: 0 0 10px 0;
     border-bottom: 1.5px solid #e2e8f0;
   }
-  .astronium-cover-logo img { height: 54px; width: auto; object-fit: contain; display: block; }
+  .astronium-cover-logo img.logo-astronium { height: 54px; width: auto; object-fit: contain; display: block; }
+  .astronium-cover-logo img.logo-inab {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-56%);
+    height: 52px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
   .hero {
     background: #f8fafc;
     border: 1.5px solid #cbd5e1;
@@ -865,7 +877,8 @@ def build_icc_report_html(net: dict, cal: dict, generated_gt: str) -> str:
 </head>
 <body>
   <div class="astronium-cover-logo">
-    <img src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />
+    <img class="logo-astronium" src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />
+    <img class="logo-inab" src="assets/logos/inab_oficial.png" alt="Instituto Nacional de Bosques (INAB)" />
   </div>
 
   <div class="hero">
@@ -1110,7 +1123,8 @@ def build_anacafe_report_html(net: dict, cal: dict, generated_gt: str, missing_a
 </head>
 <body>
   <div class="astronium-cover-logo">
-    <img src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />
+    <img class="logo-astronium" src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />
+    <img class="logo-inab" src="assets/logos/inab_oficial.png" alt="Instituto Nacional de Bosques (INAB)" />
   </div>
 
   <div class="hero">
