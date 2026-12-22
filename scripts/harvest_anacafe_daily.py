@@ -810,17 +810,12 @@ def run_harvest(output_dir: str = None, days_back: int = None, ref_now_utc: date
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2, ensure_ascii=False)
 
-    # 5. Sincronización organizada hacia ownCloud (04_ANACAFE/HISTORICO y 04_ANACAFE/MENSUALES)
+    # 5. Sincronización organizada hacia ownCloud (solo CSV en 04_ANACAFE/01_HISTORICO y backups mensuales)
     if upload_files_to_owncloud is not None:
         oc_uploads = [
-            # Sobrescritura diaria en carpeta específica 04_ANACAFE/HISTORICO
             {"local_path": csv_hist_path, "remote_dir": OC_FOLDERS["anacafe_historico"]},
-            {"local_path": geojson_latest_path, "remote_dir": OC_FOLDERS["anacafe_historico"]},
-            {"local_path": geojson_hist_path, "remote_dir": OC_FOLDERS["anacafe_historico"]},
-            {"local_path": gpkg_path, "remote_dir": OC_FOLDERS["anacafe_historico"]},
-            {"local_path": meta_path, "remote_dir": OC_FOLDERS["anacafe_historico"]},
         ]
-        # Subir backups CSV mensuales nuevos o actualizados a 04_ANACAFE/MENSUALES
+        # Subir backups CSV mensuales nuevos o actualizados a 04_ANACAFE
         for m_file in changed_monthly_files:
             oc_uploads.append({"local_path": m_file, "remote_dir": OC_FOLDERS["anacafe_mensuales"]})
         upload_files_to_owncloud(oc_uploads)

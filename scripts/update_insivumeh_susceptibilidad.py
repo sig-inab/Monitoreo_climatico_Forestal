@@ -3605,7 +3605,7 @@ def main():
         json.dump(web_doc, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"✓ JSON maestro guardado: {web_json_path} ({os.path.getsize(web_json_path)/1024:.1f} KB)", flush=True)
 
-    # 10. Exportar GeoTIFFs 250 m (EPSG:4326 + GTM) para ownCloud PRODUCTOS_BOLETIN/01_RASTERS_250M
+    # 10. Exportar GeoTIFFs 250 m (solo GTM oficial IGN) para ownCloud PRODUCTOS_BOLETIN/01_RASTERS_250M
     raster_files = []
     raster_specs = [
         ("diag_01_amenaza_integrada_IAF", diag_res["scores"]["integrado"], "float32", -9999.0),
@@ -3621,13 +3621,21 @@ def main():
         ("fcst15d_06_perfil_humedad_suelo", fcst_res["classes"]["perfil_humedad"], "uint8", 0),
     ]
     for rname, arr, dt_s, ndv in raster_specs:
-        wgs_p = os.path.join(dir_rasters, f"{rname}_250m_WGS84.tif")
+        wgs_tmp = os.path.join(dir_rasters, f"_tmp_{rname}_250m_WGS84.tif")
         gtm_p = None if args.skip_gtm else os.path.join(dir_rasters, f"{rname}_250m_GTM.tif")
         arr_clean = np.where(np.isfinite(arr), arr, ndv) if dt_s == "float32" else arr
-        write_geotiff(wgs_p, arr_clean, BBOX_GT, nodata_val=ndv, dtype_str=dt_s, write_gtm_copy=gtm_p)
-        raster_files.append(wgs_p)
+        write_geotiff(wgs_tmp, arr_clean, BBOX_GT, nodata_val=ndv, dtype_str=dt_s, write_gtm_copy=gtm_p)
         if gtm_p and os.path.exists(gtm_p):
             raster_files.append(gtm_p)
+            try:
+                os.remove(wgs_tmp)
+            except OSError:
+                pass
+        else:
+            # Respaldo solo si no se generó GTM (ej. --skip-gtm en pruebas locales)
+            wgs_fallback = os.path.join(dir_rasters, f"{rname}_250m_WGS84.tif")
+            os.replace(wgs_tmp, wgs_fallback)
+            raster_files.append(wgs_fallback)
 
     readme_path = os.path.join(dir_rasters, "README_BOLETIN.txt")
     with open(readme_path, "w", encoding="utf-8") as fh:
@@ -3635,7 +3643,7 @@ def main():
             f"PRODUCTOS CLIMÁTICOS FORESTALES QUINCENALES — SIG-INAB ({period_id})\n"
             f"Periodo diagnóstico: {meta_info['diag_start']} al {meta_info['diag_end']} ({meta_info['diag_days']} días)\n"
             f"Corrida WRF oficial INSIVUMEH: {meta_info['latest_wrf_run']}\n"
-            f"Resolución espacial: 250 m/píxel (reproyección oficial WGS84 EPSG:4326 y GTM IGN)\n"
+            f"Resolución espacial: 250 m/píxel (Proyección oficial GTM IGN)\n"
             f"Fuentes: INSIVUMEH (WRF ecmwf_bmj_4km / regional / gfsd1), DEM Guatemala 20 m (INAB/IGN),\n"
             f"         Red ANACAFE + Red Privada REDMET ICC (QC OMM-488 y calibración diaria LOOCV / Regresión-Kriging),\n"
             f"         Copernicus Sentinel-3 OLCI NDVI (250 m) y memoria hídrica SPEI-3 (CHIRPS v3.0 / ERA5-Land).\n"
@@ -3644,15 +3652,10 @@ def main():
             f"Amenaza dominante (uint8): 1=Sequía, 2=Incendios, 3=Deslizamientos, 4=Heladas.\n"
         )
     raster_files.append(readme_path)
-    print(f"✓ GeoTIFFs 250 m generados: {len(raster_files)} archivos.", flush=True)
+    print(f"✓ GeoTIFFs 250 m (solo GTM) generados: {len(raster_files)} archivos.", flush=True)
 
-    # 11. Exportar tablas CSV, JSON y Ficha Climática
-    table_files, summary_files = export_csv_tables_and_summary(diag_stats, fcst_stats, meta_info, dir_tables, dir_summary)
-    ficha_val_src = os.path.join(REPO_ROOT, "data", "metadata", "ficha_tecnica_validacion_wrf.md")
-    if os.path.exists(ficha_val_src):
-        ficha_val_dst = os.path.join(dir_summary, "ficha_tecnica_validacion_wrf.md")
-        shutil.copy2(ficha_val_src, ficha_val_dst)
-        summary_files.append(ficha_val_dst)
+    # 11. Exportar tablas CSV y JSON (05_RESUMEN_CLIMATICO eliminado: reemplazado por PDF automático en 05_BOLETIN_PDF)
+    table_files, _summary_unused = export_csv_tables_and_summary(diag_stats, fcst_stats, meta_info, dir_tables, dir_summary)
     # Copiar JSON maestro también en 02_TABLAS_ESTADISTICAS
     json_copy = os.path.join(dir_tables, "susceptibilidad_quincenal.json")
     with open(json_copy, "w", encoding="utf-8") as fh:
@@ -3695,8 +3698,6 @@ def main():
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/02_TABLAS_ESTADISTICAS"})
         for f in map_files:
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/04_MAPAS_BOLETIN"})
-        for f in summary_files:
-            uploads.append({"local_path": f, "remote_dir": f"{remote_root}/05_RESUMEN_CLIMATICO"})
 
         print(f"Subiendo {len(uploads)} archivos a ownCloud [{remote_root}]...", flush=True)
         ok_n = upload_files_to_clima(uploads, max_total_seconds=420)

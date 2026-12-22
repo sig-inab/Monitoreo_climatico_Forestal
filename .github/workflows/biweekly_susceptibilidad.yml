@@ -20,6 +20,11 @@ on:
         required: false
         type: boolean
         default: false
+      pdf_only:
+        description: 'Solo generar/subir el Boletín PDF en fondo blanco (05_BOLETIN_PDF) y limpiar duplicados obsoletos (WGS84 / 05_RESUMEN_CLIMATICO)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ concurrency:
 
 jobs:
   update-biweekly-susceptibilidad:
-    name: Generar Susceptibilidad Oficial 250m, Gráficos y Mapas Limpios (300 DPI)
+    name: Generar Susceptibilidad Oficial 250m, Gráficos, Mapas Limpios y Boletín PDF
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -50,7 +55,7 @@ jobs:
           python -m pip install --upgrade pip
           if [ "${{ github.event.inputs.maps_only }}" = "true" ]; then
             pip install Pillow requests
-          elif [ "${{ github.event.inputs.charts_only }}" = "true" ]; then
+          elif [ "${{ github.event.inputs.charts_only }}" = "true" ] || [ "${{ github.event.inputs.pdf_only }}" = "true" ]; then
             pip install Pillow requests playwright
             playwright install --with-deps chromium
           else
@@ -58,8 +63,8 @@ jobs:
             playwright install --with-deps chromium
           fi
 
-      - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (Con 12 Mapas Limpios 250m)
-        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' }}
+      - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (Rasters GTM 250m + 12 Mapas Limpios)
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
@@ -69,13 +74,13 @@ jobs:
           MAX_DAYS="${{ github.event.inputs.max_days || '15' }}"
           python scripts/update_insivumeh_susceptibilidad.py --max-days "$MAX_DAYS"
 
-      - name: Exportar 15 Gráficos Actuales del Boletín en Fondo Blanco (4x · 300 DPI) a ownCloud
-        if: ${{ github.event.inputs.maps_only != 'true' }}
+      - name: Exportar 15 Gráficos (4x · 300 DPI) y Boletín PDF en Fondo Blanco a ownCloud
+        if: ${{ github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
         run: |
-          python scripts/export_boletin_charts_hires.py --scale 4 --upload --clean-legacy
+          python scripts/export_boletin_charts_hires.py --scale 4 --export-pdf --upload --clean-legacy
 
       - name: Exportar 12 Mapas PNG Limpios sobre Fondo Blanco (300 DPI, Sin Formato) a ownCloud
         if: ${{ github.event.inputs.maps_only == 'true' }}
@@ -85,8 +90,16 @@ jobs:
         run: |
           python scripts/export_boletin_charts_hires.py --maps-only --upload --clean-legacy-maps
 
+      - name: Generar y Subir Boletín PDF en Fondo Blanco (05_BOLETIN_PDF) + Limpiar Duplicados Obsoletos
+        if: ${{ github.event.inputs.pdf_only == 'true' }}
+        env:
+          OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+        run: |
+          python scripts/export_boletin_charts_hires.py --pdf-only --upload --cleanup-duplicates
+
       - name: Publicar Capas Web y Estadísticas Quincenales en GitHub Pages
-        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' }}
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

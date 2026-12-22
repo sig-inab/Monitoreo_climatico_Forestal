@@ -1987,13 +1987,13 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
             u16_png = os.path.join(layers_dir, f"{key}_u16.png")
             render_visual_and_u16_pngs(arr, land_mask, spec, vis_png, u16_png)
 
-            tif_out = os.path.join(tif_tmp_dir, f"{key}_calibrado_30m.tif")
+            tif_out = os.path.join(tif_tmp_dir, f"{key}_calibrado_250m.tif")
             if export_calibrated_geotiff_for_owncloud(arr, land_mask, BBOX_GT, tif_out):
                 if release_tif_dir:
                     package_layer_zip(tif_out, key, os.path.join(release_tif_dir, f"{key}_250m.zip"), repo_root, now_iso)
                 oc_uploads.append({
                     "local_path": tif_out,
-                    "remote_dir": f"{OC_FOLDERS['monitoreo_diario']}/02_CALIBRADO_30M",
+                    "remote_dir": f"{OC_FOLDERS['monitoreo_diario']}/02_CALIBRADO_250M",
                 })
 
         # Isoyetas 10 mm
@@ -2023,13 +2023,8 @@ def run_daily_monitoring_pipeline(repo_root: str = None, offline_mock_ifs: dict 
         with open(manifest_path, "w", encoding="utf-8") as fh:
             json.dump(manifest, fh, indent=2, ensure_ascii=False)
 
-        # 9. Sincronizar crudos (Bronze) y calibrados (Silver/Gold) hacia ownCloud (01_MONITOREO_DIARIO)
+        # 9. Sincronizar rásters calibrados 250 m y reporte de validación hacia ownCloud (sin 01_CRUDO)
         if upload_files_to_owncloud is not None and offline_mock_ifs is None:
-            for fn in os.listdir(raw_tmp_dir):
-                oc_uploads.append({
-                    "local_path": os.path.join(raw_tmp_dir, fn),
-                    "remote_dir": f"{OC_FOLDERS['monitoreo_diario']}/01_CRUDO",
-                })
             oc_uploads.append({
                 "local_path": val_json_path,
                 "remote_dir": OC_FOLDERS["monitoreo_diario"],

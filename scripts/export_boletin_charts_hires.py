@@ -433,8 +433,395 @@ def clean_legacy_formatted_maps(remote_dir: str) -> int:
     return removed
 
 
+PDF_WHITE_CSS = """
+  @page { size: letter portrait; margin: 11mm 10mm 13mm 10mm; }
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    height: auto !important;
+    font-family: 'Segoe UI', Arial, sans-serif !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .bulletin-shell, .bulletin-wrap, .bulletin-body {
+    background: #ffffff !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .sticky-nav, #loadingBanner, .pill-bar { display: none !important; }
+  .boletin-section {
+    display: block !important;
+    background: #ffffff !important;
+    padding: 2px 0 10px 0 !important;
+    margin-bottom: 6px !important;
+    border-bottom: none !important;
+  }
+  #sec-amenazas, #sec-inab, #sec-incentivos, #sec-territorio, #sec-suelo {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+  .hero, .hero-header, .hero-banner, .hero-card {
+    background: #f8fafc !important;
+    background-image: none !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-left: 5px solid #4d7c0f !important;
+    color: #0f172a !important;
+    padding: 14px 16px !important;
+    border-radius: 10px !important;
+    margin-bottom: 12px !important;
+    box-shadow: none !important;
+  }
+  .hero h1, .hero-header h1, .hero-banner h1, .hero-title, h1, h2.section-title {
+    color: #0f172a !important;
+  }
+  .hero p, .hero-header p, .hero-subtitle, .section-lead, .hero-sub, .card-sub, .kpi-foot, .v-sub {
+    color: #475569 !important;
+  }
+  .section-eyebrow {
+    color: #3f6212 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    font-weight: 700 !important;
+  }
+  .section-eyebrow span, .hero-period-tag, #heroPeriodTag {
+    color: #3f6212 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  .meta-strip {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-top: 8px !important;
+  }
+  .meta-chip {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+  }
+  .meta-chip strong { color: #0f172a !important; }
+  .grid-2 {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    margin-bottom: 10px !important;
+  }
+  .grid-2-uneven {
+    display: grid !important;
+    grid-template-columns: 1.15fr 1fr !important;
+    gap: 10px !important;
+    margin-bottom: 10px !important;
+  }
+  .kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+    break-inside: avoid !important;
+  }
+  .kpi-grid.cols-3 {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  .narrative-box {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 4px solid #4d7c0f !important;
+    color: #1e293b !important;
+    padding: 10px 14px !important;
+    margin-bottom: 10px !important;
+    font-size: 11.5px !important;
+    line-height: 1.48 !important;
+    break-inside: avoid !important;
+  }
+  .narrative-box.rep-accent { border-left-color: #a21caf !important; }
+  .narrative-box strong, .split-banner strong, .mod-chip strong, .tech-note strong, td strong {
+    color: #0f172a !important;
+  }
+  .hl-accent { color: #3f6212 !important; font-weight: 700 !important; }
+  .hl-warn { color: #c2410c !important; font-weight: 700 !important; }
+  .hl-rep { color: #86198f !important; font-weight: 700 !important; }
+  .split-banner {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    padding: 8px 12px !important;
+    font-size: 11.5px !important;
+    break-inside: avoid !important;
+  }
+  .split-banner.inc { border-left: 4px solid #4d7c0f !important; }
+  .split-banner.rep { border-left: 4px solid #a21caf !important; }
+  .kpi-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    padding: 9px 11px !important;
+    break-inside: avoid !important;
+  }
+  .kpi-card.accent-border { border-top: 3px solid #4d7c0f !important; }
+  .kpi-card.warn-border { border-top: 3px solid #ea580c !important; }
+  .kpi-card.rep-border { border-top: 3px solid #a21caf !important; }
+  .kpi-label { color: #475569 !important; font-size: 9.5px !important; }
+  .kpi-value { color: #0f172a !important; font-size: 18px !important; }
+  .kpi-value.accent { color: #3f6212 !important; }
+  .kpi-value.warn { color: #c2410c !important; }
+  .kpi-value.rep { color: #86198f !important; }
+  .kpi-value.info { color: #0369a1 !important; }
+  .kpi-foot { font-size: 9.5px !important; }
+  .card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    padding: 10px 12px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .card.inc-panel { border-top: 3px solid #4d7c0f !important; }
+  .card.rep-panel { border-top: 3px solid #a21caf !important; }
+  .card-header { border-bottom: 1px solid #e2e8f0 !important; padding-bottom: 6px !important; margin-bottom: 8px !important; }
+  .card-title { color: #0f172a !important; font-size: 12px !important; }
+  .card-sub { font-size: 10px !important; }
+  .chart-box { height: 225px !important; min-height: 225px !important; width: 100% !important; }
+  .chart-box.tall { height: 265px !important; min-height: 265px !important; width: 100% !important; }
+  .chart-box.short { height: 195px !important; min-height: 195px !important; width: 100% !important; }
+  .map-frame {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    height: 250px !important;
+    min-height: 250px !important;
+  }
+  .map-frame img { max-height: 230px !important; filter: none !important; }
+  .map-badge {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  .map-stat-badge {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  .legend-inline {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+    padding: 6px 10px !important;
+    margin-bottom: 10px !important;
+  }
+  .legend-inline strong { color: #0f172a !important; }
+  .legend-item { color: #1e293b !important; font-size: 10.5px !important; }
+  .table-scroll { overflow: visible !important; break-inside: avoid !important; }
+  table { background: #ffffff !important; color: #0f172a !important; border-collapse: collapse !important; font-size: 10px !important; }
+  thead th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-bottom: 1.5px solid #cbd5e1 !important;
+    padding: 5px 6px !important;
+  }
+  thead th.rep-th { background: #fdf4ff !important; color: #86198f !important; }
+  tbody td {
+    color: #1e293b !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    padding: 5px 6px !important;
+  }
+  tbody tr:nth-child(even) { background: #f8fafc !important; }
+  .mod-chip {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    font-size: 9.5px !important;
+  }
+  .tech-note {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    padding: 10px 12px !important;
+    margin-top: 10px !important;
+    font-size: 10.5px !important;
+    break-inside: avoid !important;
+  }
+  .val-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 6px !important;
+  }
+  .val-item {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    padding: 6px 8px !important;
+  }
+  .v-name { color: #475569 !important; font-size: 9px !important; }
+  .v-stat { color: #0f172a !important; font-size: 10.5px !important; }
+  .v-sub { font-size: 9px !important; }
+  .bulletin-footer {
+    display: block !important;
+    background: #f8fafc !important;
+    border-top: 1px solid #cbd5e1 !important;
+    color: #475569 !important;
+    margin-top: 12px !important;
+    padding: 8px 10px !important;
+    font-size: 9.5px !important;
+  }
+  .risk-badge { color: #ffffff !important; }
+  .trend-pill { border: 1px solid #cbd5e1 !important; }
+  .trend-up { background: #ffedd5 !important; color: #9a3412 !important; }
+  .trend-down { background: #dcfce7 !important; color: #166534 !important; }
+  .trend-flat { background: #f1f5f9 !important; color: #334155 !important; }
+  #regInabZeroNote { color: #475569 !important; font-size: 10px !important; }
+"""
+
+
+def export_boletin_pdf(out_dir: str) -> tuple:
+    """
+    Genera el PDF editorial en fondo blanco del Boletín Climático Forestal completo
+    siguiendo el orden oficial de secciones: resumen, amenazas, inab, incentivos, territorio, suelo.
+    """
+    from playwright.sync_api import sync_playwright
+
+    json_path = os.path.join(REPO_ROOT, "data", "susceptibilidad", "susceptibilidad_quincenal.json")
+    with open(json_path, "r", encoding="utf-8") as fh:
+        doc = json.load(fh)
+    meta = doc.get("meta") or {}
+    period_id = meta.get("period_id") or "actual"
+    period_label = meta.get("period_label") or period_id
+
+    os.makedirs(out_dir, exist_ok=True)
+    pdf_path = os.path.join(out_dir, f"Boletin_Climatico_Forestal_INAB_{period_id}.pdf")
+    httpd, port = start_local_server(REPO_ROOT)
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            ctx = browser.new_context(viewport={"width": 980, "height": 900}, device_scale_factor=2)
+            page = ctx.new_page()
+            page.goto(f"http://127.0.0.1:{port}/boletin.html", wait_until="networkidle")
+            page.wait_for_function(
+                "() => window.Chart && Object.keys(window.Chart.instances || {}).length >= 15",
+                timeout=20000,
+            )
+            page.wait_for_timeout(400)
+
+            # Reordenar secciones al orden editorial oficial del boletín PDF
+            page.evaluate("""() => {
+                const first = document.getElementById('sec-resumen');
+                const parent = first && first.parentNode;
+                const footer = document.getElementById('bulletinFooter');
+                if (!parent) return;
+                const order = ['sec-resumen', 'sec-amenazas', 'sec-inab', 'sec-incentivos', 'sec-territorio', 'sec-suelo'];
+                for (const id of order) {
+                    const el = document.getElementById(id);
+                    if (el && el.parentNode === parent) parent.insertBefore(el, footer || null);
+                }
+            }""")
+            page.add_style_tag(content=PDF_WHITE_CSS)
+            page.evaluate(JS_APPLY_LIGHT_CHARTS.replace(
+                "card.classList.add('export-chart-card');\n    const stamp = document.createElement('div');\n    stamp.className = 'export-footer-stamp';\n    stamp.innerHTML = `<span><strong>Instituto Nacional de Bosques (INAB)</strong> · Plataforma AstrOnium · WRF INSIVUMEH 250 m</span><span>${periodLabel}</span>`;\n    card.appendChild(stamp);",
+                "// PDF mode: sin pie repetido en cada tarjeta"
+            ).replace(
+                "rgba(71, 85, 105, 0.22)",
+                "rgba(71, 85, 105, 0.30)"
+            ), period_label)
+            page.evaluate("""() => {
+                window.dispatchEvent(new Event('resize'));
+                Object.values((window.Chart && window.Chart.instances) || {}).forEach((ch) => {
+                    if (ch.options.plugins && ch.options.plugins.legend && ch.options.plugins.legend.labels) {
+                        ch.options.plugins.legend.labels.font = { size: 10.5, weight: '600', family: 'Segoe UI, Arial, sans-serif' };
+                        ch.options.plugins.legend.labels.padding = 8;
+                    }
+                    if (ch.options.scales) {
+                        Object.values(ch.options.scales).forEach((sc) => {
+                            if (sc && sc.ticks) {
+                                sc.ticks.font = { ...(sc.ticks.font || {}), size: 9.5, weight: '600' };
+                            }
+                        });
+                    }
+                    ch.resize();
+                    ch.update('none');
+                });
+            }""")
+            page.wait_for_timeout(500)
+
+            footer_tpl = (
+                "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
+                "display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif;'>"
+                f"<span>Boletín Climático Forestal · Instituto Nacional de Bosques (INAB) · {period_label}</span>"
+                "<span>Página <span class='pageNumber'></span> de <span class='totalPages'></span></span>"
+                "</div>"
+            )
+            page.pdf(
+                path=pdf_path,
+                format="Letter",
+                print_background=True,
+                margin={"top": "11mm", "bottom": "13mm", "left": "10mm", "right": "10mm"},
+                display_header_footer=True,
+                header_template="<div></div>",
+                footer_template=footer_tpl,
+            )
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+    kb = os.path.getsize(pdf_path) / 1024.0
+    print(f"✓ PDF Boletín en fondo blanco generado: {os.path.basename(pdf_path)} ({kb:.0f} KB)", flush=True)
+    return period_id, pdf_path
+
+
+def clean_legacy_boletin_duplicates(period_id: str) -> int:
+    """
+    Limpia en PRODUCTOS_BOLETIN/{period_id}/ los duplicados ya retirados:
+      - *_250m_WGS84.tif dentro de 01_RASTERS_250M/ (conservando solo GTM + README_BOLETIN.txt)
+      - Carpeta obsoleta 05_RESUMEN_CLIMATICO/ (reemplazada por 05_BOLETIN_PDF/)
+    """
+    if _requests is None or not period_id:
+        return 0
+    base_url, auth = resolve_clima_connection()
+    if not base_url or not auth:
+        return 0
+
+    removed = 0
+    rasters_dir = f"PRODUCTOS_BOLETIN/{period_id}/01_RASTERS_250M"
+    for it in list_remote_dir(base_url, rasters_dir, auth):
+        name = it.get("name", "")
+        if not it.get("is_dir") and name.endswith("_WGS84.tif"):
+            enc = _encode_remote_path(f"{rasters_dir}/{name}")
+            try:
+                resp = _requests.delete(f"{base_url}/{enc}", auth=auth, timeout=20)
+                if resp.status_code in (200, 204, 404):
+                    removed += 1
+                    print(f"  ✓ Limpieza WGS84 duplicado en ownCloud: eliminado {name}", flush=True)
+            except Exception:
+                pass
+
+    old_resumen_dir = f"PRODUCTOS_BOLETIN/{period_id}/05_RESUMEN_CLIMATICO"
+    items_res = list_remote_dir(base_url, old_resumen_dir, auth)
+    if items_res:
+        for it in items_res:
+            name = it.get("name", "")
+            enc = _encode_remote_path(f"{old_resumen_dir}/{name}")
+            try:
+                resp = _requests.delete(f"{base_url}/{enc}", auth=auth, timeout=20)
+                if resp.status_code in (200, 204, 404):
+                    removed += 1
+                    print(f"  ✓ Limpieza 05_RESUMEN_CLIMATICO: eliminado {name}", flush=True)
+            except Exception:
+                pass
+        try:
+            enc_dir = _encode_remote_path(old_resumen_dir)
+            _requests.delete(f"{base_url}/{enc_dir}", auth=auth, timeout=20)
+        except Exception:
+            pass
+
+    return removed
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Exporta gráficos y mapas limpios en fondo blanco (300 DPI) para ownCloud")
+    parser = argparse.ArgumentParser(description="Exporta gráficos, PDF y mapas limpios en fondo blanco (300 DPI) para ownCloud")
     parser.add_argument("--out-dir", default="", help="Carpeta local de salida (si se omite, usa temporal)")
     parser.add_argument("--scale", type=int, default=4, help="Factor de escala retina para gráficos (por defecto 4x ≈ 3,440 px)")
     parser.add_argument("--upload", action="store_true", help="Subir archivos generados a ownCloud PRODUCTOS_BOLETIN/{period_id}/")
@@ -442,6 +829,9 @@ def main():
     parser.add_argument("--export-clean-maps", action="store_true", help="Exportar también los 12 mapas PNG limpios sobre fondo blanco a 04_MAPAS_BOLETIN")
     parser.add_argument("--maps-only", action="store_true", help="Exportar únicamente los 12 mapas PNG limpios sobre fondo blanco (sin abrir Chromium)")
     parser.add_argument("--clean-legacy-maps", action="store_true", help="Eliminar mapas con formato antiguos (mapa_01..07.png/pdf) en 04_MAPAS_BOLETIN")
+    parser.add_argument("--export-pdf", action="store_true", help="Generar y subir el PDF del boletín en fondo blanco a 05_BOLETIN_PDF")
+    parser.add_argument("--pdf-only", action="store_true", help="Generar y subir únicamente el PDF del boletín en fondo blanco")
+    parser.add_argument("--cleanup-duplicates", action="store_true", help="Eliminar *_WGS84.tif y 05_RESUMEN_CLIMATICO en ownCloud PRODUCTOS_BOLETIN/{period_id}/")
     args = parser.parse_args()
 
     tmp_dir = None
@@ -453,7 +843,7 @@ def main():
     try:
         period_id = None
 
-        if not args.maps_only:
+        if not args.maps_only and not args.pdf_only:
             period_id, _period_label, png_files = export_all_boletin_charts(out_dir, scale=max(2, min(5, args.scale)))
             print(f"✓ Total gráficos exportados ({period_id}): {len(png_files)} PNG.", flush=True)
 
@@ -465,6 +855,16 @@ def main():
                 ok_n = upload_files_to_clima(uploads, max_total_seconds=240)
                 print(f"✓ ownCloud [{remote_dir}] sincronizado: {ok_n}/{len(uploads)} gráficos.", flush=True)
                 if ok_n < len(uploads):
+                    sys.exit(1)
+
+        if args.export_pdf or args.pdf_only:
+            p_period_id, pdf_path = export_boletin_pdf(out_dir)
+            period_id = period_id or p_period_id
+            if args.upload and os.path.exists(pdf_path):
+                remote_pdf_dir = f"PRODUCTOS_BOLETIN/{period_id}/05_BOLETIN_PDF"
+                ok_p = upload_files_to_clima([{"local_path": pdf_path, "remote_dir": remote_pdf_dir}], max_total_seconds=120)
+                print(f"✓ ownCloud [{remote_pdf_dir}] sincronizado: {ok_p}/1 PDF.", flush=True)
+                if ok_p < 1:
                     sys.exit(1)
 
         if args.export_clean_maps or args.maps_only:
@@ -481,6 +881,10 @@ def main():
                 print(f"✓ ownCloud [{remote_maps_dir}] sincronizado: {ok_m}/{len(uploads)} mapas limpios.", flush=True)
                 if ok_m < len(uploads):
                     sys.exit(1)
+
+        if args.cleanup_duplicates and args.upload and period_id:
+            n_del = clean_legacy_boletin_duplicates(period_id)
+            print(f"✓ Limpieza de duplicados en PRODUCTOS_BOLETIN/{period_id}: {n_del} elementos eliminados.", flush=True)
     finally:
         if tmp_dir and os.path.exists(tmp_dir):
             import shutil

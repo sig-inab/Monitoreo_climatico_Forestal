@@ -1195,15 +1195,7 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
 
         oc_uploads = []
         for key, arr_5km in native_5km_layers.items():
-            # A) Preservar GeoTIFF nativo ~5 km (OMM / trazabilidad científica)
-            nat_tif = os.path.join(tmp_tif_dir, "nativo_5km", f"{key}_{target_period_str}_nativo_5km.tif")
-            if save_native_5km_geotiff(arr_5km, inab_mask_5km, BBOX_GT, nat_tif):
-                oc_uploads.append({
-                    "local_path": nat_tif,
-                    "remote_dir": f"{OC_FOLDERS['climatologia']}/01_NATIVO_5KM",
-                })
-
-            # B) Despliegue cartográfico 30 m:
+            # Despliegue cartográfico 250 m (cálculo estadístico OMM ya ejecutado sobre malla nativa ~5 km):
             smooth_30m = resample_regular_to_grid(arr_5km, NATIVE_LATS, NATIVE_LONS, dst_lat_merc, dst_lon_merc, order=1)
             if key == "et0":
                 arr_30m = np.clip(smooth_30m - 0.014 * delta_elev_30m, 20.0, 300.0)
@@ -1234,14 +1226,14 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
                 os.path.join(layers_dir, f"{key}_u16.png"),
             )
 
-            tif_30m = os.path.join(tmp_tif_dir, "despliegue_30m", f"{key}_{target_period_str}_despliegue_30m.tif")
-            os.makedirs(os.path.dirname(tif_30m), exist_ok=True)
-            if export_calibrated_geotiff_for_owncloud(arr_30m, inab_mask_merc, BBOX_GT, tif_30m):
+            tif_250m = os.path.join(tmp_tif_dir, "despliegue_250m", f"{key}_{target_period_str}_250m.tif")
+            os.makedirs(os.path.dirname(tif_250m), exist_ok=True)
+            if export_calibrated_geotiff_for_owncloud(arr_30m, inab_mask_merc, BBOX_GT, tif_250m):
                 if release_tif_dir:
-                    package_layer_zip(tif_30m, key, os.path.join(release_tif_dir, f"{key}_250m.zip"), repo_root, now_iso)
+                    package_layer_zip(tif_250m, key, os.path.join(release_tif_dir, f"{key}_250m.zip"), repo_root, now_iso)
                 oc_uploads.append({
-                    "local_path": tif_30m,
-                    "remote_dir": f"{OC_FOLDERS['climatologia']}/02_DESPLIEGUE_30M",
+                    "local_path": tif_250m,
+                    "remote_dir": f"{OC_FOLDERS['climatologia']}/02_DESPLIEGUE_250M",
                 })
 
         # 6. Resumen estadístico nacional (dentro de la máscara oficial de Guatemala)
