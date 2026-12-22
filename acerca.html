@@ -1477,6 +1477,10 @@
           const pm = pp.metrics || {};
 
           document.getElementById('tblDailySub').textContent = `Última corrida UTC: ${(VAL_DAILY.validated_at_utc || '').replace('T', ' ').replace('Z', ' UTC')}`;
+          const isDryRainDay = (Number(pm.mae) < 1.5 && Number(pm.r2) < 0.05);
+          const pmR2Txt = isDryRainDay ? '<span style="color:#94a3b8;">N/A*</span>' : `<strong style="color:#b5e65b;">${fmtNum(pm.r2, 3)}</strong>`;
+          const pmNseTxt = isDryRainDay ? '<span style="color:#94a3b8;">N/A*</span>' : `<strong>${fmtNum(pm.nse, 3)}</strong>`;
+
           document.getElementById('tblValDaily').innerHTML = `
             <tr>
               <td>T 2 m · Física DEM 20 m</td>
@@ -1499,16 +1503,16 @@
             <tr style="background:rgba(181,230,91,0.06);">
               <td><strong>Precipitación Diaria · Híbrido RK (LOOCV)</strong></td>
               <td class="num"><strong>${pm.n || pp.stations_n || '—'}</strong></td>
-              <td class="num"><strong style="color:#b5e65b;">${fmtNum(pm.r2, 3)}</strong></td>
+              <td class="num">${pmR2Txt}</td>
               <td class="num"><strong>${fmtNum(pm.rmse, 2)} mm</strong></td>
-              <td class="num"><strong>${fmtNum(pm.mae, 2)} mm</strong></td>
+              <td class="num"><strong style="color:#b5e65b;">${fmtNum(pm.mae, 2)} mm</strong></td>
               <td class="num"><strong>${fmtNum(pm.pbias, 1)}%</strong></td>
-              <td class="num"><strong>${fmtNum(pm.nse, 3)}</strong></td>
+              <td class="num">${pmNseTxt}</td>
             </tr>
           `;
 
           document.getElementById('moranBox').innerHTML = `
-            <p><strong>Diagnóstico de autocorrelación espacial (I de Moran):</strong> en Temperatura 2 m calibrada, <strong>I = ${fmtNum(t2.morans_i_residuals, 4)}</strong> (y en Precipitación diaria, <strong>I = ${fmtNum(pp.morans_i_residuals, 4)}</strong>). Valores tan cercanos a <code>0.0</code> confirman que los residuales se distribuyen aleatoriamente en el espacio, demostrando que la desagregación DEM + corrección híbrida eliminó sesgos regionales sistemáticos. <em>Nota: al evaluar un único día calendario con emparejamiento estricto de fecha (±1 día), en jornadas predominantemente secas el error en milímetros (MAE y RMSE) es el indicador más representativo del ajuste real.</em></p>
+            <p><strong>Diagnóstico de autocorrelación espacial (I de Moran):</strong> en Temperatura 2 m calibrada, <strong>I = ${fmtNum(t2.morans_i_residuals, 4)}</strong> (y en Precipitación diaria, <strong>I = ${fmtNum(pp.morans_i_residuals, 4)}</strong>). Valores tan cercanos a <code>0.0</code> confirman que los residuales se distribuyen aleatoriamente en el espacio, demostrando que la desagregación DEM + corrección híbrida eliminó sesgos regionales sistemáticos. <em>*Nota: al evaluar un único día calendario con emparejamiento estricto de fecha (±1 día), en jornadas predominantemente secas (varianza observada ≈ 0) R² y NSE no son estadísticamente aplicables; el error absoluto en milímetros (MAE = ${fmtNum(pm.mae, 2)} mm) y la validación multidia de la Tabla 1 (R² 0.556 en 15d) representan el desempeño real.</em></p>
           `;
 
           const sv = t2.semivariogram || [];

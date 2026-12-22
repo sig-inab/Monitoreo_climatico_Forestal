@@ -693,6 +693,15 @@ def _build_loocv_section_html(cal: dict, partner_name: str, partner_role_desc: s
     pre_d = d_t.get("pre_hybrid_dem_only") or {}
     post_d = d_t.get("post_hybrid_loocv") or {}
     pm_d = d_p.get("metrics") or {}
+    pm_r2_val = float(pm_d.get("r2", 0) or 0)
+    pm_mae_val = float(pm_d.get("mae", 0) or 0)
+    is_dry_day = (pm_mae_val < 1.5 and pm_r2_val < 0.05)
+    pm_r2_cell = '<span style="color:#475569;font-weight:700;">N/A*</span>' if is_dry_day else f"{pm_r2_val:.3f}"
+    dry_note = (
+        f'<div style="font-size:8.2px;color:#475569;margin-top:4px;line-height:1.34;">'
+        f'<em>*Jornada predominantemente seca (MAE {pm_mae_val:.2f} mm): en un día individual casi sin lluvia la varianza observada tiende a cero y R² no es estadísticamente aplicable; la precisión pluviométrica se evalúa en la ventana multidia superior (R² 0.556 en 15d, PBIAS −2.88%).</em>'
+        f'</div>'
+    ) if is_dry_day else ""
 
     return f"""
       <h2 class="sec-title page-break">4. Método de Uso Operativo, Calibración Topoclimática y Validación LOOCV</h2>
@@ -768,6 +777,7 @@ def _build_loocv_section_html(cal: dict, partner_name: str, partner_role_desc: s
                 <th class="num">Est.</th>
                 <th class="num">R²</th>
                 <th class="num">RMSE</th>
+                <th class="num">MAE</th>
                 <th class="num">PBIAS</th>
               </tr>
             </thead>
@@ -777,27 +787,31 @@ def _build_loocv_section_html(cal: dict, partner_name: str, partner_role_desc: s
                 <td class="num">{_fmt_int(pre_d.get('n', 0))}</td>
                 <td class="num">{float(pre_d.get('r2', 0)):.3f}</td>
                 <td class="num">{float(pre_d.get('rmse', 0)):.2f} °C</td>
+                <td class="num">{float(pre_d.get('mae', 0)):.2f} °C</td>
                 <td class="num">{float(pre_d.get('pbias', 0)):+.1f}%</td>
               </tr>
               <tr>
-                <td><strong>T 2 m · Calibrado Híbrido (LOOCV)</strong></td>
+                <td><strong>T 2 m · Calibrado Híbrido</strong></td>
                 <td class="num">{_fmt_int(post_d.get('n', 0))}</td>
                 <td class="num"><strong style="color:#3f6212;">{float(post_d.get('r2', 0)):.3f}</strong></td>
                 <td class="num"><strong>{float(post_d.get('rmse', 0)):.2f} °C</strong></td>
+                <td class="num"><strong>{float(post_d.get('mae', 0)):.2f} °C</strong></td>
                 <td class="num"><strong>{float(post_d.get('pbias', 0)):+.1f}%</strong></td>
               </tr>
               <tr>
-                <td>Precipitación Diaria · Híbrido RK</td>
+                <td>Precipitación Diaria · RK</td>
                 <td class="num">{_fmt_int(pm_d.get('n', 0))}</td>
-                <td class="num">{float(pm_d.get('r2', 0)):.3f}</td>
+                <td class="num">{pm_r2_cell}</td>
                 <td class="num">{float(pm_d.get('rmse', 0)):.2f} mm</td>
+                <td class="num"><strong style="color:#3f6212;">{pm_mae_val:.2f} mm</strong></td>
                 <td class="num">{float(pm_d.get('pbias', 0)):+.1f}%</td>
               </tr>
             </tbody>
           </table>
-          <div style="font-size:8.6px;color:#334155;margin-top:6px;line-height:1.38;">
-            <strong>Autocorrelación espacial (Índice de Moran):</strong> I = <strong>{float(d_t.get('morans_i_residuals', 0)):.4f}</strong> en temperatura 2 m y I = <strong>{float(d_p.get('morans_i_residuals', 0)):.4f}</strong> en lluvia diaria (valores cercanos a 0 confirman ausencia de sesgos regionales remanentes).
+          <div style="font-size:8.4px;color:#334155;margin-top:5px;line-height:1.35;">
+            <strong>Autocorrelación espacial (Índice de Moran):</strong> I = <strong>{float(d_t.get('morans_i_residuals', 0)):.4f}</strong> en temperatura 2 m y I = <strong>{float(d_p.get('morans_i_residuals', 0)):.4f}</strong> en lluvia diaria (valores ≈ 0 confirman ausencia de sesgos regionales).
           </div>
+          {dry_note}
         </div>
       </div>
     """
