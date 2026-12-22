@@ -3164,7 +3164,7 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
     )
     xml_use = _sax.escape(
         "Uso institucional, técnico y académico con atribución obligatoria al INAB e INSIVUMEH. Producto de apoyo al sector forestal; "
-        "las alertas oficiales nacionales de meteorología y protección civil corresponden a INSIVUMEH y CONRED."
+        "las alertas oficiales nacionales de meteorología y protección civil corresponden a INSIVUMEH y SE-CONRED."
     )
     xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
 <metadata xml:lang="es">

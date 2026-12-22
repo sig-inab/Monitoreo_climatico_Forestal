@@ -5,7 +5,7 @@
     "proyeccion_geotiff": "WGS 84 (EPSG:4326) · Despliegue web en Web-Mercator (EPSG:3857)",
     "resolucion_salida": "250 m/pix (malla nacional homogénea 1840×1840 px basada en DEM_Guatemala_20m INAB/IGN)",
     "actualizacion": "Monitoreo Diario: 2 ciclos/día (03:00 y 15:00 h GT) · Boletín WRF Quincenal: días 1 y 16 · Climatología: 2 actualizaciones/mes · Estaciones ANACAFE + ICC (privado): diario con QC OMM-488",
-    "licencia_uso": "Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias. Información técnico-referencial para gestión forestal; las alertas oficiales de protección civil y meteorología corresponden a INSIVUMEH y CONRED.",
+    "licencia_uso": "Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias. Información técnico-referencial para gestión forestal; las alertas oficiales de protección civil y meteorología corresponden a INSIVUMEH y SE-CONRED.",
     "nota_edicion": "Fuente única de verdad (Single Source of Truth): alimenta simultáneamente la página Contenido/Metadatos en Experience Builder y los archivos README_{capa}.txt empaquetados en cada descarga .zip."
   },
   "layers": {
