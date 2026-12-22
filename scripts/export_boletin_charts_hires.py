@@ -20,7 +20,6 @@ import threading
 import urllib.parse
 
 from PIL import Image
-from playwright.sync_api import sync_playwright
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
@@ -287,6 +286,7 @@ def export_all_boletin_charts(out_dir: str, scale: int = 4) -> tuple:
     exported = []
 
     try:
+        from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             browser = p.chromium.launch()
             ctx = browser.new_context(
@@ -356,33 +356,131 @@ def clean_legacy_v1_charts(remote_dir: str) -> int:
     return removed
 
 
+CLEAN_MAP_SPECS = [
+    ("integrado",      "01_susceptibilidad_integrada_IAF"),
+    ("incendios",      "02_susceptibilidad_incendios_SPPIF"),
+    ("sequia",         "03_susceptibilidad_sequia_CDI_WRF"),
+    ("deslizamientos", "04_susceptibilidad_deslizamientos"),
+    ("heladas",        "05_susceptibilidad_heladas"),
+    ("perfil_humedad", "06_perfil_humedad_suelo"),
+]
+
+
+def export_clean_white_maps_from_layers(out_dir: str, upscale: int = 3, pad: int = 80) -> tuple:
+    """
+    Exporta los 12 mapas PNG limpios (6 Diagnóstico + 6 Perspectiva 15d) directamente desde
+    layers/susceptibilidad/{diagnostico,perspectiva}/*.png sobre fondo blanco puro (#FFFFFF),
+    sin títulos, marcos ni leyendas, con escalado entero NEAREST (sin desenfoque) a 300 DPI.
+    """
+    json_path = os.path.join(REPO_ROOT, "data", "susceptibilidad", "susceptibilidad_quincenal.json")
+    with open(json_path, "r", encoding="utf-8") as fh:
+        doc = json.load(fh)
+    period_id = (doc.get("meta") or {}).get("period_id") or "actual"
+
+    maps_dir = os.path.join(out_dir, "maps")
+    os.makedirs(maps_dir, exist_ok=True)
+    exported = []
+
+    for sub_folder, prefix in (("diagnostico", "diag"), ("perspectiva", "persp15d")):
+        src_dir = os.path.join(REPO_ROOT, "layers", "susceptibilidad", sub_folder)
+        for key, slug in CLEAN_MAP_SPECS:
+            src_png = os.path.join(src_dir, f"{key}.png")
+            if not os.path.exists(src_png):
+                print(f"  Aviso: falta {src_png}", flush=True)
+                continue
+            with Image.open(src_png) as im:
+                rgba = im.convert("RGBA")
+                bbox = rgba.getbbox()
+                if bbox:
+                    rgba = rgba.crop(bbox)
+                if upscale > 1:
+                    rgba = rgba.resize((rgba.width * upscale, rgba.height * upscale), Image.Resampling.NEAREST)
+                canvas = Image.new("RGB", (rgba.width + 2 * pad, rgba.height + 2 * pad), (255, 255, 255))
+                canvas.paste(rgba, (pad, pad), mask=rgba.split()[-1])
+                out_name = f"{prefix}_{slug}.png"
+                out_path = os.path.join(maps_dir, out_name)
+                canvas.save(out_path, format="PNG", dpi=(300, 300), optimize=True)
+                kb = os.path.getsize(out_path) / 1024.0
+                print(f"  ✓ {out_name} ({canvas.width}×{canvas.height} px · 300 DPI · {kb:.0f} KB)", flush=True)
+                exported.append(out_path)
+
+    return period_id, exported
+
+
+def clean_legacy_formatted_maps(remote_dir: str) -> int:
+    """Elimina los mapas cartográficos con formato antiguos (mapa_01..07.png/pdf) en 04_MAPAS_BOLETIN."""
+    if _requests is None:
+        return 0
+    norm_dir = remote_dir.strip("/")
+    if not norm_dir.startswith("PRODUCTOS_BOLETIN/") or not norm_dir.endswith("/04_MAPAS_BOLETIN"):
+        return 0
+    base_url, auth = resolve_clima_connection()
+    if not base_url or not auth:
+        return 0
+    items = list_remote_dir(base_url, norm_dir, auth)
+    removed = 0
+    for it in items:
+        name = it.get("name", "")
+        if not it.get("is_dir") and name.startswith("mapa_0") and (name.endswith(".png") or name.endswith(".pdf")):
+            enc = _encode_remote_path(f"{norm_dir}/{name}")
+            try:
+                resp = _requests.delete(f"{base_url}/{enc}", auth=auth, timeout=20)
+                if resp.status_code in (200, 204, 404):
+                    removed += 1
+                    print(f"  ✓ Limpieza mapas con formato en ownCloud: eliminado {name}", flush=True)
+            except Exception:
+                pass
+    return removed
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Exporta los 15 gráficos actuales de boletin.html en fondo blanco (300 DPI)")
+    parser = argparse.ArgumentParser(description="Exporta gráficos y mapas limpios en fondo blanco (300 DPI) para ownCloud")
     parser.add_argument("--out-dir", default="", help="Carpeta local de salida (si se omite, usa temporal)")
-    parser.add_argument("--scale", type=int, default=4, help="Factor de escala retina (por defecto 4x ≈ 3,440 px de ancho)")
-    parser.add_argument("--upload", action="store_true", help="Subir los 15 PNG a ownCloud CLIMA/PRODUCTOS_BOLETIN/{period_id}/03_GRAFICOS_PNG")
-    parser.add_argument("--clean-legacy", action="store_true", help="Eliminar gráficos v1 antiguos (grafico_01..05*.png) al subir")
+    parser.add_argument("--scale", type=int, default=4, help="Factor de escala retina para gráficos (por defecto 4x ≈ 3,440 px)")
+    parser.add_argument("--upload", action="store_true", help="Subir archivos generados a ownCloud PRODUCTOS_BOLETIN/{period_id}/")
+    parser.add_argument("--clean-legacy", action="store_true", help="Eliminar gráficos v1 antiguos (grafico_01..05*.png) en 03_GRAFICOS_PNG")
+    parser.add_argument("--export-clean-maps", action="store_true", help="Exportar también los 12 mapas PNG limpios sobre fondo blanco a 04_MAPAS_BOLETIN")
+    parser.add_argument("--maps-only", action="store_true", help="Exportar únicamente los 12 mapas PNG limpios sobre fondo blanco (sin abrir Chromium)")
+    parser.add_argument("--clean-legacy-maps", action="store_true", help="Eliminar mapas con formato antiguos (mapa_01..07.png/pdf) en 04_MAPAS_BOLETIN")
     args = parser.parse_args()
 
     tmp_dir = None
     out_dir = args.out_dir
     if not out_dir:
-        tmp_dir = tempfile.mkdtemp(prefix="inab_boletin_charts_")
+        tmp_dir = tempfile.mkdtemp(prefix="inab_boletin_exports_")
         out_dir = tmp_dir
 
     try:
-        period_id, _period_label, png_files = export_all_boletin_charts(out_dir, scale=max(2, min(5, args.scale)))
-        print(f"✓ Total gráficos exportados ({period_id}): {len(png_files)} PNG.", flush=True)
+        period_id = None
 
-        if args.upload and png_files:
-            remote_dir = f"PRODUCTOS_BOLETIN/{period_id}/03_GRAFICOS_PNG"
-            if args.clean_legacy:
-                clean_legacy_v1_charts(remote_dir)
-            uploads = [{"local_path": p, "remote_dir": remote_dir} for p in png_files]
-            ok_n = upload_files_to_clima(uploads, max_total_seconds=240)
-            print(f"✓ ownCloud [{remote_dir}] sincronizado: {ok_n}/{len(uploads)} gráficos.", flush=True)
-            if ok_n < len(uploads):
-                sys.exit(1)
+        if not args.maps_only:
+            period_id, _period_label, png_files = export_all_boletin_charts(out_dir, scale=max(2, min(5, args.scale)))
+            print(f"✓ Total gráficos exportados ({period_id}): {len(png_files)} PNG.", flush=True)
+
+            if args.upload and png_files:
+                remote_dir = f"PRODUCTOS_BOLETIN/{period_id}/03_GRAFICOS_PNG"
+                if args.clean_legacy:
+                    clean_legacy_v1_charts(remote_dir)
+                uploads = [{"local_path": p, "remote_dir": remote_dir} for p in png_files]
+                ok_n = upload_files_to_clima(uploads, max_total_seconds=240)
+                print(f"✓ ownCloud [{remote_dir}] sincronizado: {ok_n}/{len(uploads)} gráficos.", flush=True)
+                if ok_n < len(uploads):
+                    sys.exit(1)
+
+        if args.export_clean_maps or args.maps_only:
+            m_period_id, map_files = export_clean_white_maps_from_layers(out_dir, upscale=3, pad=80)
+            period_id = period_id or m_period_id
+            print(f"✓ Total mapas PNG limpios exportados ({period_id}): {len(map_files)} PNG.", flush=True)
+
+            if args.upload and map_files:
+                remote_maps_dir = f"PRODUCTOS_BOLETIN/{period_id}/04_MAPAS_BOLETIN"
+                if args.clean_legacy_maps:
+                    clean_legacy_formatted_maps(remote_maps_dir)
+                uploads = [{"local_path": p, "remote_dir": remote_maps_dir} for p in map_files]
+                ok_m = upload_files_to_clima(uploads, max_total_seconds=240)
+                print(f"✓ ownCloud [{remote_maps_dir}] sincronizado: {ok_m}/{len(uploads)} mapas limpios.", flush=True)
+                if ok_m < len(uploads):
+                    sys.exit(1)
     finally:
         if tmp_dir and os.path.exists(tmp_dir):
             import shutil

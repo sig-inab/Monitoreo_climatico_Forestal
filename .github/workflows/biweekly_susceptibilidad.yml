@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+      maps_only:
+        description: 'Solo exportar y subir los 12 mapas PNG limpios sobre fondo blanco (sin formato) a 04_MAPAS_BOLETIN'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ concurrency:
 
 jobs:
   update-biweekly-susceptibilidad:
-    name: Generar Susceptibilidad Oficial 250m y Gráficos 300 DPI del Boletín
+    name: Generar Susceptibilidad Oficial 250m, Gráficos y Mapas Limpios (300 DPI)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -43,15 +48,18 @@ jobs:
       - name: Instalar Librerías Geoespaciales, Climáticas y Playwright
         run: |
           python -m pip install --upgrade pip
-          if [ "${{ github.event.inputs.charts_only }}" = "true" ]; then
+          if [ "${{ github.event.inputs.maps_only }}" = "true" ]; then
+            pip install Pillow requests
+          elif [ "${{ github.event.inputs.charts_only }}" = "true" ]; then
             pip install Pillow requests playwright
+            playwright install --with-deps chromium
           else
             pip install numpy scipy Pillow requests rasterio matplotlib shapely "climate-indices>=3.1.0,<4.0.0" playwright
+            playwright install --with-deps chromium
           fi
-          playwright install --with-deps chromium
 
-      - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (Sin Mapas)
-        if: ${{ github.event.inputs.charts_only != 'true' }}
+      - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (Con 12 Mapas Limpios 250m)
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
@@ -62,14 +70,23 @@ jobs:
           python scripts/update_insivumeh_susceptibilidad.py --max-days "$MAX_DAYS"
 
       - name: Exportar 15 Gráficos Actuales del Boletín en Fondo Blanco (4x · 300 DPI) a ownCloud
+        if: ${{ github.event.inputs.maps_only != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
         run: |
           python scripts/export_boletin_charts_hires.py --scale 4 --upload --clean-legacy
 
+      - name: Exportar 12 Mapas PNG Limpios sobre Fondo Blanco (300 DPI, Sin Formato) a ownCloud
+        if: ${{ github.event.inputs.maps_only == 'true' }}
+        env:
+          OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+        run: |
+          python scripts/export_boletin_charts_hires.py --maps-only --upload --clean-legacy-maps
+
       - name: Publicar Capas Web y Estadísticas Quincenales en GitHub Pages
-        if: ${{ github.event.inputs.charts_only != 'true' }}
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

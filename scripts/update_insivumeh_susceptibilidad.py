@@ -402,6 +402,39 @@ def export_web_mercator_class_png(class_arr: np.ndarray, palette_rgba: np.ndarra
     Image.fromarray(rgba, mode="RGBA").save(out_png, optimize=True)
 
 
+def export_clean_white_map_png(class_arr: np.ndarray, palette_rgba: np.ndarray, out_png: str, size: int = 1840, pad: int = 80):
+    """
+    Exporta únicamente la silueta cartográfica de Guatemala en alta resolución (250 m nativos,
+    Web Mercator) sobre fondo blanco puro (#FFFFFF), sin títulos, marcos ni leyendas (300 DPI).
+    """
+    os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
+    H, W = class_arr.shape
+    lon_min, lat_min, lon_max, lat_max = BBOX_GT
+
+    def _lat_to_merc_y(lat_v):
+        rad = math.radians(lat_v)
+        return math.log(math.tan(math.pi / 4.0 + rad / 2.0))
+
+    y_top = _lat_to_merc_y(lat_max)
+    y_bot = _lat_to_merc_y(lat_min)
+    merc_ys = np.linspace(y_top, y_bot, size, dtype=np.float64)
+    tgt_lats = np.rad2deg(2.0 * np.arctan(np.exp(merc_ys)) - math.pi / 2.0)
+    tgt_lons = np.linspace(lon_min, lon_max, size, dtype=np.float64)
+
+    rows = np.clip(np.round((lat_max - tgt_lats) / (lat_max - lat_min) * (H - 1)).astype(np.int32), 0, H - 1)
+    cols = np.clip(np.round((tgt_lons - lon_min) / (lon_max - lon_min) * (W - 1)).astype(np.int32), 0, W - 1)
+
+    merc_cls = np.clip(class_arr[np.ix_(rows, cols)], 0, len(palette_rgba) - 1)
+    rgba = palette_rgba[merc_cls]
+    fg = Image.fromarray(rgba, mode="RGBA")
+    bbox = fg.getbbox()
+    if bbox:
+        fg = fg.crop(bbox)
+    canvas = Image.new("RGB", (fg.width + 2 * pad, fg.height + 2 * pad), (255, 255, 255))
+    canvas.paste(fg, (pad, pad), mask=fg.split()[-1])
+    canvas.save(out_png, format="PNG", dpi=(300, 300), optimize=True)
+
+
 # ── NORMALIZACIÓN Y UTILIDADES BIOFÍSICAS ────────────────────────────────────
 def clamp01(x: np.ndarray) -> np.ndarray:
     return np.clip(x, 0.0, 1.0).astype(np.float32)
@@ -3633,9 +3666,24 @@ def main():
     except Exception as exc:
         print(f"  Aviso exportación GeoJSON Portal: {exc}", flush=True)
 
-    # 12. Generación de mapas omitida por decisión operativa (los 15 gráficos actuales
-    #     en fondo blanco 300 DPI se exportan desde boletin.html con export_boletin_charts_hires.py).
-    print("✓ Generación de mapas cartográficos (04_MAPAS_BOLETIN) omitida.", flush=True)
+    # 12. Exportar únicamente los 12 mapas limpios de Guatemala sobre fondo blanco (300 DPI,
+    #     sin formato/títulos/marcos): 6 de Diagnóstico + 6 de Perspectiva 15 días.
+    clean_map_specs = [
+        ("integrado",      "01_susceptibilidad_integrada_IAF"),
+        ("incendios",      "02_susceptibilidad_incendios_SPPIF"),
+        ("sequia",         "03_susceptibilidad_sequia_CDI_WRF"),
+        ("deslizamientos", "04_susceptibilidad_deslizamientos"),
+        ("heladas",        "05_susceptibilidad_heladas"),
+        ("perfil_humedad", "06_perfil_humedad_suelo"),
+    ]
+    map_files = []
+    for horizon_prefix, res_obj in (("diag", diag_res), ("persp15d", fcst_res)):
+        for k, slug in clean_map_specs:
+            pal = FROST_RGBA if k == "heladas" else (SOIL_PROFILE_RGBA if k == "perfil_humedad" else RISK_RGBA)
+            out_png = os.path.join(dir_maps, f"{horizon_prefix}_{slug}.png")
+            export_clean_white_map_png(res_obj["classes"][k], pal, out_png, size=1840, pad=80)
+            map_files.append(out_png)
+    print(f"✓ {len(map_files)} mapas PNG limpios sobre fondo blanco (300 DPI, sin formato) generados.", flush=True)
 
     # 13. Sincronizar entregables a ownCloud CLIMA/PRODUCTOS_BOLETIN/YYYY-MM_Q1|Q2/
     if not args.skip_upload:
@@ -3645,6 +3693,8 @@ def main():
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/01_RASTERS_250M"})
         for f in table_files:
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/02_TABLAS_ESTADISTICAS"})
+        for f in map_files:
+            uploads.append({"local_path": f, "remote_dir": f"{remote_root}/04_MAPAS_BOLETIN"})
         for f in summary_files:
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/05_RESUMEN_CLIMATICO"})
 
