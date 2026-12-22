@@ -3604,8 +3604,8 @@ def main():
             f"Corrida WRF oficial INSIVUMEH: {meta_info['latest_wrf_run']}\n"
             f"Resolución espacial: 250 m/píxel (reproyección oficial WGS84 EPSG:4326 y GTM IGN)\n"
             f"Fuentes: INSIVUMEH (WRF ecmwf_bmj_4km / regional / gfsd1), DEM Guatemala 20 m (INAB/IGN),\n"
-            f"         Red ANACAFE (calibración diaria LOOCV), Copernicus Sentinel-3 OLCI NDVI (250 m),\n"
-            f"         Memoria hídrica SPEI-3 (CHIRPS v3.0 / ERA5-Land).\n"
+            f"         Red ANACAFE + Red Privada REDMET ICC (QC OMM-488 y calibración diaria LOOCV / Regresión-Kriging),\n"
+            f"         Copernicus Sentinel-3 OLCI NDVI (250 m) y memoria hídrica SPEI-3 (CHIRPS v3.0 / ERA5-Land).\n"
             f"Escala de índices continuos: 0–100 (1=Muy Baja <20, 2=Baja 20–40, 3=Moderada 40–60, 4=Alta 60–80, 5=Muy Alta >=80).\n"
             f"Perfil de humedad del suelo (uint8): 1=Déficit profundo, 2=Solo superficie húmeda, 3=Reserva radicular adecuada, 4=Suelo saturado.\n"
             f"Amenaza dominante (uint8): 1=Sequía, 2=Incendios, 3=Deslizamientos, 4=Heladas.\n"
@@ -3643,14 +3643,14 @@ def main():
         (
             "mapa_01_amenaza_integrada_IAF", diag_res["classes"]["integrado"], RISK_HEX,
             ["Muy Baja (0–20)", "Baja (20–40)", "Moderada (40–60)", "Alta (60–80)", "Muy Alta (80–100)"],
-            "Susceptibilidad Multi-Amenaza Forestal (IAF)", "Diagnóstico Quincenal — WRF INSIVUMEH + ANACAFE + Sentinel-3 (250 m)",
+            "Susceptibilidad Multi-Amenaza Forestal (IAF)", "Diagnóstico Quincenal — WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (250 m)",
             [f"RESUMEN NACIONAL (IAF)", f"Muy Alta: {nac['amenazas']['integrado']['ha_c5']:>10,.0f} ha", f"Alta:     {nac['amenazas']['integrado']['ha_c4']:>10,.0f} ha", f"Moderada: {nac['amenazas']['integrado']['ha_c3']:>10,.0f} ha", f"Alto+MA:  {nac['amenazas']['integrado']['pct_alto']:>9.1f}%"],
             "Índice Integrado (IAF): envolvente ponderada de Incendios (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas.",
         ),
         (
             "mapa_02_incendios_forestales_SPPIF", diag_res["classes"]["incendios"], RISK_HEX,
-            ["Muy Bajo", "Bajo", "Medio", "Alto", "Extremo"],
-            "Peligro de Incendios Forestales (SPPIF / WRF)", "Modelo CONAFOR adaptado: ISC + p_incendios_exp INSIVUMEH + NDVI 250 m",
+            ["Muy Baja", "Baja", "Media", "Alta", "Muy Alta"],
+            "Susceptibilidad a Incendios Forestales (SPPIF / WRF)", "Modelo CONAFOR adaptado: ISC + p_incendios_exp INSIVUMEH + NDVI 250 m",
             [f"INCENDIOS FORESTALES", f"Extremo:  {nac['amenazas']['incendios']['ha_c5']:>10,.0f} ha", f"Alto:     {nac['amenazas']['incendios']['ha_c4']:>10,.0f} ha", f"Medio:    {nac['amenazas']['incendios']['ha_c3']:>10,.0f} ha", f"ISC Nac.: {nac['clima']['isc']:>9.1f}"],
             "Metodología SPPIF (CONAFOR México) adaptada con WRF INSIVUMEH (Tmax, RH, CDD, viento, p_incendios_exp) y NDVI Sentinel-3 OLCI (250 m).",
         ),

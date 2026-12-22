@@ -29,7 +29,15 @@ def build_layer_readme_text(
 ) -> str:
     meta = docs_catalog.get("_meta", {})
     base_key = layer_key.split("_")[0] if "_" in layer_key else layer_key
-    info = docs_catalog.get("layers", {}).get(layer_key) or docs_catalog.get("layers", {}).get(base_key) or {}
+    layers_map = docs_catalog.get("layers", {})
+    aux_map = docs_catalog.get("auxiliary_layers", {})
+    info = (
+        layers_map.get(layer_key)
+        or layers_map.get(base_key)
+        or aux_map.get(layer_key)
+        or aux_map.get(base_key)
+        or {}
+    )
 
     year_str = (updated_iso or datetime.datetime.now(datetime.timezone.utc).strftime("%Y"))[:4]
     nombre = info.get("nombre", layer_key)

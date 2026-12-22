@@ -564,7 +564,6 @@
 
       <div class="topbar-group">
         <span class="meta-pill" id="metaBadge"><span class="dot-live"></span> Cargando datos WRF INSIVUMEH...</span>
-        <button class="btn-action" id="btnExportCsv" title="Descargar tabla filtrada en CSV (Excel)">Descargar CSV</button>
       </div>
     </div>
 
@@ -1307,28 +1306,6 @@
           `<span class="dot-live"></span> ${esc(meta.period_label || 'Quincenal')} · WRF INSIVUMEH 250 m`;
       }
 
-      function exportFilteredCsv() {
-        const munis = getFilteredMunicipios();
-        if (!munis.length) return;
-        const tk = state.threat === 'perfil_humedad' ? 'integrado' : state.threat;
-        const hdr = ['Codigo','Municipio','Departamento','Region_INAB','Subregion_INAB','Region_REDD','Ha_Total','Score','Ha_Alto_MuyAlto','Pct_Alto','Lluvia_15d_mm','Dias_Lluvia_5mm','CDD_Dias_Secos','Tmax_C','Tmin_Abs_C','Suelo_40_100cm_Pct','PINPEP_Ha_Alto','PROBOSQUE_Ha_Alto','PINFOR_Ha_Alto','Obligaciones_Repoblacion_Ha_Alto'];
-        const rows = munis.map(m => [
-          m.codigo, `"${m.municipio}"`, `"${m.depto}"`, m.codreg, m.codsubreg, `"${m.redd_nombre}"`,
-          m.ha_total, m.amenazas[tk].score, m.amenazas[tk].ha_alto, m.amenazas[tk].pct_alto,
-          m.clima.pp_15d_mm, m.clima.pp_eff_days, m.clima.cdd_15d, m.clima.tmax_c, m.clima.tmin_min_c, m.clima.soil40_pct,
-          m.patrimonio.PINPEP[tk].ha_alto, m.patrimonio.PROBOSQUE[tk].ha_alto, m.patrimonio.PINFOR[tk].ha_alto, m.patrimonio.REPOBLACION[tk].ha_alto
-        ].join(','));
-        const csvStr = '\uFEFF' + hdr.join(',') + '\n' + rows.join('\n');
-        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `susceptibilidad_${state.mode}_${state.threat}_${(DATA.meta && DATA.meta.period_id) || 'inab'}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 15000);
-      }
-
       function buildInverseMaskLatLngs(geojson) {
         const worldOuter = [[-85, -180], [85, -180], [85, 180], [-85, 180], [-85, -180]];
         const rings = [worldOuter];
@@ -1526,8 +1503,6 @@
           renderAll();
           applyTerritorialQueryToMap(false);
         });
-
-        document.getElementById('btnExportCsv').addEventListener('click', exportFilteredCsv);
 
         document.getElementById('chkSat').addEventListener('change', e => {
           if (e.target.checked) { map.removeLayer(darkTiles); satTiles.addTo(map); }

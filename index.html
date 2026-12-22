@@ -2146,20 +2146,24 @@
         function downloadActiveRaster() {
             const effKey = getEffectiveLayerKey(activeGeeKey, activeHorizon);
             const zipUrl = `${RELEASE_TIF_BASE}/${effKey}_250m.zip`;
-            // En ArcGIS Experience Builder el iframe no tiene flag allow-downloads:
-            // abrir la URL del ZIP en ventana de primer nivel dispara la descarga sin bloqueo.
-            if (isEmbeddedInIframe()) {
-                const win = window.open(zipUrl, '_blank', 'noopener');
-                if (win) return;
+            const btn = document.querySelector('button[onclick="downloadActiveRaster()"]');
+            if (btn && !btn.dataset.busy) {
+                btn.dataset.busy = '1';
+                const prev = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Descargando...';
+                setTimeout(() => { btn.innerHTML = prev; delete btn.dataset.busy; }, 2200);
             }
-            const a = document.createElement('a');
-            a.href = zipUrl;
-            a.download = `INAB_Monitoreo_Diario_${effKey}_250m.zip`;
-            a.target = '_blank';
-            a.rel = 'noopener';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            // En ArcGIS Experience Builder el iframe carece de allow-downloads:
+            // abrir descarga.html en pestaña de primer nivel escapa del sandbox
+            // (allow-popups-to-escape-sandbox) y dispara la descarga real del ZIP.
+            if (isEmbeddedInIframe()) {
+                const helperUrl = new URL('descarga.html', window.location.href);
+                helperUrl.searchParams.set('release', 'latest-diario');
+                helperUrl.searchParams.set('layer', effKey);
+                window.open(helperUrl.toString(), '_blank');
+                return;
+            }
+            window.location.href = zipUrl;
         }
 
         // ── 7. MOTOR DE CAPAS CALIBRADAS WEB-MERCATOR + MATRIZ SIN PÉRDIDA u16 (SINGLE SOURCE OF TRUTH) ──
