@@ -3633,73 +3633,11 @@ def main():
     except Exception as exc:
         print(f"  Aviso exportación GeoJSON Portal: {exc}", flush=True)
 
-    # 12. Generar 5 gráficos 300 DPI + 7 mapas cartográficos automáticos 300 DPI (PNG + PDF)
-    print("Generando gráficos (300 DPI) y mapas cartográficos automáticos (300 DPI PNG + PDF)...", flush=True)
-    chart_files = render_bulletin_charts(diag_stats, period_label, dir_charts)
+    # 12. Generación de mapas omitida por decisión operativa (los 15 gráficos actuales
+    #     en fondo blanco 300 DPI se exportan desde boletin.html con export_boletin_charts_hires.py).
+    print("✓ Generación de mapas cartográficos (04_MAPAS_BOLETIN) omitida.", flush=True)
 
-    nac = diag_stats["nacional"]
-    fnac = fcst_stats["nacional"]
-    map_specs = [
-        (
-            "mapa_01_amenaza_integrada_IAF", diag_res["classes"]["integrado"], RISK_HEX,
-            ["Muy Baja (0–20)", "Baja (20–40)", "Moderada (40–60)", "Alta (60–80)", "Muy Alta (80–100)"],
-            "Susceptibilidad Multi-Amenaza Forestal (IAF)", "Diagnóstico Quincenal — WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (250 m)",
-            [f"RESUMEN NACIONAL (IAF)", f"Muy Alta: {nac['amenazas']['integrado']['ha_c5']:>10,.0f} ha", f"Alta:     {nac['amenazas']['integrado']['ha_c4']:>10,.0f} ha", f"Moderada: {nac['amenazas']['integrado']['ha_c3']:>10,.0f} ha", f"Alto+MA:  {nac['amenazas']['integrado']['pct_alto']:>9.1f}%"],
-            "Índice Integrado (IAF): envolvente ponderada de Incendios (SPPIF), Sequía (CDI-WRF), Deslizamientos y Heladas.",
-        ),
-        (
-            "mapa_02_incendios_forestales_SPPIF", diag_res["classes"]["incendios"], RISK_HEX,
-            ["Muy Baja", "Baja", "Media", "Alta", "Muy Alta"],
-            "Susceptibilidad a Incendios Forestales (SPPIF / WRF)", "Modelo CONAFOR adaptado: ISC + p_incendios_exp INSIVUMEH + NDVI 250 m",
-            [f"INCENDIOS FORESTALES", f"Extremo:  {nac['amenazas']['incendios']['ha_c5']:>10,.0f} ha", f"Alto:     {nac['amenazas']['incendios']['ha_c4']:>10,.0f} ha", f"Medio:    {nac['amenazas']['incendios']['ha_c3']:>10,.0f} ha", f"ISC Nac.: {nac['clima']['isc']:>9.1f}"],
-            "Metodología SPPIF (CONAFOR México) adaptada con WRF INSIVUMEH (Tmax, RH, CDD, viento, p_incendios_exp) y NDVI Sentinel-3 OLCI (250 m).",
-        ),
-        (
-            "mapa_03_sequia_forestal_CDI_WRF", diag_res["classes"]["sequia"], RISK_HEX,
-            ["Muy Baja", "Baja", "Moderada", "Alta", "Muy Alta"],
-            "Susceptibilidad a Sequía Forestal (CDI-WRF)", "Lluvia 15d + Humedad Profunda WRF + ET0 + NDVI 250 m + SPEI-3",
-            [f"SEQUÍA FORESTAL", f"Muy Alta: {nac['amenazas']['sequia']['ha_c5']:>10,.0f} ha", f"Alta:     {nac['amenazas']['sequia']['ha_c4']:>10,.0f} ha", f"Lluvia:   {nac['clima']['pp_15d_mm']:>7.1f} mm", f"CDD med.: {nac['clima']['cdd_15d']:>7.1f} d"],
-            "Índice Compuesto de Sequía Forestal (CDI-WRF) integrando déficit quincenal, humedad profunda 40–200 cm, demanda evaporativa y SPEI-3.",
-        ),
-        (
-            "mapa_04_deslizamientos_forestales", diag_res["classes"]["deslizamientos"], RISK_HEX,
-            ["Muy Baja", "Baja", "Moderada", "Alta", "Muy Alta"],
-            "Susceptibilidad a Deslizamientos en Zonas Forestales", "Pendiente DEM 20 m + Lluvia 72h/15d + Saturación Suelo WRF",
-            [f"DESLIZAMIENTOS", f"Muy Alta: {nac['amenazas']['deslizamientos']['ha_c5']:>10,.0f} ha", f"Alta:     {nac['amenazas']['deslizamientos']['ha_c4']:>10,.0f} ha", f"Moderada: {nac['amenazas']['deslizamientos']['ha_c3']:>10,.0f} ha", f"Alto+MA:  {nac['amenazas']['deslizamientos']['pct_alto']:>9.1f}%"],
-            "Combina pendiente topográfica (DEM 20 m @ 250 m), precipitación detonante WRF (72 h y 15 d), saturación radicular y cobertura vegetal.",
-        ),
-        (
-            "mapa_05_heladas_forestales", diag_res["classes"]["heladas"], FROST_HEX,
-            ["Sin riesgo (>10 °C)", "Baja (6–10 °C)", "Moderada (3–6 °C)", "Alta (0.5–3 °C)", "Muy Alta (≤0.5 °C)"],
-            "Susceptibilidad a Heladas Forestales", "Tmin Absoluta Calibrada (DEM 20 m + ANACAFE) + Sensación Fría WRF",
-            [f"HELADAS FORESTALES", f"Muy Alta: {nac['amenazas']['heladas']['ha_c5']:>10,.0f} ha", f"Alta:     {nac['amenazas']['heladas']['ha_c4']:>10,.0f} ha", f"Moderada: {nac['amenazas']['heladas']['ha_c3']:>10,.0f} ha", f"Tmin Abs: {nac['clima']['tmin_min_c']:>7.1f} °C"],
-            "Temperatura mínima absoluta quincenal reescalada por gradiente adiabático (-0.0065 °C/m) con calibración diaria Red ANACAFE.",
-        ),
-        (
-            "mapa_06_perfil_humedad_suelo_plantaciones", diag_res["classes"]["perfil_humedad"], SOIL_PROFILE_HEX,
-            ["Déficit profundo (<28%)", "Solo superficie húmeda", "Reserva radicular adecuada", "Suelo saturado (≥42%)"],
-            "Perfil de Humedad del Suelo (40–100 cm vs. Superficie)", "Diagnóstico Climático de Reserva Hídrica en Profundidad — WRF INSIVUMEH",
-            [f"PERFIL DE SUELO", f"Déficit:  {nac['perfil_suelo']['c1']:>10,.0f} ha", f"Superf.:  {nac['perfil_suelo']['c2']:>10,.0f} ha", f"Adecuada: {nac['perfil_suelo']['c3']:>10,.0f} ha", f"Saturado: {nac['perfil_suelo']['c4']:>10,.0f} ha"],
-            "Contrasta humedad radicular profunda (WRF soilw40_100cm) frente a lluvia reciente de 72 h para distinguir humedad superficial de reserva real.",
-        ),
-        (
-            "mapa_07_perspectiva_15d_amenaza_integrada", fcst_res["classes"]["integrado"], RISK_HEX,
-            ["Muy Baja (0–20)", "Baja (20–40)", "Moderada (40–60)", "Alta (60–80)", "Muy Alta (80–100)"],
-            "Perspectiva Climática 15 Días — Multi-Amenaza (IAF)", "Pronóstico Oficial WRF INSIVUMEH (regional + gfsd1) @ 250 m",
-            [f"PERSPECTIVA 15 DÍAS", f"Muy Alta: {fnac['amenazas']['integrado']['ha_c5']:>10,.0f} ha", f"Alta:     {fnac['amenazas']['integrado']['ha_c4']:>10,.0f} ha", f"Lluvia:   {fnac['clima']['pp_15d_mm']:>7.1f} mm", f"Alto+MA:  {fnac['amenazas']['integrado']['pct_alto']:>9.1f}%"],
-            "Pronóstico oficial WRF INSIVUMEH a 15 días (regional + gfsd1) reescalado con DEM 20 m. Referencia operativa para alerta temprana forestal.",
-        ),
-    ]
-
-    map_files = []
-    for fname, cls_arr, pal_hex, leg_lbls, ttl, sub, box_l, fn_txt in map_specs:
-        png_p = os.path.join(dir_maps, f"{fname}.png")
-        pdf_p = os.path.join(dir_maps, f"{fname}.pdf")
-        render_cartographic_map(cls_arr, ttl, sub, period_label, box_l, png_p, pdf_p, outline_doc, pal_hex, leg_lbls, fn_txt)
-        map_files.extend([png_p, pdf_p])
-    print(f"✓ {len(chart_files)} gráficos y {len(map_specs)} mapas (PNG+PDF 300 DPI) generados.", flush=True)
-
-    # 13. Sincronizar todos los entregables a ownCloud CLIMA/PRODUCTOS_BOLETIN/YYYY-MM_Q1|Q2/
+    # 13. Sincronizar entregables a ownCloud CLIMA/PRODUCTOS_BOLETIN/YYYY-MM_Q1|Q2/
     if not args.skip_upload:
         remote_root = f"PRODUCTOS_BOLETIN/{period_id}"
         uploads = []
@@ -3707,10 +3645,6 @@ def main():
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/01_RASTERS_250M"})
         for f in table_files:
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/02_TABLAS_ESTADISTICAS"})
-        for f in chart_files:
-            uploads.append({"local_path": f, "remote_dir": f"{remote_root}/03_GRAFICOS_PNG"})
-        for f in map_files:
-            uploads.append({"local_path": f, "remote_dir": f"{remote_root}/04_MAPAS_BOLETIN"})
         for f in summary_files:
             uploads.append({"local_path": f, "remote_dir": f"{remote_root}/05_RESUMEN_CLIMATICO"})
 
