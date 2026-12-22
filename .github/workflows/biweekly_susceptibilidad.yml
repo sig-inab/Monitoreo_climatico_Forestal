@@ -35,6 +35,11 @@ on:
         required: false
         type: boolean
         default: false
+      sample_metadata_pdf:
+        description: 'Solo generar y subir la ficha técnica de metadatos PDF de ejemplo (temp_250m) a 05_BOLETIN_PDF'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,7 +61,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Configurar Python 3.11
-        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        uses: actions/setup-python@42375524e23c412d93fb7b49958b491fce71c38 # v5.4.0
         with:
           python-version: '3.11'
 
@@ -65,7 +70,7 @@ jobs:
           python -m pip install --upgrade pip
           if [ "${{ github.event.inputs.maps_only }}" = "true" ] || [ "${{ github.event.inputs.cleanup_github_legacy }}" = "true" ]; then
             pip install Pillow requests
-          elif [ "${{ github.event.inputs.charts_only }}" = "true" ] || [ "${{ github.event.inputs.pdf_only }}" = "true" ] || [ "${{ github.event.inputs.station_reports }}" = "true" ]; then
+          elif [ "${{ github.event.inputs.charts_only }}" = "true" ] || [ "${{ github.event.inputs.pdf_only }}" = "true" ] || [ "${{ github.event.inputs.station_reports }}" = "true" ] || [ "${{ github.event.inputs.sample_metadata_pdf }}" = "true" ]; then
             pip install Pillow requests playwright
             playwright install --with-deps chromium
           else
@@ -74,7 +79,7 @@ jobs:
           fi
 
       - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (Rasters GTM 250m + 12 Mapas Limpios)
-        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' }}
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' && github.event.inputs.sample_metadata_pdf != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
@@ -85,7 +90,7 @@ jobs:
           python scripts/update_insivumeh_susceptibilidad.py --max-days "$MAX_DAYS"
 
       - name: Exportar 15 Gráficos (4x · 300 DPI) y Boletín PDF en Fondo Blanco a ownCloud
-        if: ${{ github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' }}
+        if: ${{ github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' && github.event.inputs.sample_metadata_pdf != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
@@ -123,8 +128,16 @@ jobs:
         run: |
           python scripts/generate_station_network_reports.py --upload
 
+      - name: Generar y Subir Ficha Técnica de Metadatos PDF de Ejemplo (temp_250m) a 05_BOLETIN_PDF
+        if: ${{ github.event.inputs.sample_metadata_pdf == 'true' }}
+        env:
+          OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+        run: |
+          python scripts/package_layer_zip.py --sample-pdf temp --upload
+
       - name: Publicar Capas Web y Estadísticas Quincenales en GitHub Pages
-        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' }}
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' && github.event.inputs.sample_metadata_pdf != 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

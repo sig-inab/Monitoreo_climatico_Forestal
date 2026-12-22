@@ -1,6 +1,15 @@
 # Lista de Pendientes — AstrOnium · Sistema de Monitoreo Climático Forestal (SIG-INAB)
 
-Actualizado: 2026-12-15
+Actualizado: 2026-12-22
+
+---
+
+## 0. Mejoras de Experiencia de Usuario y Validación en Campo (Pendientes Activos)
+- [ ] **Encuesta rápida de validación en campo en el visor de Monitoreo Diario (`index.html`):**
+  - **Objetivo:** recoger retroalimentación georreferenciada del usuario justo después de consultar un punto en el mapa (sin interrumpir la navegación ni solicitar datos personales / cero PII), guardando automáticamente coordenadas (`lat`, `lon`), fecha/hora GT, capa consultada, horizonte y valor del modelo para contrastar la coincidencia con la realidad observada en campo.
+  - **Opciones seleccionadas por evaluar:**
+    - **Opción A (Integrada en `index.html` → FeatureLayer "Solo agregar" en Portal SIG-INAB):** tarjeta discreta en la esquina del visor tras la primera consulta (10 s después o al cerrar el popup, máximo 1 vez por sesión) con 3 botones rápidos (`Sí coincide` / `Parcial` / `No coincide`) + observación breve opcional, enviando directamente vía `POST .../FeatureServer/0/addFeatures` a una capa alojada en `sig.inab.gob.gt/portal` con permiso *Solo agregar entidades*.
+    - **Opción B (Híbrida con ArcGIS Survey123 prellenado por URL):** botón/aviso dentro de `index.html` que abre una encuesta de Survey123 en Portal SIG-INAB con coordenadas, capa, valor del modelo y corrida ya prellenados (`?center=lat,lon&field:...`), permitiendo además adjuntar fotografía opcional desde campo y aprovechar el tablero nativo de Survey123.
 
 ---
 
