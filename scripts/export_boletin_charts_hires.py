@@ -683,14 +683,14 @@ PDF_WHITE_CSS = """
     justify-content: center !important;
     align-items: center !important;
     background: #ffffff !important;
-    min-height: 58px !important;
+    min-height: 70px !important;
     padding: 0 0 8px 0 !important;
     margin: 0 0 10px 0 !important;
     border-bottom: 1.5px solid #e2e8f0 !important;
     break-inside: avoid !important;
   }
   .astronium-cover-logo img.logo-astronium {
-    height: 54px !important;
+    height: 58px !important;
     width: auto !important;
     object-fit: contain !important;
     display: block !important;
@@ -699,8 +699,8 @@ PDF_WHITE_CSS = """
     position: absolute !important;
     right: 2px !important;
     top: 50% !important;
-    transform: translateY(-56%) !important;
-    height: 52px !important;
+    transform: translateY(-54%) !important;
+    height: 68px !important;
     width: auto !important;
     object-fit: contain !important;
     display: block !important;
@@ -749,14 +749,14 @@ METODOLOGIA_PDF_CSS = """
     justify-content: center !important;
     align-items: center !important;
     background: #ffffff !important;
-    min-height: 58px !important;
+    min-height: 70px !important;
     padding: 0 0 8px 0 !important;
     margin: 0 0 10px 0 !important;
     border-bottom: 1.5px solid #e2e8f0 !important;
     break-inside: avoid !important;
   }
   .astronium-cover-logo img.logo-astronium {
-    height: 54px !important;
+    height: 58px !important;
     width: auto !important;
     object-fit: contain !important;
     display: block !important;
@@ -765,8 +765,8 @@ METODOLOGIA_PDF_CSS = """
     position: absolute !important;
     right: 2px !important;
     top: 50% !important;
-    transform: translateY(-56%) !important;
-    height: 52px !important;
+    transform: translateY(-54%) !important;
+    height: 68px !important;
     width: auto !important;
     object-fit: contain !important;
     display: block !important;

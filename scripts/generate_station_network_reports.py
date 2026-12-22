@@ -381,18 +381,18 @@ REPORT_CSS = """
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 58px;
+    min-height: 70px;
     padding: 0 0 8px 0;
     margin: 0 0 10px 0;
     border-bottom: 1.5px solid #e2e8f0;
   }
-  .astronium-cover-logo img.logo-astronium { height: 54px; width: auto; object-fit: contain; display: block; }
+  .astronium-cover-logo img.logo-astronium { height: 58px; width: auto; object-fit: contain; display: block; }
   .astronium-cover-logo img.logo-inab {
     position: absolute;
     right: 2px;
     top: 50%;
-    transform: translateY(-56%);
-    height: 52px;
+    transform: translateY(-54%);
+    height: 68px;
     width: auto;
     object-fit: contain;
     display: block;
