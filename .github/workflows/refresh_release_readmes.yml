@@ -1,0 +1,21 @@
+name: Actualizar Fichas README.txt en Releases ZIP - SIG-INAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-readmes:
+    name: Re-empaquetar README.txt en latest-diario y latest-climatologia
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Clonar Repositorio
+        uses: actions/checkout@v4
+
+      - name: Actualizar README.txt preservando GeoTIFFs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/refresh_release_readmes.py
