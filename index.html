@@ -1243,6 +1243,10 @@
             <span>Incentivos Forestales</span>
         </label>
         <label class="drawer-checkbox-item">
+            <input type="checkbox" id="chkRepoblacion" onchange="toggleInabLayer('repoblacion', this.checked)">
+            <span>Obligaciones de Repoblación</span>
+        </label>
+        <label class="drawer-checkbox-item">
             <input type="checkbox" id="chkMunicipios" onchange="toggleInabLayer('municipios', this.checked)">
             <span>Departamentos / Municipios</span>
         </label>
@@ -1253,10 +1257,6 @@
         <label class="drawer-checkbox-item">
             <input type="checkbox" id="chkEcosistemas" onchange="toggleInabLayer('ecosistemas', this.checked)">
             <span>Tipos de Ecosistemas</span>
-        </label>
-        <label class="drawer-checkbox-item">
-            <input type="checkbox" id="chkRepoblacion" onchange="toggleInabLayer('repoblacion', this.checked)">
-            <span>Obligaciones de Repoblación</span>
         </label>
         <label class="drawer-checkbox-item">
             <input type="checkbox" id="chkBuffer" checked onchange="toggleInabLayer('buffer', this.checked)">

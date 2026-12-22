@@ -115,6 +115,33 @@
             background: #c8f078;
             color: #0b0b0b;
         }
+        .gran-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 3px;
+        }
+        .gran-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+        .gran-btn:hover { color: #ffffff; background: rgba(255,255,255,0.06); }
+        .gran-btn.active {
+            background: var(--green);
+            color: #0b0b0b;
+            box-shadow: 0 0 10px var(--green-glow);
+        }
 
         /* ── TOOLBAR (VARIABLES + REGIONES) ── */
         .pulse-toolbar {
@@ -411,13 +438,15 @@
         <div class="pulse-header">
             <p class="pulse-subtitle">
                 <span class="pulse-live-dot"></span>
-                Evolución diaria comparada contra la serie histórica 1981–presente y la Normal OMM 1991–2020 · Reanálisis Copernicus ERA5-Land (Regiones REDD+)
+                <span><span id="subtitleScope">Evolución semanal (7d)</span> comparada contra la serie histórica 1981–presente y la Normal OMM 1991–2020 · Reanálisis Copernicus ERA5-Land (Regiones REDD+)</span>
             </p>
             <div class="pulse-actions">
-                <button class="action-btn" id="btnSmooth" onclick="toggleSmoothing()" title="Alternar suavizado móvil de 7 días">
-                    <i class="fa-solid fa-wave-square"></i> <span id="smoothLabel">Media móvil 7d</span>
-                </button>
-                <button class="action-btn" onclick="exportCsv()" title="Descargar serie diaria en CSV">
+                <div class="gran-group" id="granGroup" title="Escala temporal de la serie">
+                    <button class="gran-btn" data-gran="daily" onclick="setGranularity('daily')">Diaria</button>
+                    <button class="gran-btn active" data-gran="weekly" onclick="setGranularity('weekly')">Semanal (7d)</button>
+                    <button class="gran-btn" data-gran="monthly" onclick="setGranularity('monthly')">Mensual</button>
+                </div>
+                <button class="action-btn" onclick="exportCsv()" title="Descargar serie en CSV">
                     <i class="fa-solid fa-download"></i> CSV
                 </button>
                 <a class="action-btn primary" href="https://pulse.climate.copernicus.eu/" target="_blank" rel="noopener noreferrer" title="Abrir referencia global de Copernicus C3S">
@@ -436,7 +465,7 @@
                     <i class="fa-solid fa-chart-line"></i> Anomalía Térmica (°C)
                 </button>
                 <button class="mode-btn" data-mode="rainCum" onclick="setMode('rainCum')">
-                    <i class="fa-solid fa-cloud-rain"></i> Lluvia Acumulada Anual (mm)
+                    <i class="fa-solid fa-cloud-rain"></i> <span id="rainTabLabel">Lluvia Acumulada Anual (mm)</span>
                 </button>
             </div>
             <div class="region-group" id="regionPills">
@@ -530,7 +559,9 @@
         };
         const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         const MONTH_FULL  = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const MONTH_TITLE = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         const MONTH_START_DOY = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+        const MONTH_LEN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
         const STATIC_JSON_URL = 'data/pulso/pulso_era5_redd.json';
         const CACHE_KEY = 'inab_pulso_climatico_redd_v2';
         const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -538,7 +569,7 @@
         let rawSeriesByRegion = null; // { regionId: { years: { yyyy: { temp: Float32Array(365), rain: Float32Array(365) } }, startYear, curYear, latestDoy, latestIso } }
         let activeMode = 'temp';      // 'temp' | 'anom' | 'rainCum'
         let activeRegion = 'nacional';
-        let useSmoothing = true;
+        let granularity = 'weekly';   // 'daily' | 'weekly' | 'monthly'
         let lastRenderCtx = null;
         let pendingAutoCsv = false;
 
@@ -548,10 +579,12 @@
                 const sp = new URLSearchParams(window.location.search);
                 const r = sp.get('region');
                 const m = sp.get('mode');
+                const g = sp.get('gran');
                 const sm = sp.get('smooth');
                 if (r && REGION_LABELS[r]) activeRegion = r;
                 if (m && ['temp', 'anom', 'rainCum'].includes(m)) activeMode = m;
-                if (sm === '0') useSmoothing = false;
+                if (g && ['daily', 'weekly', 'monthly'].includes(g)) granularity = g;
+                else if (sm === '0') granularity = 'daily';
                 if (sp.get('autodownload') === 'csv') pendingAutoCsv = true;
             } catch (_) {}
         })();
@@ -859,62 +892,101 @@
             stText.innerHTML = `<span style="color:#f87171;">No se pudo cargar la serie ERA5-Land (${lastErr}).</span><br><button class="action-btn primary" style="margin-top:10px;" onclick="location.reload()">Reintentar</button>`;
         }
 
-        function computeModeData(regData, mode, smooth) {
+        function aggregateMonthly(arr365, agg) {
+            const out = new Float32Array(12);
+            out.fill(NaN);
+            if (!arr365) return out;
+            for (let m = 0; m < 12; m++) {
+                const start = MONTH_START_DOY[m];
+                const end = start + MONTH_LEN[m];
+                let s = 0, c = 0;
+                for (let d = start; d < end; d++) {
+                    const v = arr365[d];
+                    if (Number.isFinite(v)) { s += v; c++; }
+                }
+                if (c > 0) out[m] = (agg === 'sum') ? s : (s / c);
+            }
+            return out;
+        }
+
+        function computeModeData(regData, mode, gran) {
             const yearsList = Object.keys(regData.years).map(Number).sort((a, b) => a - b);
             const curYear = regData.curYear;
             const prevYear = yearsList.includes(curYear - 1) ? curYear - 1 : yearsList[yearsList.length - 2];
+            const isMonthly = (gran === 'monthly');
+            const smooth = (gran === 'weekly');
+            const nSteps = isMonthly ? 12 : 365;
 
-            // Preparar series brutas según modo
+            // Determinar último día válido del año en curso para metadatos de mes parcial
+            const curRawT = regData.years[curYear]?.temp;
+            const curRawR = regData.years[curYear]?.rain;
+            let rawLastDoy = regData.latestDoy;
+            while (rawLastDoy > 0 && !(
+                (curRawT && Number.isFinite(curRawT[rawLastDoy])) ||
+                (curRawR && Number.isFinite(curRawR[rawLastDoy]))
+            )) rawLastDoy--;
+
+            let lastMonth = 0;
+            for (let i = 11; i >= 0; i--) {
+                if (rawLastDoy >= MONTH_START_DOY[i]) { lastMonth = i; break; }
+            }
+            const daysInLastMonth = rawLastDoy - MONTH_START_DOY[lastMonth] + 1;
+            const isPartialMonth = daysInLastMonth < MONTH_LEN[lastMonth];
+
+            // Preparar series según escala temporal y modo
             const seriesByYear = {};
             const baseTempByYear = {};
 
             for (const y of yearsList) {
                 const rawT = regData.years[y].temp;
-                const procT = smooth ? rollingMean7(rawT) : rawT;
-                baseTempByYear[y] = procT;
+                baseTempByYear[y] = isMonthly
+                    ? aggregateMonthly(rawT, 'mean')
+                    : (smooth ? rollingMean7(rawT) : rawT);
             }
 
-            // Normal OMM 1991-2020 para temperatura (siempre necesaria para anom y temp)
-            const normTemp = new Float32Array(365); normTemp.fill(NaN);
-            for (let d = 0; d < 365; d++) {
+            // Normal OMM 1991-2020 para temperatura (diaria/semanal o mensual)
+            const normTemp = new Float32Array(nSteps); normTemp.fill(NaN);
+            for (let idx = 0; idx < nSteps; idx++) {
                 let s = 0, c = 0;
                 for (let y = 1991; y <= 2020; y++) {
-                    if (baseTempByYear[y] && Number.isFinite(baseTempByYear[y][d])) {
-                        s += baseTempByYear[y][d]; c++;
+                    if (baseTempByYear[y] && Number.isFinite(baseTempByYear[y][idx])) {
+                        s += baseTempByYear[y][idx]; c++;
                     }
                 }
-                if (c > 0) normTemp[d] = s / c;
+                if (c > 0) normTemp[idx] = s / c;
             }
 
             for (const y of yearsList) {
                 if (mode === 'temp') {
                     seriesByYear[y] = baseTempByYear[y];
                 } else if (mode === 'anom') {
-                    const arr = new Float32Array(365); arr.fill(NaN);
-                    for (let d = 0; d < 365; d++) {
-                        if (Number.isFinite(baseTempByYear[y][d]) && Number.isFinite(normTemp[d])) {
-                            arr[d] = baseTempByYear[y][d] - normTemp[d];
+                    const arr = new Float32Array(nSteps); arr.fill(NaN);
+                    for (let idx = 0; idx < nSteps; idx++) {
+                        if (Number.isFinite(baseTempByYear[y][idx]) && Number.isFinite(normTemp[idx])) {
+                            arr[idx] = baseTempByYear[y][idx] - normTemp[idx];
                         }
                     }
                     seriesByYear[y] = arr;
                 } else {
-                    seriesByYear[y] = cumulativeSum(regData.years[y].rain);
+                    seriesByYear[y] = isMonthly
+                        ? aggregateMonthly(regData.years[y].rain, 'sum')
+                        : cumulativeSum(regData.years[y].rain);
                 }
             }
 
-            // Estadísticas climatológicas por día (Normal 1991-2020, P10, P90, Máx y Mín históricos)
-            const normal = new Float32Array(365); normal.fill(NaN);
-            const p10 = new Float32Array(365); p10.fill(NaN);
-            const p90 = new Float32Array(365); p90.fill(NaN);
-            const recMax = new Array(365);
-            const recMin = new Array(365);
+            // Estadísticas climatológicas por paso (Normal 1991-2020, P10, P90, Máx y Mín históricos)
+            const normal = new Float32Array(nSteps); normal.fill(NaN);
+            const p10 = new Float32Array(nSteps); p10.fill(NaN);
+            const p90 = new Float32Array(nSteps); p90.fill(NaN);
+            const recMax = new Array(nSteps);
+            const recMin = new Array(nSteps);
 
-            for (let d = 0; d < 365; d++) {
+            for (let idx = 0; idx < nSteps; idx++) {
                 const normVals = [];
                 let bestMax = { v: -Infinity, y: null };
                 let bestMin = { v: Infinity, y: null };
                 for (const y of yearsList) {
-                    const v = seriesByYear[y][d];
+                    const v = seriesByYear[y][idx];
                     if (!Number.isFinite(v)) continue;
                     if (y >= 1991 && y <= 2020) normVals.push(v);
                     if (v > bestMax.v) bestMax = { v, y };
@@ -922,15 +994,53 @@
                 }
                 if (normVals.length > 0) {
                     normVals.sort((a, b) => a - b);
-                    normal[d] = normVals.reduce((a, b) => a + b, 0) / normVals.length;
-                    p10[d] = normVals[Math.floor(normVals.length * 0.10)];
-                    p90[d] = normVals[Math.min(normVals.length - 1, Math.floor(normVals.length * 0.90))];
+                    normal[idx] = normVals.reduce((a, b) => a + b, 0) / normVals.length;
+                    p10[idx] = normVals[Math.floor(normVals.length * 0.10)];
+                    p90[idx] = normVals[Math.min(normVals.length - 1, Math.floor(normVals.length * 0.90))];
                 }
-                recMax[d] = bestMax.y ? bestMax : null;
-                recMin[d] = bestMin.y ? bestMin : null;
+                recMax[idx] = bestMax.y ? bestMax : null;
+                recMin[idx] = bestMin.y ? bestMin : null;
             }
 
-            return { yearsList, curYear, prevYear, seriesByYear, normal, p10, p90, recMax, recMin };
+            // Comparación equivalente en el mismo tramo calendario (1..día actual) para lluvia mensual en curso
+            const partialInfo = {
+                rawLastDoy,
+                lastMonth,
+                daysInLastMonth,
+                expectedDays: MONTH_LEN[lastMonth],
+                isPartialMonth,
+                partialNormRain: NaN,
+                partialPrevRain: NaN,
+                partialRankRain: []
+            };
+            if (isMonthly && mode === 'rainCum' && isPartialMonth) {
+                const mStart = MONTH_START_DOY[lastMonth];
+                const mEnd = rawLastDoy;
+                const normSlice = [];
+                const rankArr = [];
+                for (const y of yearsList) {
+                    const rArr = regData.years[y]?.rain;
+                    if (!rArr) continue;
+                    let s = 0, c = 0;
+                    for (let d = mStart; d <= mEnd; d++) {
+                        if (Number.isFinite(rArr[d])) { s += rArr[d]; c++; }
+                    }
+                    if (c === 0) continue;
+                    if (y >= 1991 && y <= 2020) normSlice.push(s);
+                    if (y === prevYear) partialInfo.partialPrevRain = s;
+                    rankArr.push({ y, v: s });
+                }
+                if (normSlice.length > 0) {
+                    partialInfo.partialNormRain = normSlice.reduce((a, b) => a + b, 0) / normSlice.length;
+                }
+                partialInfo.partialRankRain = rankArr.sort((a, b) => b.v - a.v);
+            }
+
+            return {
+                yearsList, curYear, prevYear, seriesByYear,
+                normal, p10, p90, recMax, recMin,
+                nSteps, isMonthly, partialInfo
+            };
         }
 
         function decadeColor(y, curYear, prevYear) {
@@ -943,10 +1053,10 @@
             return 'rgba(249, 115, 22, 0.44)';
         }
 
-        function buildPath(arr, xOf, yOf) {
+        function buildPath(arr, xOf, yOf, nSteps = 365) {
             let d = '';
             let penDown = false;
-            for (let i = 0; i < 365; i++) {
+            for (let i = 0; i < nSteps; i++) {
                 const v = arr[i];
                 if (!Number.isFinite(v)) { penDown = false; continue; }
                 const x = xOf(i).toFixed(1);
@@ -960,130 +1070,248 @@
         function renderAll() {
             if (!rawSeriesByRegion) return;
             const regData = rawSeriesByRegion[activeRegion];
-            const ctx = computeModeData(regData, activeMode, useSmoothing);
+            const ctx = computeModeData(regData, activeMode, granularity);
+            const isMonthly = ctx.isMonthly;
             lastRenderCtx = { regData, ctx };
+
+            // Actualizar textos dinámicos de escala y pestaña de lluvia
+            const rainLbl = document.getElementById('rainTabLabel');
+            if (rainLbl) rainLbl.textContent = isMonthly ? 'Lluvia Mensual (mm)' : 'Lluvia Acumulada Anual (mm)';
+            const subScope = document.getElementById('subtitleScope');
+            if (subScope) {
+                subScope.textContent = isMonthly
+                    ? 'Evolución mensual'
+                    : (granularity === 'weekly' ? 'Evolución semanal (7d)' : 'Evolución diaria');
+            }
 
             // Actualizar leyendas de años
             document.getElementById('legCurYear').textContent = ctx.curYear;
             document.getElementById('legPrevYear').textContent = ctx.prevYear;
 
             const modeMeta = {
-                temp:    { title: 'Temperatura Media Diaria', unit: '°C', dec: 1 },
-                anom:    { title: 'Anomalía Térmica Diaria vs. Normal OMM 1991–2020', unit: '°C', dec: 2 },
-                rainCum: { title: 'Precipitación Acumulada del Año (desde 1 ene)', unit: 'mm', dec: 0 },
+                temp:    { title: isMonthly ? 'Temperatura Media Mensual' : 'Temperatura Media Diaria', unit: '°C', dec: 1 },
+                anom:    { title: isMonthly ? 'Anomalía Térmica Mensual vs. Normal OMM 1991–2020' : 'Anomalía Térmica Diaria vs. Normal OMM 1991–2020', unit: '°C', dec: 2 },
+                rainCum: { title: isMonthly ? 'Precipitación Total Mensual (mm/mes)' : 'Precipitación Acumulada del Año (desde 1 ene)', unit: 'mm', dec: 0 },
             }[activeMode];
 
             document.getElementById('chartHeading').innerHTML =
                 `${modeMeta.title} — ${REGION_LABELS[activeRegion]} <span>(${regData.startYear}–${ctx.curYear})</span>`;
 
-            // Encontrar último día válido del año actual
+            // Encontrar último índice válido del año actual (0..11 si mensual, 0..364 si diario/semanal)
             const curArr = ctx.seriesByYear[ctx.curYear];
-            let lastDoy = regData.latestDoy;
-            while (lastDoy > 0 && !Number.isFinite(curArr[lastDoy])) lastDoy--;
-            const curVal = curArr[lastDoy];
-            const normVal = ctx.normal[lastDoy];
+            let lastIdx = isMonthly ? ctx.partialInfo.lastMonth : regData.latestDoy;
+            while (lastIdx > 0 && !Number.isFinite(curArr[lastIdx])) lastIdx--;
+            const curVal = curArr[lastIdx];
+            const normVal = ctx.normal[lastIdx];
             const diff = (Number.isFinite(curVal) && Number.isFinite(normVal)) ? (curVal - normVal) : NaN;
 
             // KPIs
-            const datePretty = doyToLabel(lastDoy) + ` ${ctx.curYear}`;
+            const pInfo = ctx.partialInfo;
+            const datePretty = doyToLabel(isMonthly ? pInfo.rawLastDoy : lastIdx) + ` ${ctx.curYear}`;
+            const monthIdx = isMonthly ? lastIdx : pInfo.lastMonth;
+            const monthPretty = pInfo.isPartialMonth
+                ? `${MONTH_TITLE[monthIdx]} ${ctx.curYear} (parcial al ${pInfo.daysInLastMonth} ${MONTH_NAMES[monthIdx].toLowerCase()})`
+                : `${MONTH_TITLE[monthIdx]} ${ctx.curYear} (mes completo)`;
             const k1v = document.getElementById('kpi1Val');
             const k2v = document.getElementById('kpi2Val');
             const k3v = document.getElementById('kpi3Val');
             const k4v = document.getElementById('kpi4Val');
 
             if (activeMode === 'temp') {
-                document.getElementById('kpi1Label').textContent = 'Último Registro Diario';
-                k1v.textContent = Number.isFinite(curVal) ? `${curVal.toFixed(1)} °C` : '—';
-                document.getElementById('kpi1Foot').textContent = `${datePretty} (${useSmoothing ? 'media móvil 7d' : 'dato diario'})`;
+                if (isMonthly) {
+                    document.getElementById('kpi1Label').textContent = `Promedio de ${MONTH_TITLE[lastIdx]}`;
+                    k1v.textContent = Number.isFinite(curVal) ? `${curVal.toFixed(1)} °C` : '—';
+                    document.getElementById('kpi1Foot').textContent = monthPretty;
 
-                document.getElementById('kpi2Label').textContent = 'Anomalía vs. Normal 1991–2020';
-                k2v.textContent = Number.isFinite(diff) ? `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} °C` : '—';
-                k2v.className = 'kpi-value ' + (diff > 0.25 ? 'warm' : (diff < -0.25 ? 'cool' : 'green'));
-                document.getElementById('kpi2Foot').textContent = diff >= 0 ? 'Por encima del promedio histórico' : 'Por debajo del promedio histórico';
+                    document.getElementById('kpi2Label').textContent = 'Anomalía Mensual vs. 1991–2020';
+                    k2v.textContent = Number.isFinite(diff) ? `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} °C` : '—';
+                    k2v.className = 'kpi-value ' + (diff > 0.25 ? 'warm' : (diff < -0.25 ? 'cool' : 'green'));
+                    document.getElementById('kpi2Foot').textContent = diff >= 0 ? 'Por encima de la normal mensual' : 'Por debajo de la normal mensual';
 
-                // Promedio YTD y ranking
-                const ytdByYear = ctx.yearsList.map(y => {
-                    const a = ctx.seriesByYear[y];
-                    let s = 0, c = 0;
-                    for (let d = 0; d <= lastDoy; d++) if (Number.isFinite(a[d])) { s += a[d]; c++; }
-                    return { y, v: c > 0 ? s / c : NaN };
-                }).filter(o => Number.isFinite(o.v)).sort((a, b) => b.v - a.v);
-                const rank = ytdByYear.findIndex(o => o.y === ctx.curYear) + 1;
-                const ytdCur = ytdByYear.find(o => o.y === ctx.curYear)?.v;
-                document.getElementById('kpi3Label').textContent = `Promedio ${ctx.curYear} (Ene–Hoy)`;
-                k3v.textContent = Number.isFinite(ytdCur) ? `${ytdCur.toFixed(1)} °C` : '—';
-                k3v.className = 'kpi-value';
-                document.getElementById('kpi3Foot').textContent = rank > 0 ? `${rank}.º año más cálido desde ${regData.startYear}` : 'Serie histórica';
+                    const ytdByYear = ctx.yearsList.map(y => {
+                        const a = ctx.seriesByYear[y];
+                        let s = 0, c = 0;
+                        for (let m = 0; m <= lastIdx; m++) if (Number.isFinite(a[m])) { s += a[m]; c++; }
+                        return { y, v: c > 0 ? s / c : NaN };
+                    }).filter(o => Number.isFinite(o.v)).sort((a, b) => b.v - a.v);
+                    const rank = ytdByYear.findIndex(o => o.y === ctx.curYear) + 1;
+                    const ytdCur = ytdByYear.find(o => o.y === ctx.curYear)?.v;
+                    document.getElementById('kpi3Label').textContent = `Promedio ${ctx.curYear} (Ene–${MONTH_NAMES[lastIdx]})`;
+                    k3v.textContent = Number.isFinite(ytdCur) ? `${ytdCur.toFixed(1)} °C` : '—';
+                    k3v.className = 'kpi-value';
+                    document.getElementById('kpi3Foot').textContent = rank > 0 ? `${rank}.º año más cálido desde ${regData.startYear}` : 'Serie mensual';
 
-                document.getElementById('kpi4Label').textContent = 'Normal OMM (1991–2020)';
-                k4v.textContent = Number.isFinite(normVal) ? `${normVal.toFixed(1)} °C` : '—';
-                const rmin = ctx.recMin[lastDoy], rmax = ctx.recMax[lastDoy];
-                document.getElementById('kpi4Foot').textContent = (rmin && rmax)
-                    ? `Rango fecha: ${rmin.v.toFixed(1)}° (${rmin.y}) – ${rmax.v.toFixed(1)}° (${rmax.y})`
-                    : 'Referencia OMM-1203';
+                    document.getElementById('kpi4Label').textContent = `Normal ${MONTH_TITLE[lastIdx]} (1991–2020)`;
+                    k4v.textContent = Number.isFinite(normVal) ? `${normVal.toFixed(1)} °C` : '—';
+                    const rmin = ctx.recMin[lastIdx], rmax = ctx.recMax[lastIdx];
+                    document.getElementById('kpi4Foot').textContent = (rmin && rmax)
+                        ? `Rango ${MONTH_NAMES[lastIdx]}: ${rmin.v.toFixed(1)}° (${rmin.y}) – ${rmax.v.toFixed(1)}° (${rmax.y})`
+                        : 'Referencia OMM-1203';
+                } else {
+                    document.getElementById('kpi1Label').textContent = 'Último Registro Diario';
+                    k1v.textContent = Number.isFinite(curVal) ? `${curVal.toFixed(1)} °C` : '—';
+                    document.getElementById('kpi1Foot').textContent = `${datePretty} (${granularity === 'weekly' ? 'media móvil 7d' : 'dato diario'})`;
+
+                    document.getElementById('kpi2Label').textContent = 'Anomalía vs. Normal 1991–2020';
+                    k2v.textContent = Number.isFinite(diff) ? `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} °C` : '—';
+                    k2v.className = 'kpi-value ' + (diff > 0.25 ? 'warm' : (diff < -0.25 ? 'cool' : 'green'));
+                    document.getElementById('kpi2Foot').textContent = diff >= 0 ? 'Por encima del promedio histórico' : 'Por debajo del promedio histórico';
+
+                    const ytdByYear = ctx.yearsList.map(y => {
+                        const a = ctx.seriesByYear[y];
+                        let s = 0, c = 0;
+                        for (let d = 0; d <= lastIdx; d++) if (Number.isFinite(a[d])) { s += a[d]; c++; }
+                        return { y, v: c > 0 ? s / c : NaN };
+                    }).filter(o => Number.isFinite(o.v)).sort((a, b) => b.v - a.v);
+                    const rank = ytdByYear.findIndex(o => o.y === ctx.curYear) + 1;
+                    const ytdCur = ytdByYear.find(o => o.y === ctx.curYear)?.v;
+                    document.getElementById('kpi3Label').textContent = `Promedio ${ctx.curYear} (Ene–Hoy)`;
+                    k3v.textContent = Number.isFinite(ytdCur) ? `${ytdCur.toFixed(1)} °C` : '—';
+                    k3v.className = 'kpi-value';
+                    document.getElementById('kpi3Foot').textContent = rank > 0 ? `${rank}.º año más cálido desde ${regData.startYear}` : 'Serie histórica';
+
+                    document.getElementById('kpi4Label').textContent = 'Normal OMM (1991–2020)';
+                    k4v.textContent = Number.isFinite(normVal) ? `${normVal.toFixed(1)} °C` : '—';
+                    const rmin = ctx.recMin[lastIdx], rmax = ctx.recMax[lastIdx];
+                    document.getElementById('kpi4Foot').textContent = (rmin && rmax)
+                        ? `Rango fecha: ${rmin.v.toFixed(1)}° (${rmin.y}) – ${rmax.v.toFixed(1)}° (${rmax.y})`
+                        : 'Referencia OMM-1203';
+                }
             } else if (activeMode === 'anom') {
-                document.getElementById('kpi1Label').textContent = 'Anomalía del Día';
-                k1v.textContent = Number.isFinite(curVal) ? `${curVal >= 0 ? '+' : ''}${curVal.toFixed(2)} °C` : '—';
-                document.getElementById('kpi1Foot').textContent = `${datePretty} respecto a 1991–2020`;
+                if (isMonthly) {
+                    document.getElementById('kpi1Label').textContent = `Anomalía de ${MONTH_TITLE[lastIdx]}`;
+                    k1v.textContent = Number.isFinite(curVal) ? `${curVal >= 0 ? '+' : ''}${curVal.toFixed(2)} °C` : '—';
+                    document.getElementById('kpi1Foot').textContent = `${monthPretty} vs. 1991–2020`;
 
-                // Promedio anomalía YTD
-                let s = 0, c = 0;
-                for (let d = 0; d <= lastDoy; d++) if (Number.isFinite(curArr[d])) { s += curArr[d]; c++; }
-                const meanAnom = c > 0 ? s / c : NaN;
-                document.getElementById('kpi2Label').textContent = `Anomalía Media ${ctx.curYear}`;
-                k2v.textContent = Number.isFinite(meanAnom) ? `${meanAnom >= 0 ? '+' : ''}${meanAnom.toFixed(2)} °C` : '—';
-                k2v.className = 'kpi-value ' + (meanAnom > 0.2 ? 'warm' : (meanAnom < -0.2 ? 'cool' : 'green'));
-                document.getElementById('kpi2Foot').textContent = 'Desviación acumulada en lo que va del año';
+                    let s = 0, c = 0, above = 0;
+                    for (let m = 0; m <= lastIdx; m++) {
+                        if (Number.isFinite(curArr[m])) {
+                            s += curArr[m]; c++;
+                            if (curArr[m] > 0) above++;
+                        }
+                    }
+                    const meanAnom = c > 0 ? s / c : NaN;
+                    document.getElementById('kpi2Label').textContent = `Anomalía Media Mensual ${ctx.curYear}`;
+                    k2v.textContent = Number.isFinite(meanAnom) ? `${meanAnom >= 0 ? '+' : ''}${meanAnom.toFixed(2)} °C` : '—';
+                    k2v.className = 'kpi-value ' + (meanAnom > 0.2 ? 'warm' : (meanAnom < -0.2 ? 'cool' : 'green'));
+                    document.getElementById('kpi2Foot').textContent = `Promedio de ${c} meses registrados en ${ctx.curYear}`;
 
-                // Días por encima de normal
-                let above = 0;
-                for (let d = 0; d <= lastDoy; d++) if (Number.isFinite(curArr[d]) && curArr[d] > 0) above++;
-                const pctAbove = c > 0 ? Math.round((above / c) * 100) : 0;
-                document.getElementById('kpi3Label').textContent = 'Días Sobre la Normal';
-                k3v.textContent = `${pctAbove}%`;
-                k3v.className = 'kpi-value';
-                document.getElementById('kpi3Foot').textContent = `${above} de ${c} días registrados en ${ctx.curYear}`;
+                    const pctAbove = c > 0 ? Math.round((above / c) * 100) : 0;
+                    document.getElementById('kpi3Label').textContent = 'Meses Sobre la Normal';
+                    k3v.textContent = `${pctAbove}%`;
+                    k3v.className = 'kpi-value';
+                    document.getElementById('kpi3Foot').textContent = `${above} de ${c} meses con anomalía positiva`;
 
-                const rmax = ctx.recMax[lastDoy];
-                document.getElementById('kpi4Label').textContent = 'Récord Histórico en Fecha';
-                k4v.textContent = rmax ? `${rmax.v >= 0 ? '+' : ''}${rmax.v.toFixed(2)} °C` : '—';
-                document.getElementById('kpi4Foot').textContent = rmax ? `Registrado en ${rmax.y}` : 'Base 1991–2020';
+                    const rmax = ctx.recMax[lastIdx];
+                    document.getElementById('kpi4Label').textContent = `Récord Histórico en ${MONTH_TITLE[lastIdx]}`;
+                    k4v.textContent = rmax ? `${rmax.v >= 0 ? '+' : ''}${rmax.v.toFixed(2)} °C` : '—';
+                    document.getElementById('kpi4Foot').textContent = rmax ? `Registrado en ${rmax.y}` : 'Base 1991–2020';
+                } else {
+                    document.getElementById('kpi1Label').textContent = 'Anomalía del Día';
+                    k1v.textContent = Number.isFinite(curVal) ? `${curVal >= 0 ? '+' : ''}${curVal.toFixed(2)} °C` : '—';
+                    document.getElementById('kpi1Foot').textContent = `${datePretty} respecto a 1991–2020`;
+
+                    let s = 0, c = 0;
+                    for (let d = 0; d <= lastIdx; d++) if (Number.isFinite(curArr[d])) { s += curArr[d]; c++; }
+                    const meanAnom = c > 0 ? s / c : NaN;
+                    document.getElementById('kpi2Label').textContent = `Anomalía Media ${ctx.curYear}`;
+                    k2v.textContent = Number.isFinite(meanAnom) ? `${meanAnom >= 0 ? '+' : ''}${meanAnom.toFixed(2)} °C` : '—';
+                    k2v.className = 'kpi-value ' + (meanAnom > 0.2 ? 'warm' : (meanAnom < -0.2 ? 'cool' : 'green'));
+                    document.getElementById('kpi2Foot').textContent = 'Desviación acumulada en lo que va del año';
+
+                    let above = 0;
+                    for (let d = 0; d <= lastIdx; d++) if (Number.isFinite(curArr[d]) && curArr[d] > 0) above++;
+                    const pctAbove = c > 0 ? Math.round((above / c) * 100) : 0;
+                    document.getElementById('kpi3Label').textContent = 'Días Sobre la Normal';
+                    k3v.textContent = `${pctAbove}%`;
+                    k3v.className = 'kpi-value';
+                    document.getElementById('kpi3Foot').textContent = `${above} de ${c} días registrados en ${ctx.curYear}`;
+
+                    const rmax = ctx.recMax[lastIdx];
+                    document.getElementById('kpi4Label').textContent = 'Récord Histórico en Fecha';
+                    k4v.textContent = rmax ? `${rmax.v >= 0 ? '+' : ''}${rmax.v.toFixed(2)} °C` : '—';
+                    document.getElementById('kpi4Foot').textContent = rmax ? `Registrado en ${rmax.y}` : 'Base 1991–2020';
+                }
             } else {
-                const pct = (Number.isFinite(curVal) && Number.isFinite(normVal) && normVal > 0)
-                    ? ((curVal - normVal) / normVal) * 100 : NaN;
-                document.getElementById('kpi1Label').textContent = `Lluvia Acumulada ${ctx.curYear}`;
-                k1v.textContent = Number.isFinite(curVal) ? `${Math.round(curVal).toLocaleString('es-GT')} mm` : '—';
-                document.getElementById('kpi1Foot').textContent = `Acumulado al ${datePretty}`;
+                if (isMonthly) {
+                    const usePartial = pInfo.isPartialMonth && Number.isFinite(pInfo.partialNormRain);
+                    const refNorm = usePartial ? pInfo.partialNormRain : normVal;
+                    const refDiff = (Number.isFinite(curVal) && Number.isFinite(refNorm)) ? (curVal - refNorm) : NaN;
+                    const pct = (Number.isFinite(curVal) && Number.isFinite(refNorm) && refNorm > 0)
+                        ? ((curVal - refNorm) / refNorm) * 100 : NaN;
+                    const mShort = MONTH_NAMES[lastIdx].toLowerCase();
 
-                document.getElementById('kpi2Label').textContent = 'Desviación vs. Normal';
-                k2v.textContent = Number.isFinite(pct) ? `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%` : '—';
-                k2v.className = 'kpi-value ' + (pct < -10 ? 'warm' : (pct > 10 ? 'cool' : 'green'));
-                document.getElementById('kpi2Foot').textContent = Number.isFinite(diff)
-                    ? `${diff >= 0 ? '+' : ''}${Math.round(diff)} mm respecto a 1991–2020` : '—';
+                    document.getElementById('kpi1Label').textContent = `Lluvia de ${MONTH_TITLE[lastIdx]} ${ctx.curYear}`;
+                    k1v.textContent = Number.isFinite(curVal) ? `${Math.round(curVal).toLocaleString('es-GT')} mm` : '—';
+                    document.getElementById('kpi1Foot').textContent = usePartial
+                        ? `Parcial (1–${pInfo.daysInLastMonth} ${mShort}) · mes en curso`
+                        : `Total mensual (${MONTH_TITLE[lastIdx]} ${ctx.curYear})`;
 
-                const rankRain = ctx.yearsList
-                    .map(y => ({ y, v: ctx.seriesByYear[y][lastDoy] }))
-                    .filter(o => Number.isFinite(o.v))
-                    .sort((a, b) => b.v - a.v);
-                const posWet = rankRain.findIndex(o => o.y === ctx.curYear) + 1;
-                document.getElementById('kpi3Label').textContent = `Comparación vs. ${ctx.prevYear}`;
-                const prevV = ctx.seriesByYear[ctx.prevYear][lastDoy];
-                k3v.textContent = Number.isFinite(prevV) ? `${Math.round(prevV).toLocaleString('es-GT')} mm` : '—';
-                k3v.className = 'kpi-value';
-                document.getElementById('kpi3Foot').textContent = posWet > 0
-                    ? `Puesto #${posWet} más lluvioso de ${rankRain.length} años` : '—';
+                    document.getElementById('kpi2Label').textContent = `Desviación vs. Normal (${MONTH_NAMES[lastIdx]})`;
+                    k2v.textContent = Number.isFinite(pct) ? `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%` : '—';
+                    k2v.className = 'kpi-value ' + (pct < -10 ? 'warm' : (pct > 10 ? 'cool' : 'green'));
+                    document.getElementById('kpi2Foot').textContent = Number.isFinite(refDiff)
+                        ? `${refDiff >= 0 ? '+' : ''}${Math.round(refDiff)} mm vs. ${usePartial ? `tramo 1–${pInfo.daysInLastMonth} ${mShort}` : '1991–2020'}`
+                        : '—';
 
-                document.getElementById('kpi4Label').textContent = 'Normal Acumulada (1991–2020)';
-                k4v.textContent = Number.isFinite(normVal) ? `${Math.round(normVal).toLocaleString('es-GT')} mm` : '—';
-                const rmin = ctx.recMin[lastDoy], rmax = ctx.recMax[lastDoy];
-                document.getElementById('kpi4Foot').textContent = (rmin && rmax)
-                    ? `Rango: ${Math.round(rmin.v)} (${rmin.y}) – ${Math.round(rmax.v)} mm (${rmax.y})` : '—';
+                    const rankRain = usePartial
+                        ? pInfo.partialRankRain
+                        : ctx.yearsList
+                            .map(y => ({ y, v: ctx.seriesByYear[y][lastIdx] }))
+                            .filter(o => Number.isFinite(o.v))
+                            .sort((a, b) => b.v - a.v);
+                    const posWet = rankRain.findIndex(o => o.y === ctx.curYear) + 1;
+                    const prevV = usePartial ? pInfo.partialPrevRain : ctx.seriesByYear[ctx.prevYear][lastIdx];
+                    document.getElementById('kpi3Label').textContent = `${MONTH_TITLE[lastIdx]} ${ctx.prevYear}`;
+                    k3v.textContent = Number.isFinite(prevV) ? `${Math.round(prevV).toLocaleString('es-GT')} mm` : '—';
+                    k3v.className = 'kpi-value';
+                    document.getElementById('kpi3Foot').textContent = posWet > 0
+                        ? `Puesto #${posWet} más lluvioso (${usePartial ? `1–${pInfo.daysInLastMonth} ${mShort}` : `${rankRain.length} años`})`
+                        : '—';
+
+                    document.getElementById('kpi4Label').textContent = `Normal ${MONTH_TITLE[lastIdx]} (1991–2020)`;
+                    k4v.textContent = Number.isFinite(normVal) ? `${Math.round(normVal).toLocaleString('es-GT')} mm` : '—';
+                    const rmin = ctx.recMin[lastIdx], rmax = ctx.recMax[lastIdx];
+                    document.getElementById('kpi4Foot').textContent = usePartial
+                        ? `Tramo 1–${pInfo.daysInLastMonth} ${mShort}: ${Math.round(refNorm)} mm${(rmin && rmax) ? ` · Mes: ${Math.round(rmin.v)}–${Math.round(rmax.v)}` : ''}`
+                        : ((rmin && rmax) ? `Rango: ${Math.round(rmin.v)} (${rmin.y}) – ${Math.round(rmax.v)} mm (${rmax.y})` : '—');
+                } else {
+                    const pct = (Number.isFinite(curVal) && Number.isFinite(normVal) && normVal > 0)
+                        ? ((curVal - normVal) / normVal) * 100 : NaN;
+                    document.getElementById('kpi1Label').textContent = `Lluvia Acumulada ${ctx.curYear}`;
+                    k1v.textContent = Number.isFinite(curVal) ? `${Math.round(curVal).toLocaleString('es-GT')} mm` : '—';
+                    document.getElementById('kpi1Foot').textContent = `Acumulado al ${datePretty}`;
+
+                    document.getElementById('kpi2Label').textContent = 'Desviación vs. Normal';
+                    k2v.textContent = Number.isFinite(pct) ? `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%` : '—';
+                    k2v.className = 'kpi-value ' + (pct < -10 ? 'warm' : (pct > 10 ? 'cool' : 'green'));
+                    document.getElementById('kpi2Foot').textContent = Number.isFinite(diff)
+                        ? `${diff >= 0 ? '+' : ''}${Math.round(diff)} mm respecto a 1991–2020` : '—';
+
+                    const rankRain = ctx.yearsList
+                        .map(y => ({ y, v: ctx.seriesByYear[y][lastIdx] }))
+                        .filter(o => Number.isFinite(o.v))
+                        .sort((a, b) => b.v - a.v);
+                    const posWet = rankRain.findIndex(o => o.y === ctx.curYear) + 1;
+                    document.getElementById('kpi3Label').textContent = `Comparación vs. ${ctx.prevYear}`;
+                    const prevV = ctx.seriesByYear[ctx.prevYear][lastIdx];
+                    k3v.textContent = Number.isFinite(prevV) ? `${Math.round(prevV).toLocaleString('es-GT')} mm` : '—';
+                    k3v.className = 'kpi-value';
+                    document.getElementById('kpi3Foot').textContent = posWet > 0
+                        ? `Puesto #${posWet} más lluvioso de ${rankRain.length} años` : '—';
+
+                    document.getElementById('kpi4Label').textContent = 'Normal Acumulada (1991–2020)';
+                    k4v.textContent = Number.isFinite(normVal) ? `${Math.round(normVal).toLocaleString('es-GT')} mm` : '—';
+                    const rmin = ctx.recMin[lastIdx], rmax = ctx.recMax[lastIdx];
+                    document.getElementById('kpi4Foot').textContent = (rmin && rmax)
+                        ? `Rango: ${Math.round(rmin.v)} (${rmin.y}) – ${Math.round(rmax.v)} mm (${rmax.y})` : '—';
+                }
             }
 
-            renderSvg(regData, ctx, lastDoy, modeMeta);
+            renderSvg(regData, ctx, lastIdx, modeMeta);
         }
 
-        function renderSvg(regData, ctx, lastDoy, modeMeta) {
+        function renderSvg(regData, ctx, lastIdx, modeMeta) {
             const svg = document.getElementById('pulseSvg');
             const stage = document.getElementById('svgStage');
             const W = Math.max(460, stage.clientWidth || 960);
@@ -1091,13 +1319,15 @@
             const pad = { top: 14, right: 20, bottom: 28, left: 50 };
             const innerW = W - pad.left - pad.right;
             const innerH = H - pad.top - pad.bottom;
+            const isMonthly = ctx.isMonthly;
+            const nSteps = ctx.nSteps;
 
             // Determinar rango Y real
             let yMin = Infinity, yMax = -Infinity;
             for (const y of ctx.yearsList) {
                 const a = ctx.seriesByYear[y];
-                for (let d = 0; d < 365; d++) {
-                    const v = a[d];
+                for (let idx = 0; idx < nSteps; idx++) {
+                    const v = a[idx];
                     if (Number.isFinite(v)) {
                         if (v < yMin) yMin = v;
                         if (v > yMax) yMax = v;
@@ -1115,7 +1345,9 @@
                 yMax = Math.ceil((yMax + margin) * 2) / 2;
             }
 
-            const xOf = doy => pad.left + (doy / 364) * innerW;
+            const xOf = isMonthly
+                ? (m => pad.left + ((m + 0.5) / 12) * innerW)
+                : (doy => pad.left + (doy / 364) * innerW);
             const yOf = val => pad.top + innerH - ((val - yMin) / Math.max(1e-6, yMax - yMin)) * innerH;
 
             let html = '';
@@ -1132,58 +1364,81 @@
             }
 
             // Guías verticales por mes
-            MONTH_START_DOY.forEach((doy, idx) => {
-                const xx = xOf(doy).toFixed(1);
-                html += `<line x1="${xx}" y1="${pad.top}" x2="${xx}" y2="${H - pad.bottom}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
-                const nextDoy = idx < 11 ? MONTH_START_DOY[idx + 1] : 365;
-                const midX = xOf((doy + nextDoy) / 2).toFixed(1);
-                html += `<text x="${midX}" y="${H - 8}" text-anchor="middle" fill="#a8b2a8" font-size="11" font-weight="600">${MONTH_NAMES[idx]}</text>`;
-            });
+            if (isMonthly) {
+                for (let idx = 0; idx < 12; idx++) {
+                    const edgeX = (pad.left + (idx / 12) * innerW).toFixed(1);
+                    const midX = xOf(idx).toFixed(1);
+                    html += `<line x1="${edgeX}" y1="${pad.top}" x2="${edgeX}" y2="${H - pad.bottom}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+                    html += `<text x="${midX}" y="${H - 8}" text-anchor="middle" fill="#a8b2a8" font-size="11" font-weight="600">${MONTH_NAMES[idx]}</text>`;
+                }
+            } else {
+                MONTH_START_DOY.forEach((doy, idx) => {
+                    const xx = xOf(doy).toFixed(1);
+                    html += `<line x1="${xx}" y1="${pad.top}" x2="${xx}" y2="${H - pad.bottom}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+                    const nextDoy = idx < 11 ? MONTH_START_DOY[idx + 1] : 365;
+                    const midX = xOf((doy + nextDoy) / 2).toFixed(1);
+                    html += `<text x="${midX}" y="${H - 8}" text-anchor="middle" fill="#a8b2a8" font-size="11" font-weight="600">${MONTH_NAMES[idx]}</text>`;
+                });
+            }
 
             // Banda P10–P90 (1991-2020)
             let bandTop = [], bandBot = [];
-            for (let d = 0; d < 365; d++) {
-                if (Number.isFinite(ctx.p90[d]) && Number.isFinite(ctx.p10[d])) {
-                    bandTop.push(`${xOf(d).toFixed(1)},${yOf(ctx.p90[d]).toFixed(1)}`);
-                    bandBot.unshift(`${xOf(d).toFixed(1)},${yOf(ctx.p10[d]).toFixed(1)}`);
+            for (let idx = 0; idx < nSteps; idx++) {
+                if (Number.isFinite(ctx.p90[idx]) && Number.isFinite(ctx.p10[idx])) {
+                    bandTop.push(`${xOf(idx).toFixed(1)},${yOf(ctx.p90[idx]).toFixed(1)}`);
+                    bandBot.unshift(`${xOf(idx).toFixed(1)},${yOf(ctx.p10[idx]).toFixed(1)}`);
                 }
             }
-            if (bandTop.length > 10) {
+            if (bandTop.length > 2) {
                 html += `<polygon points="${bandTop.concat(bandBot).join(' ')}" fill="rgba(255,255,255,0.065)" stroke="none"/>`;
             }
 
             // Curvas históricas (1981..prevYear-1)
             for (const y of ctx.yearsList) {
                 if (y === ctx.curYear || y === ctx.prevYear) continue;
-                const p = buildPath(ctx.seriesByYear[y], xOf, yOf);
+                const p = buildPath(ctx.seriesByYear[y], xOf, yOf, nSteps);
                 if (p) {
                     html += `<path d="${p}" fill="none" stroke="${decadeColor(y, ctx.curYear, ctx.prevYear)}" stroke-width="1.05" stroke-linejoin="round"/>`;
                 }
             }
 
             // Normal OMM 1991-2020
-            const pNorm = buildPath(ctx.normal, xOf, yOf);
+            const pNorm = buildPath(ctx.normal, xOf, yOf, nSteps);
             if (pNorm) {
                 html += `<path d="${pNorm}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.8" stroke-dasharray="5,4"/>`;
             }
 
-            // Año anterior (2025)
-            const pPrev = buildPath(ctx.seriesByYear[ctx.prevYear], xOf, yOf);
+            // Año anterior
+            const pPrev = buildPath(ctx.seriesByYear[ctx.prevYear], xOf, yOf, nSteps);
             if (pPrev) {
                 html += `<path d="${pPrev}" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="1.75" stroke-linejoin="round"/>`;
             }
 
-            // Año actual (2026) — Verde AstrOnium con halo sutil
-            const pCur = buildPath(ctx.seriesByYear[ctx.curYear], xOf, yOf);
+            // Año actual — Verde AstrOnium con halo sutil
+            const pCur = buildPath(ctx.seriesByYear[ctx.curYear], xOf, yOf, nSteps);
             if (pCur) {
                 html += `<path d="${pCur}" fill="none" stroke="rgba(181,230,91,0.28)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
                 html += `<path d="${pCur}" fill="none" stroke="#b5e65b" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>`;
             }
 
+            // Nodos discretos en vista mensual para lectura precisa mes a mes
+            if (isMonthly) {
+                for (let m = 0; m < 12; m++) {
+                    const vn = ctx.normal[m];
+                    if (Number.isFinite(vn)) {
+                        html += `<circle cx="${xOf(m).toFixed(1)}" cy="${yOf(vn).toFixed(1)}" r="2.2" fill="#ffffff" fill-opacity="0.82"/>`;
+                    }
+                    const vc = ctx.seriesByYear[ctx.curYear][m];
+                    if (Number.isFinite(vc) && m !== lastIdx) {
+                        html += `<circle cx="${xOf(m).toFixed(1)}" cy="${yOf(vc).toFixed(1)}" r="3.3" fill="#b5e65b" stroke="#0b0b0b" stroke-width="1.2"/>`;
+                    }
+                }
+            }
+
             // Punto vivo al final del año actual
-            const lastV = ctx.seriesByYear[ctx.curYear][lastDoy];
+            const lastV = ctx.seriesByYear[ctx.curYear][lastIdx];
             if (Number.isFinite(lastV)) {
-                const lx = xOf(lastDoy).toFixed(1);
+                const lx = xOf(lastIdx).toFixed(1);
                 const ly = yOf(lastV).toFixed(1);
                 html += `<circle cx="${lx}" cy="${ly}" r="6.5" fill="rgba(181,230,91,0.25)"/>`;
                 html += `<circle cx="${lx}" cy="${ly}" r="3.8" fill="#b5e65b" stroke="#0b0b0b" stroke-width="1.5"/>`;
@@ -1215,18 +1470,22 @@
             zone.addEventListener('mousemove', ev => {
                 const rect = svg.getBoundingClientRect();
                 const mx = ((ev.clientX - rect.left) / rect.width) * W;
-                const doy = Math.max(0, Math.min(364, Math.round(((mx - pad.left) / innerW) * 364)));
-                const xx = xOf(doy);
+                const idx = isMonthly
+                    ? Math.max(0, Math.min(11, Math.floor(((mx - pad.left) / innerW) * 12)))
+                    : Math.max(0, Math.min(364, Math.round(((mx - pad.left) / innerW) * 364)));
+                const xx = xOf(idx);
 
                 hLine.setAttribute('x1', xx);
                 hLine.setAttribute('x2', xx);
                 hLine.style.display = 'block';
 
-                const vCur = ctx.seriesByYear[ctx.curYear][doy];
-                const vPrev = ctx.seriesByYear[ctx.prevYear][doy];
-                const vNorm = ctx.normal[doy];
-                const rMax = ctx.recMax[doy];
-                const rMin = ctx.recMin[doy];
+                const vCur = ctx.seriesByYear[ctx.curYear][idx];
+                const vPrev = ctx.seriesByYear[ctx.prevYear][idx];
+                const vNorm = ctx.normal[idx];
+                const rMax = ctx.recMax[idx];
+                const rMin = ctx.recMin[idx];
+                const pInfo = ctx.partialInfo;
+                const isPartialHover = isMonthly && idx === pInfo.lastMonth && pInfo.isPartialMonth;
 
                 if (Number.isFinite(vCur)) {
                     hDotCur.setAttribute('cx', xx);
@@ -1243,21 +1502,34 @@
                     hDotNorm.style.display = 'none';
                 }
 
+                let partialNormRow = '';
                 let anomRow = '';
                 if (activeMode !== 'anom' && Number.isFinite(vCur) && Number.isFinite(vNorm)) {
-                    const dlt = vCur - vNorm;
+                    const useEq = isPartialHover && activeMode === 'rainCum' && Number.isFinite(pInfo.partialNormRain);
+                    const refN = useEq ? pInfo.partialNormRain : vNorm;
+                    if (useEq) {
+                        partialNormRow = `<div class="tt-row"><span class="k">Normal tramo (1–${pInfo.daysInLastMonth} ${MONTH_NAMES[idx].toLowerCase()}):</span><span class="v">${fmtVal(refN)}</span></div>`;
+                    }
+                    const dlt = vCur - refN;
                     const cls = activeMode === 'temp' ? (dlt > 0.2 ? 'warm' : 'cool') : (dlt < 0 ? 'warm' : 'cool');
                     const dStr = activeMode === 'rainCum'
-                        ? `${dlt >= 0 ? '+' : ''}${Math.round(dlt)} mm (${vNorm > 0 ? ((dlt / vNorm) * 100).toFixed(0) : 0}%)`
+                        ? `${dlt >= 0 ? '+' : ''}${Math.round(dlt)} mm (${refN > 0 ? ((dlt / refN) * 100).toFixed(0) : 0}%)`
                         : `${dlt >= 0 ? '+' : ''}${dlt.toFixed(2)} °C`;
-                    anomRow = `<div class="tt-row"><span class="k">Desviación:</span><span class="v ${cls}">${dStr}</span></div>`;
+                    anomRow = `<div class="tt-row"><span class="k">${useEq ? 'Desviación (tramo):' : 'Desviación:'}</span><span class="v ${cls}">${dStr}</span></div>`;
                 }
 
+                const ttTitle = isMonthly
+                    ? (isPartialHover
+                        ? `${MONTH_TITLE[idx]} (parcial 1–${pInfo.daysInLastMonth} ${MONTH_NAMES[idx].toLowerCase()})`
+                        : `${MONTH_TITLE[idx]} (mensual)`)
+                    : doyToLabel(idx);
+
                 tooltip.innerHTML = `
-                    <div class="tt-date">${doyToLabel(doy)}</div>
+                    <div class="tt-date">${ttTitle}</div>
                     <div class="tt-row"><span class="k">${ctx.curYear} (actual):</span><span class="v green">${fmtVal(vCur)}</span></div>
                     <div class="tt-row"><span class="k">${ctx.prevYear} (anterior):</span><span class="v">${fmtVal(vPrev)}</span></div>
-                    <div class="tt-row"><span class="k">Normal 1991–2020:</span><span class="v">${fmtVal(vNorm)}</span></div>
+                    <div class="tt-row"><span class="k">Normal 1991–2020${isPartialHover && activeMode === 'rainCum' ? ' (mes)' : ''}:</span><span class="v">${fmtVal(vNorm)}</span></div>
+                    ${partialNormRow}
                     ${anomRow}
                     ${rMax ? `<div class="tt-row" style="margin-top:4px; border-top:1px solid rgba(255,255,255,0.1); padding-top:4px;"><span class="k">Máx histórico:</span><span class="v warm">${fmtVal(rMax.v)} (${rMax.y})</span></div>` : ''}
                     ${rMin ? `<div class="tt-row"><span class="k">Mín histórico:</span><span class="v cool">${fmtVal(rMin.v)} (${rMin.y})</span></div>` : ''}
@@ -1265,7 +1537,7 @@
                 tooltip.style.display = 'block';
 
                 const pxX = (xx / W) * rect.width;
-                const ttW = tooltip.offsetWidth || 215;
+                const ttW = tooltip.offsetWidth || 225;
                 const leftPos = (pxX + ttW + 24 > rect.width) ? Math.max(8, pxX - ttW - 14) : (pxX + 14);
                 tooltip.style.left = `${leftPos}px`;
                 tooltip.style.top = `12px`;
@@ -1279,24 +1551,28 @@
             });
         }
 
+        function syncControlStates() {
+            document.querySelectorAll('#modeTabs .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === activeMode));
+            document.querySelectorAll('#regionPills .region-pill').forEach(b => b.classList.toggle('active', b.dataset.region === activeRegion));
+            document.querySelectorAll('#granGroup .gran-btn').forEach(b => b.classList.toggle('active', b.dataset.gran === granularity));
+        }
+
         function setMode(mode) {
             activeMode = mode;
-            document.querySelectorAll('#modeTabs .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-            const smoothBtn = document.getElementById('btnSmooth');
-            smoothBtn.style.opacity = mode === 'rainCum' ? '0.45' : '1';
-            smoothBtn.style.pointerEvents = mode === 'rainCum' ? 'none' : 'auto';
+            syncControlStates();
             renderAll();
         }
 
         function setRegion(regId) {
             activeRegion = regId;
-            document.querySelectorAll('#regionPills .region-pill').forEach(b => b.classList.toggle('active', b.dataset.region === regId));
+            syncControlStates();
             renderAll();
         }
 
-        function toggleSmoothing() {
-            useSmoothing = !useSmoothing;
-            document.getElementById('smoothLabel').textContent = useSmoothing ? 'Media móvil 7d' : 'Dato diario exacto';
+        function setGranularity(gran) {
+            if (!['daily', 'weekly', 'monthly'].includes(gran)) return;
+            granularity = gran;
+            syncControlStates();
             renderAll();
         }
 
@@ -1311,13 +1587,16 @@
                 return;
             }
             const { ctx } = lastRenderCtx;
-            const filename = `Serie_Temporal_Gt_${ctx.curYear}.csv`;
+            const isMonthly = ctx.isMonthly;
+            const filename = isMonthly
+                ? `Serie_Mensual_Gt_${activeMode}_${ctx.curYear}.csv`
+                : `Serie_Temporal_Gt_${ctx.curYear}.csv`;
 
             // En Experience Builder el iframe bloquea <a download> (sin flag allow-downloads):
             // abrir pestaña auxiliar de primer nivel que descarga automáticamente y se cierra.
             if (!forceDirect && isEmbeddedInIframe()) {
                 const base = window.location.href.split('?')[0].split('#')[0];
-                const dlUrl = `${base}?autodownload=csv&region=${encodeURIComponent(activeRegion)}&mode=${encodeURIComponent(activeMode)}&smooth=${useSmoothing ? '1' : '0'}`;
+                const dlUrl = `${base}?autodownload=csv&region=${encodeURIComponent(activeRegion)}&mode=${encodeURIComponent(activeMode)}&gran=${encodeURIComponent(granularity)}`;
                 const win = window.open(dlUrl, '_blank', 'noopener');
                 if (win) {
                     if (btn) {
@@ -1329,18 +1608,22 @@
                 }
             }
 
+            const fmt = v => Number.isFinite(v) ? v.toFixed(2) : '';
+            const granLabel = isMonthly ? 'mensual' : (granularity === 'weekly' ? 'semanal_7d' : 'diaria');
             const lines = [
-                `# Serie Temporal Climatica de Guatemala (INAB) - Region: ${REGION_LABELS[activeRegion]} - Variable: ${activeMode}`,
-                `dia_anio,fecha_calendario,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`
+                `# Serie Temporal Climatica de Guatemala (INAB) - Region: ${REGION_LABELS[activeRegion]} - Variable: ${activeMode} - Escala: ${granLabel}`,
+                isMonthly
+                    ? `mes_num,mes,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`
+                    : `dia_anio,fecha_calendario,${ctx.curYear},${ctx.prevYear},normal_1991_2020,p10_1991_2020,p90_1991_2020`
             ];
-            for (let d = 0; d < 365; d++) {
-                const vC = ctx.seriesByYear[ctx.curYear][d];
-                const vP = ctx.seriesByYear[ctx.prevYear][d];
-                const vN = ctx.normal[d];
-                const v10 = ctx.p10[d];
-                const v90 = ctx.p90[d];
-                const fmt = v => Number.isFinite(v) ? v.toFixed(2) : '';
-                lines.push(`${d + 1},"${doyToLabel(d)}",${fmt(vC)},${fmt(vP)},${fmt(vN)},${fmt(v10)},${fmt(v90)}`);
+            for (let i = 0; i < ctx.nSteps; i++) {
+                const vC = ctx.seriesByYear[ctx.curYear][i];
+                const vP = ctx.seriesByYear[ctx.prevYear][i];
+                const vN = ctx.normal[i];
+                const v10 = ctx.p10[i];
+                const v90 = ctx.p90[i];
+                const label = isMonthly ? MONTH_TITLE[i] : doyToLabel(i);
+                lines.push(`${i + 1},"${label}",${fmt(vC)},${fmt(vP)},${fmt(vN)},${fmt(v10)},${fmt(v90)}`);
             }
             const csvText = '\uFEFF' + lines.join('\r\n');
 
@@ -1384,6 +1667,7 @@
             }).observe(document.getElementById('svgStage'));
         }
 
+        syncControlStates();
         loadData();
     </script>
 </body>
