@@ -677,13 +677,296 @@ PDF_WHITE_CSS = """
   .trend-down { background: #dcfce7 !important; color: #166534 !important; }
   .trend-flat { background: #f1f5f9 !important; color: #334155 !important; }
   #regInabZeroNote { color: #475569 !important; font-size: 10px !important; }
+  .astronium-cover-logo {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    padding: 0 0 8px 0 !important;
+    margin: 0 0 10px 0 !important;
+    border-bottom: 1.5px solid #e2e8f0 !important;
+    break-inside: avoid !important;
+  }
+  .astronium-cover-logo img {
+    height: 54px !important;
+    width: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
 """
+
+METODOLOGIA_PDF_CSS = """
+  :root {
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --surface-2: #f8fafc !important;
+    --surface-3: #f1f5f9 !important;
+    --border: #cbd5e1 !important;
+    --border-accent: #84cc16 !important;
+    --accent: #3f6212 !important;
+    --text: #0f172a !important;
+    --text-soft: #1e293b !important;
+    --muted: #475569 !important;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    height: auto !important;
+    font-size: 12.2px !important;
+    font-family: 'Segoe UI', Arial, sans-serif !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .app-shell, .bulletin-shell, .bulletin-wrap {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  #stickyNav, .sticky-nav, #loadingBanner, .bulletin-footer, .catalog-toolbar, #layerCountBar, .chevron, .pill-bar {
+    display: none !important;
+  }
+  .astronium-cover-logo {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    padding: 0 0 8px 0 !important;
+    margin: 0 0 10px 0 !important;
+    border-bottom: 1.5px solid #e2e8f0 !important;
+    break-inside: avoid !important;
+  }
+  .astronium-cover-logo img {
+    height: 54px !important;
+    width: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  .boletin-section {
+    display: block !important;
+    background: #ffffff !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 0 10px 0 !important;
+    margin: 0 0 12px 0 !important;
+    box-shadow: none !important;
+  }
+  #sec-validacion, #sec-metadatos, #sec-referencias {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+  .section-eyebrow, .section-eyebrow span {
+    color: #3f6212 !important;
+    background: transparent !important;
+    border: none !important;
+    font-size: 9.8px !important;
+    font-weight: 700 !important;
+  }
+  .section-title, h1, h2 {
+    color: #0f172a !important;
+    font-size: 16.5px !important;
+    border-bottom: 2px solid #4d7c0f !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 7px !important;
+  }
+  .section-lead { color: #475569 !important; font-size: 11.4px !important; margin-bottom: 10px !important; }
+  .hero-header {
+    background: #f8fafc !important;
+    background-image: none !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-left: 5px solid #4d7c0f !important;
+    border-radius: 9px !important;
+    padding: 12px 15px !important;
+    margin-bottom: 10px !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+  }
+  .hero-title { color: #0f172a !important; font-size: 18px !important; border-bottom: none !important; padding-bottom: 0 !important; }
+  .hero-subtitle { color: #475569 !important; font-size: 11.2px !important; }
+  .meta-strip { border-top: 1px solid #cbd5e1 !important; margin-top: 8px !important; padding-top: 8px !important; display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+  .meta-chip { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #334155 !important; font-size: 10px !important; padding: 3px 8px !important; }
+  .meta-chip strong { color: #3f6212 !important; }
+  .narrative-box {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 3.5px solid #4d7c0f !important;
+    border-radius: 0 7px 7px 0 !important;
+    color: #1e293b !important;
+    font-size: 11px !important;
+    line-height: 1.46 !important;
+    padding: 9px 12px !important;
+    margin-bottom: 10px !important;
+    break-inside: avoid !important;
+  }
+  .narrative-box strong, td strong, .achievement-card strong, .formula-desc strong, .layer-note strong, .layer-cite strong, .ref-list li strong {
+    color: #0f172a !important;
+  }
+  strong[style*="#b5e65b"], strong[style*="b5e65b"], .hl-accent { color: #3f6212 !important; font-weight: 800 !important; }
+  .kpi-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 10px !important; break-inside: avoid !important; }
+  .kpi-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 7px !important; padding: 8px 10px !important; break-inside: avoid !important; }
+  .kpi-card.accent-border { border-color: #84cc16 !important; background: #f7fee7 !important; }
+  .kpi-card.info-border { border-color: #38bdf8 !important; background: #f0f9ff !important; }
+  .kpi-card.warn-border { border-color: #fb923c !important; background: #fff7ed !important; }
+  .kpi-label { color: #475569 !important; font-size: 8.8px !important; }
+  .kpi-value { color: #0f172a !important; font-size: 16px !important; }
+  .kpi-value.accent { color: #3f6212 !important; }
+  .kpi-value.info { color: #0369a1 !important; }
+  .kpi-value.warn { color: #c2410c !important; }
+  .kpi-foot { color: #475569 !important; font-size: 9.2px !important; }
+  .grid-2 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; margin-bottom: 10px !important; }
+  #sec-alcances .grid-2, #sec-alcances .grid-2-uneven { grid-template-columns: 1fr !important; }
+  .achievements-grid, .formula-grid, .glossary-grid, .meta-kv-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 7px !important; margin-bottom: 10px !important; }
+  .layer-notes-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 7px !important; }
+  .card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; padding: 9px 11px !important; break-inside: avoid !important; overflow: hidden !important; min-width: 0 !important; }
+  .card-header { border-bottom: 1px solid #e2e8f0 !important; padding-bottom: 5px !important; margin-bottom: 7px !important; }
+  .card-title { color: #0f172a !important; font-size: 11.2px !important; }
+  .card-sub { color: #475569 !important; font-size: 9.2px !important; }
+  .chart-box { position: relative !important; width: 100% !important; height: 205px !important; overflow: hidden !important; }
+  .chart-box canvas { max-width: 100% !important; }
+  .achievement-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-top: 3px solid #4d7c0f !important; border-radius: 7px !important; padding: 8px 10px !important; break-inside: avoid !important; }
+  .achievement-card h4 { color: #3f6212 !important; font-size: 10.8px !important; margin-bottom: 3px !important; }
+  .achievement-card p { color: #334155 !important; font-size: 9.8px !important; line-height: 1.38 !important; }
+  .formula-card { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; border-left: 3px solid #4d7c0f !important; border-radius: 7px !important; padding: 7px 9px !important; break-inside: avoid !important; }
+  .formula-name { color: #3f6212 !important; font-size: 9.4px !important; font-weight: 800 !important; margin-bottom: 3px !important; }
+  .formula-expr { background: #ffffff !important; border: 1px solid #e2e8f0 !important; border-radius: 5px !important; padding: 4px 6px !important; color: #0f172a !important; font-size: 9.5px !important; white-space: normal !important; word-break: break-word !important; margin-bottom: 4px !important; }
+  .formula-desc { color: #475569 !important; font-size: 9.3px !important; line-height: 1.35 !important; }
+  .gloss-item { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; padding: 5px 7px !important; break-inside: avoid !important; }
+  .gloss-term { color: #3f6212 !important; font-size: 9.6px !important; }
+  .gloss-def { color: #334155 !important; font-size: 9px !important; line-height: 1.3 !important; }
+  .badge { font-size: 8.8px !important; padding: 2px 6px !important; font-weight: 700 !important; }
+  .badge-accent, .badge-ok { background: #ecfccb !important; color: #365314 !important; border: 1px solid #a3e635 !important; }
+  .badge-info { background: #e0f2fe !important; color: #075985 !important; border: 1px solid #7dd3fc !important; }
+  .badge-warn { background: #ffedd5 !important; color: #9a3412 !important; border: 1px solid #fdba74 !important; }
+  .badge-rep { background: #f3e8ff !important; color: #6b21a8 !important; border: 1px solid #d8b4fe !important; }
+  .badge-muted { background: #f1f5f9 !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+  .table-scroll { overflow: visible !important; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; background: #ffffff !important; }
+  table { width: 100% !important; border-collapse: collapse !important; font-size: 9.2px !important; }
+  th { background: #f1f5f9 !important; color: #0f172a !important; border-bottom: 1.5px solid #cbd5e1 !important; padding: 5px !important; font-size: 8.4px !important; white-space: normal !important; }
+  td { color: #1e293b !important; border-bottom: 1px solid #e2e8f0 !important; padding: 4.5px 5px !important; white-space: normal !important; }
+  td.num { white-space: nowrap !important; }
+  tbody tr:nth-child(even) { background: #f8fafc !important; }
+  tr { break-inside: avoid !important; }
+  .pdf-cat-banner { background: #fff7ed; border: 1px solid #fdba74; border-left: 4px solid #ea580c; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 10.2px; color: #7c2d12; font-weight: 600; }
+  details.layer-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; margin-bottom: 10px !important; break-inside: avoid !important; }
+  details.layer-card > summary { background: #f8fafc !important; border-bottom: 1px solid #e2e8f0 !important; padding: 7px 11px !important; list-style: none !important; }
+  .layer-name { color: #0f172a !important; font-size: 11.8px !important; font-weight: 800 !important; }
+  .layer-brief { color: #475569 !important; font-size: 9.8px !important; }
+  .layer-body { background: #ffffff !important; padding: 8px 11px !important; }
+  .layer-formula-box { background: #f7fee7 !important; border: 1px solid #a3e635 !important; border-left: 3.5px solid #4d7c0f !important; border-radius: 6px !important; padding: 6px 9px !important; margin-bottom: 7px !important; }
+  .layer-formula-label { color: #3f6212 !important; font-size: 9px !important; font-weight: 800 !important; }
+  .layer-formula-code { color: #0f172a !important; background: #ffffff !important; border: 1px solid #d9f99d !important; padding: 4px 7px !important; border-radius: 5px !important; font-size: 10px !important; margin: 3px 0 !important; white-space: normal !important; word-break: break-word !important; }
+  .layer-formula-vars { color: #334155 !important; font-size: 9.6px !important; }
+  .meta-kv { background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 5px !important; padding: 5px 7px !important; }
+  .meta-kv .k { color: #475569 !important; font-size: 8.4px !important; }
+  .meta-kv .v { color: #0f172a !important; font-size: 9.6px !important; }
+  .layer-note { background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 5px !important; padding: 6px 8px !important; color: #1e293b !important; font-size: 9.5px !important; line-height: 1.4 !important; }
+  .layer-notes-grid > .layer-note:first-child { grid-column: 1 / -1 !important; }
+  .layer-note.limit { background: #fff7ed !important; border-color: #fed7aa !important; color: #7c2d12 !important; }
+  .layer-note.limit strong { color: #9a3412 !important; }
+  .layer-cite { background: #f1f5f9 !important; border: 1px solid #cbd5e1 !important; border-radius: 5px !important; padding: 5px 8px !important; color: #334155 !important; font-size: 9.2px !important; }
+  .ref-list { gap: 3px !important; }
+  .ref-list li { background: #f8fafc !important; border: 1px solid #e2e8f0 !important; color: #1e293b !important; font-size: 9px !important; line-height: 1.3 !important; padding: 3.5px 7px !important; break-inside: avoid !important; }
+  .ref-list li em { color: #334155 !important; font-style: italic !important; }
+  .formula-pill, code { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+  .notice-panel { background: #f7fee7 !important; border: 1.5px solid #84cc16 !important; border-radius: 8px !important; padding: 7px 10px !important; margin-top: 7px !important; break-inside: avoid !important; }
+  .notice-panel-title { color: #3f6212 !important; font-size: 10.8px !important; }
+  .notice-panel-sub { color: #475569 !important; font-size: 9px !important; }
+  .notice-panel-body { color: #1e293b !important; font-size: 9.4px !important; }
+"""
+
+CHART_LIGHT_INIT_JS = r"""
+(() => {
+  const MAP_COLORS = (c) => {
+    if (typeof c !== 'string') return c;
+    const low = c.toLowerCase().trim();
+    if (low === '#b5e65b') return '#4d7c0f';
+    if (low === 'rgba(181, 230, 91, 0.35)' || low === 'rgba(181,230,91,0.35)') return 'rgba(77, 124, 15, 0.28)';
+    if (low === 'rgba(181, 230, 91, 0.16)' || low === 'rgba(181,230,91,0.16)') return 'rgba(77, 124, 15, 0.14)';
+    if (low === '#e879f9') return '#9333ea';
+    if (low === 'rgba(232, 121, 249, 0.32)' || low === 'rgba(232,121,249,0.32)') return 'rgba(147, 51, 234, 0.24)';
+    if (low === 'rgba(255,255,255,0.22)' || low === 'rgba(255, 255, 255, 0.22)') return 'rgba(37, 99, 235, 0.22)';
+    if (low === '#ffffff' || low === '#fff') return '#1d4ed8';
+    if (low === '#38bdf8') return '#0284c7';
+    if (low === '#facc15') return '#d97706';
+    if (low === '#000000' || low === '#000') return '#ffffff';
+    return c;
+  };
+  function patchChartConfig(cfg) {
+    if (!cfg) return cfg;
+    cfg.options = cfg.options || {};
+    cfg.options.animation = false;
+    cfg.options.responsive = true;
+    cfg.options.maintainAspectRatio = false;
+    cfg.options.devicePixelRatio = 2;
+    if (cfg.data && Array.isArray(cfg.data.datasets)) {
+      for (const ds of cfg.data.datasets) {
+        if (Array.isArray(ds.backgroundColor)) ds.backgroundColor = ds.backgroundColor.map(MAP_COLORS);
+        else if (typeof ds.backgroundColor === 'string') ds.backgroundColor = MAP_COLORS(ds.backgroundColor);
+        if (Array.isArray(ds.borderColor)) ds.borderColor = ds.borderColor.map(MAP_COLORS);
+        else if (typeof ds.borderColor === 'string') ds.borderColor = (cfg.type === 'doughnut' || cfg.type === 'pie') ? '#ffffff' : MAP_COLORS(ds.borderColor);
+        if (typeof ds.pointBackgroundColor === 'string') ds.pointBackgroundColor = MAP_COLORS(ds.pointBackgroundColor);
+        if (typeof ds.pointBorderColor === 'string') ds.pointBorderColor = '#ffffff';
+      }
+    }
+    const p = cfg.options.plugins = cfg.options.plugins || {};
+    if (p.legend) {
+      p.legend.labels = p.legend.labels || {};
+      p.legend.labels.color = '#1e293b';
+      p.legend.labels.font = Object.assign({}, p.legend.labels.font || {}, { size: 10.5, weight: '600' });
+    }
+    if (cfg.options.scales) {
+      for (const sk of Object.keys(cfg.options.scales)) {
+        const sc = cfg.options.scales[sk];
+        if (!sc) continue;
+        sc.ticks = sc.ticks || {};
+        sc.ticks.color = '#1e293b';
+        if (sc.title) sc.title.color = '#334155';
+        if (sc.grid && sc.grid.display !== false) sc.grid.color = 'rgba(15, 23, 42, 0.12)';
+      }
+    }
+    return cfg;
+  }
+  let _origChart = null;
+  Object.defineProperty(window, 'Chart', {
+    configurable: true, enumerable: true,
+    get() { return _origChart; },
+    set(RealChart) {
+      if (!RealChart || RealChart.__inabPatched) { _origChart = RealChart; return; }
+      function PatchedChart(ctx, cfg) { return new RealChart(ctx, patchChartConfig(cfg)); }
+      Object.setPrototypeOf(PatchedChart, RealChart);
+      PatchedChart.prototype = RealChart.prototype;
+      PatchedChart.__inabPatched = true;
+      RealChart.defaults.color = '#1e293b';
+      RealChart.defaults.borderColor = 'rgba(15, 23, 42, 0.12)';
+      _origChart = PatchedChart;
+    }
+  });
+})();
+"""
+
+
+def _inject_astronium_logo_js(target_section_id: str) -> str:
+    return f"""() => {{
+        const sec = document.getElementById('{target_section_id}');
+        if (!sec || document.getElementById('astroniumCoverLogo')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'astroniumCoverLogo';
+        wrap.className = 'astronium-cover-logo';
+        wrap.innerHTML = '<img src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />';
+        sec.insertBefore(wrap, sec.firstChild);
+    }}"""
 
 
 def export_boletin_pdf(out_dir: str) -> tuple:
     """
     Genera el PDF editorial en fondo blanco del Boletín Climático Forestal completo
-    siguiendo el orden oficial de secciones: resumen, amenazas, inab, incentivos, territorio, suelo.
+    con logo AstrOnium centrado en la parte superior de la primera página, siguiendo
+    el orden oficial: resumen, amenazas, inab, incentivos, territorio, suelo.
     """
     from playwright.sync_api import sync_playwright
 
@@ -722,6 +1005,7 @@ def export_boletin_pdf(out_dir: str) -> tuple:
                     if (el && el.parentNode === parent) parent.insertBefore(el, footer || null);
                 }
             }""")
+            page.evaluate(_inject_astronium_logo_js("sec-resumen"))
             page.add_style_tag(content=PDF_WHITE_CSS)
             page.evaluate(JS_APPLY_LIGHT_CHARTS.replace(
                 "card.classList.add('export-chart-card');\n    const stamp = document.createElement('div');\n    stamp.className = 'export-footer-stamp';\n    stamp.innerHTML = `<span><strong>Instituto Nacional de Bosques (INAB)</strong> · Plataforma AstrOnium · WRF INSIVUMEH 250 m</span><span>${periodLabel}</span>`;\n    card.appendChild(stamp);",
@@ -748,7 +1032,11 @@ def export_boletin_pdf(out_dir: str) -> tuple:
                     ch.update('none');
                 });
             }""")
-            page.wait_for_timeout(500)
+            page.wait_for_function(
+                "() => Array.from(document.images).every(img => img.complete && img.naturalWidth > 0)",
+                timeout=15000,
+            )
+            page.wait_for_timeout(400)
 
             footer_tpl = (
                 "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
@@ -773,6 +1061,127 @@ def export_boletin_pdf(out_dir: str) -> tuple:
     kb = os.path.getsize(pdf_path) / 1024.0
     print(f"✓ PDF Boletín en fondo blanco generado: {os.path.basename(pdf_path)} ({kb:.0f} KB)", flush=True)
     return period_id, pdf_path
+
+
+def export_metodologia_pdf(out_dir: str) -> str:
+    """
+    Genera el PDF editorial en fondo blanco de la Metodología de Susceptibilidad
+    (acerca.html: alcances, validación, 6 fichas técnicas de susceptibilidad y riesgo
+    incluyendo Incendios SPPIF/WRF, y referencias + aviso de uso) con logo AstrOnium
+    centrado en la parte superior de la primera página.
+    """
+    from playwright.sync_api import sync_playwright
+
+    os.makedirs(out_dir, exist_ok=True)
+    pdf_path = os.path.join(out_dir, "Metodologia_Susceptibilidad_AstrOnium_INAB.pdf")
+    httpd, port = start_local_server(REPO_ROOT)
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            ctx = browser.new_context(viewport={"width": 840, "height": 1120}, device_scale_factor=2)
+            page = ctx.new_page()
+            page.add_init_script(CHART_LIGHT_INIT_JS)
+            page.goto(f"http://127.0.0.1:{port}/acerca.html", wait_until="networkidle", timeout=45000)
+            page.wait_for_function(
+                "() => document.querySelectorAll('#layersList details.layer-card').length >= 30 && document.querySelectorAll('#tblValWrf tr').length >= 3",
+                timeout=25000,
+            )
+            page.add_style_tag(content=METODOLOGIA_PDF_CSS)
+            page.evaluate("""() => {
+                const secRef = document.getElementById('sec-referencias');
+                const noticeOrig = document.querySelector('#sec-arquitectura .notice-panel');
+                if (secRef && noticeOrig && !secRef.querySelector('.notice-panel')) {
+                    const clone = noticeOrig.cloneNode(true);
+                    clone.style.marginTop = '7px';
+                    secRef.appendChild(clone);
+                }
+
+                const shell = document.getElementById('bulletinShell');
+                const keep = ['sec-alcances', 'sec-validacion', 'sec-metadatos', 'sec-referencias'];
+                document.querySelectorAll('.boletin-section').forEach(sec => {
+                    if (!keep.includes(sec.id)) {
+                        sec.remove();
+                    } else {
+                        sec.classList.remove('hidden-section');
+                    }
+                });
+                for (const id of keep) {
+                    const sec = document.getElementById(id);
+                    if (sec && shell) shell.appendChild(sec);
+                }
+
+                const wantedKeys = [
+                    'estres',
+                    'suscIncendiosSppif',
+                    'suscSequia',
+                    'suscHelada',
+                    'suscDeslizamiento',
+                    'calidadAire'
+                ];
+                const listEl = document.getElementById('layersList');
+                const byKey = new Map();
+                document.querySelectorAll('#layersList details.layer-card').forEach(d => {
+                    const k = d.getAttribute('data-layer-key');
+                    if (wantedKeys.includes(k)) byKey.set(k, d);
+                    else d.remove();
+                });
+                for (const k of wantedKeys) {
+                    const card = byKey.get(k);
+                    if (card) {
+                        card.setAttribute('open', 'open');
+                        card.open = true;
+                        listEl.appendChild(card);
+                    }
+                }
+                if (listEl && !document.getElementById('pdfCatBanner')) {
+                    const b = document.createElement('div');
+                    b.id = 'pdfCatBanner';
+                    b.className = 'pdf-cat-banner';
+                    b.textContent = 'Fichas técnicas seleccionadas (6 capas): Estrés Hídrico Foliar, Susceptibilidad a Incendios Forestales (SPPIF / WRF INSIVUMEH), Susceptibilidad a Sequía Forestal (CDI), Susceptibilidad a Heladas, Susceptibilidad a Deslizamientos Forestales y Calidad del Aire (PM2.5).';
+                    listEl.parentNode.insertBefore(b, listEl);
+                }
+            }""")
+            page.evaluate(_inject_astronium_logo_js("sec-alcances"))
+            page.evaluate("""() => {
+                window.dispatchEvent(new Event('resize'));
+                document.querySelectorAll('canvas').forEach(cv => {
+                    try {
+                        const ch = window.Chart && window.Chart.getChart ? window.Chart.getChart(cv) : null;
+                        if (ch) { ch.resize(); ch.update('none'); }
+                    } catch (e) {}
+                });
+            }""")
+            page.wait_for_function(
+                "() => Array.from(document.images).every(img => img.complete && img.naturalWidth > 0)",
+                timeout=15000,
+            )
+            page.wait_for_timeout(500)
+
+            footer_tpl = (
+                "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
+                "display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif;'>"
+                "<span>Metodología, Validación y Fichas de Susceptibilidad · Instituto Nacional de Bosques (INAB) · AstrOnium</span>"
+                "<span>Página <span class='pageNumber'></span> de <span class='totalPages'></span></span>"
+                "</div>"
+            )
+            page.pdf(
+                path=pdf_path,
+                format="Letter",
+                scale=0.94,
+                print_background=True,
+                margin={"top": "11mm", "bottom": "13mm", "left": "10mm", "right": "10mm"},
+                display_header_footer=True,
+                header_template="<div></div>",
+                footer_template=footer_tpl,
+            )
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+    kb = os.path.getsize(pdf_path) / 1024.0
+    print(f"✓ PDF Metodología en fondo blanco generado: {os.path.basename(pdf_path)} ({kb:.0f} KB)", flush=True)
+    return pdf_path
 
 
 def clean_legacy_boletin_duplicates(period_id: str) -> int:
@@ -1033,12 +1442,15 @@ def main():
 
         if args.export_pdf or args.pdf_only:
             p_period_id, pdf_path = export_boletin_pdf(out_dir)
+            met_pdf_path = export_metodologia_pdf(out_dir)
             period_id = period_id or p_period_id
-            if args.upload and os.path.exists(pdf_path):
+            pdf_files = [p for p in (pdf_path, met_pdf_path) if p and os.path.exists(p)]
+            if args.upload and pdf_files:
                 remote_pdf_dir = f"PRODUCTOS_BOLETIN/{period_id}/05_BOLETIN_PDF"
-                ok_p = upload_files_to_clima([{"local_path": pdf_path, "remote_dir": remote_pdf_dir}], max_total_seconds=120)
-                print(f"✓ ownCloud [{remote_pdf_dir}] sincronizado: {ok_p}/1 PDF.", flush=True)
-                if ok_p < 1:
+                uploads_pdf = [{"local_path": p, "remote_dir": remote_pdf_dir} for p in pdf_files]
+                ok_p = upload_files_to_clima(uploads_pdf, max_total_seconds=180)
+                print(f"✓ ownCloud [{remote_pdf_dir}] sincronizado: {ok_p}/{len(uploads_pdf)} PDFs.", flush=True)
+                if ok_p < len(uploads_pdf):
                     sys.exit(1)
 
         if args.export_clean_maps or args.maps_only:
