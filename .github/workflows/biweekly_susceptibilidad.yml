@@ -30,6 +30,11 @@ on:
         required: false
         type: boolean
         default: false
+      station_reports:
+        description: 'Solo generar y subir los 2 informes técnicos PDF de control de calidad y calibración (ICC y ANACAFE) a 05_BOLETIN_PDF'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,7 +65,7 @@ jobs:
           python -m pip install --upgrade pip
           if [ "${{ github.event.inputs.maps_only }}" = "true" ] || [ "${{ github.event.inputs.cleanup_github_legacy }}" = "true" ]; then
             pip install Pillow requests
-          elif [ "${{ github.event.inputs.charts_only }}" = "true" ] || [ "${{ github.event.inputs.pdf_only }}" = "true" ]; then
+          elif [ "${{ github.event.inputs.charts_only }}" = "true" ] || [ "${{ github.event.inputs.pdf_only }}" = "true" ] || [ "${{ github.event.inputs.station_reports }}" = "true" ]; then
             pip install Pillow requests playwright
             playwright install --with-deps chromium
           else
@@ -69,7 +74,7 @@ jobs:
           fi
 
       - name: Ejecutar Pipeline Quincenal WRF INSIVUMEH + ANACAFE/ICC + Sentinel-3 (Rasters GTM 250m + 12 Mapas Limpios)
-        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' }}
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
@@ -80,7 +85,7 @@ jobs:
           python scripts/update_insivumeh_susceptibilidad.py --max-days "$MAX_DAYS"
 
       - name: Exportar 15 Gráficos (4x · 300 DPI) y Boletín PDF en Fondo Blanco a ownCloud
-        if: ${{ github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' }}
+        if: ${{ github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' }}
         env:
           OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
           OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
@@ -110,8 +115,16 @@ jobs:
         run: |
           python scripts/export_boletin_charts_hires.py --cleanup-github-only
 
+      - name: Generar y Subir Informes Técnicos PDF de Estaciones (ICC y ANACAFE) a 05_BOLETIN_PDF
+        if: ${{ github.event.inputs.station_reports == 'true' }}
+        env:
+          OWNCLOUD_CLIMA_CONFIG: ${{ secrets.OWNCLOUD_CLIMA_CONFIG }}
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+        run: |
+          python scripts/generate_station_network_reports.py --upload
+
       - name: Publicar Capas Web y Estadísticas Quincenales en GitHub Pages
-        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' }}
+        if: ${{ github.event.inputs.charts_only != 'true' && github.event.inputs.maps_only != 'true' && github.event.inputs.pdf_only != 'true' && github.event.inputs.cleanup_github_legacy != 'true' && github.event.inputs.station_reports != 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
