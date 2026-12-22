@@ -2545,7 +2545,7 @@ def export_csv_tables_and_summary(diag_stats: dict, fcst_stats: dict, meta_info:
     md_lines = [
         f"# Ficha Climática Forestal Quincenal — {period}",
         "",
-        f"**Institución:** Instituto Nacional de Bosques (INAB) — Departamento de SIG / Monitoreo Climático Forestal  ",
+        f"**Institución:** Instituto Nacional de Bosques (INAB) — Coordinación de Sistemas de Información Geográfica (SIG-INAB) / Monitoreo Climático Forestal  ",
         f"**Fuente Climática Oficial:** Modelo WRF de INSIVUMEH (`ecmwf_bmj_4km`, `regional`, `gfsd1`) calibrado a 250 m con DEM 20 m, Red ANACAFE y Sentinel-3 OLCI NDVI (250 m)  ",
         f"**Ventana Diagnóstico:** {meta_info['diag_start']} al {meta_info['diag_end']} ({meta_info['diag_days']} días) | **Perspectiva:** Próximos {meta_info['fcst_days']} días  ",
         f"**Generado:** {meta_info['generated_gt']}",
@@ -3154,7 +3154,7 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
         f"memoria hídrica SPEI-3. Cero datos personales (PII) ni registros crudos privados."
     )
     xml_credit = _sax.escape(
-        "Instituto Nacional de Bosques (INAB — Departamento de SIG), INSIVUMEH (Modelo WRF oficial), Red ANACAFE, "
+        "Instituto Nacional de Bosques (INAB — Coordinación de Sistemas de Información Geográfica), INSIVUMEH (Modelo WRF oficial), Red ANACAFE, "
         "Red Privada REDMET ICC (uso exclusivo para calibración), UCSB CHC (CHIRPS v3.0), Copernicus Sentinel-3 OLCI / ERA5-Land."
     )
     xml_lineage = _sax.escape(
@@ -3186,7 +3186,7 @@ def export_portal_municipios_geojson_and_xml(diag_stats: dict, fcst_stats: dict,
   </mdHrLv>
   <mdHrLvName>dataset</mdHrLvName>
   <mdContact>
-    <rpIndName>Departamento de Sistemas de Información Geográfica (SIG-INAB)</rpIndName>
+    <rpIndName>Coordinación de Sistemas de Información Geográfica (SIG-INAB)</rpIndName>
     <rpOrgName>Instituto Nacional de Bosques (INAB)</rpOrgName>
     <rpPosName>Monitoreo Climático Forestal</rpPosName>
     <role>

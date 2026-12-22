@@ -855,7 +855,7 @@ def build_icc_report_html(net: dict, cal: dict, generated_gt: str) -> str:
   </div>
 
   <div class="hero">
-    <div class="eyebrow">Instituto Nacional de Bosques (INAB) · Departamento de SIG · Informe Técnico Interinstitucional</div>
+    <div class="eyebrow">Instituto Nacional de Bosques (INAB) · Coordinación de Sistemas de Información Geográfica · Informe Técnico Interinstitucional</div>
     <h1>Control de Calidad, Uso Operativo y Calibración — Red Meteorológica REDMET (ICC)</h1>
     <p class="sub">Resumen técnico de la integración confidencial de la red REDMET en la plataforma AstrOnium, homologación de criterios de depuración OMM-488, diagnóstico preventivo por estación y resultados de calibración climática a 250 m.</p>
     <div class="meta-strip">
@@ -1040,7 +1040,7 @@ def build_icc_report_html(net: dict, cal: dict, generated_gt: str) -> str:
 
   <div class="card" style="margin-top:10px;background:#f8fafc;">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#334155;">
-      <div><strong style="color:#0f172a;">Elaborado por:</strong> Departamento de Sistemas de Información Geográfica (SIG-INAB) · Plataforma AstrOnium</div>
+      <div><strong style="color:#0f172a;">Elaborado por:</strong> Coordinación de Sistemas de Información Geográfica (SIG-INAB) · Plataforma AstrOnium</div>
       <div><strong style="color:#3f6212;">Instituto Nacional de Bosques (INAB) · Guatemala</strong></div>
     </div>
   </div>
@@ -1100,7 +1100,7 @@ def build_anacafe_report_html(net: dict, cal: dict, generated_gt: str, missing_a
   </div>
 
   <div class="hero">
-    <div class="eyebrow">Instituto Nacional de Bosques (INAB) · Departamento de SIG · Informe Técnico Interinstitucional</div>
+    <div class="eyebrow">Instituto Nacional de Bosques (INAB) · Coordinación de Sistemas de Información Geográfica · Informe Técnico Interinstitucional</div>
     <h1>Control de Calidad, Uso Operativo y Calibración — Red Meteorológica Nacional (ANACAFE)</h1>
     <p class="sub">Informe técnico sobre el aprovechamiento de los registros de la red meteorológica de ANACAFE en la plataforma AstrOnium, protocolo de control de calidad OMM-488, diagnóstico preventivo por estación y resultados de calibración climática a 250 m.</p>
     <div class="meta-strip">
@@ -1271,7 +1271,7 @@ def build_anacafe_report_html(net: dict, cal: dict, generated_gt: str, missing_a
 
   <div class="card" style="margin-top:10px;background:#f8fafc;">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#334155;">
-      <div><strong style="color:#0f172a;">Elaborado por:</strong> Departamento de Sistemas de Información Geográfica (SIG-INAB) · Plataforma AstrOnium</div>
+      <div><strong style="color:#0f172a;">Elaborado por:</strong> Coordinación de Sistemas de Información Geográfica (SIG-INAB) · Plataforma AstrOnium</div>
       <div><strong style="color:#3f6212;">Instituto Nacional de Bosques (INAB) · Guatemala</strong></div>
     </div>
   </div>
