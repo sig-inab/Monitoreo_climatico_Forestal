@@ -1,0 +1,73 @@
+name: Sincronizar 34 Fichas de Metadatos PDF ISO 19115 (ownCloud + Releases) - SIG-INAB
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/metadata/layer_docs.json'
+      - 'assets/membrete/**'
+      - 'scripts/package_layer_zip.py'
+  workflow_dispatch:
+    inputs:
+      refresh_zips:
+        description: 'Actualizar también todos los paquetes .zip en GitHub Releases (latest-diario y latest-climatologia)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-metadata-pdfs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-metadata-pdfs:
+    name: Generar 34 Fichas PDF ISO 19115, Subir a 06_FICHAS_METADATOS y Refrescar ZIPs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Clonar Repositorio
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.11'
+
+      - name: Instalar Playwright Chromium y Requests
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests playwright
+          playwright install --with-deps chromium
+
+      - name: Generar las 34 Fichas PDF ISO 19115 y Sincronizar a ownCloud (GITHUB/06_FICHAS_METADATOS)
+        env:
+          OWNCLOUD_CONFIG: ${{ secrets.OWNCLOUD_CONFIG }}
+          OWNCLOUD_WEBDAV_URL: ${{ secrets.OWNCLOUD_WEBDAV_URL }}
+          OWNCLOUD_TOKEN: ${{ secrets.OWNCLOUD_TOKEN }}
+          OWNCLOUD_PASSWORD: ${{ secrets.OWNCLOUD_PASSWORD }}
+        run: |
+          python scripts/package_layer_zip.py --all-pdfs --upload-fichas
+
+      - name: Guardar Fichas PDF Pregeneradas en el Repositorio (para empaquetado instantáneo <0.05s)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/metadata/fichas_pdf/
+          if git diff --staged --quiet; then
+            echo "Sin cambios en data/metadata/fichas_pdf/."
+          else
+            git commit -m "chore(metadatos): regenerar 34 fichas PDF ISO 19115 con membrete oficial INAB [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
+
+      - name: Actualizar Paquetes .zip en GitHub Releases (latest-diario y latest-climatologia) con PDF ISO 19115
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.refresh_zips != 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/refresh_release_readmes.py

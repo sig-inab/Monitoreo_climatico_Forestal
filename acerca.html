@@ -1609,12 +1609,19 @@
               </div>
 
               <div class="meta-kv-grid">
+                <div class="meta-kv"><div class="k">Idioma del Recurso</div><div class="v">${esc(l.idioma_recurso || 'Español (es / spa) · UTF-8')}</div></div>
+                <div class="meta-kv"><div class="k">Estándar del Metadato</div><div class="v">${esc(l.estandar_metadato || 'ISO 19115-1:2014 / ISO 19115-2:2019 (Perfil SIG-INAB)')}</div></div>
+                <div class="meta-kv"><div class="k">Sistema de Referencia Espacial</div><div class="v">${esc(l.sistema_referencia || 'WGS 84 (EPSG:4326) · Web-Mercator (EPSG:3857)')}</div></div>
+                <div class="meta-kv"><div class="k">Método de Referencia Espacial</div><div class="v">${esc(l.metodo_referencia_espacial || 'Ráster / Malla regular (Grid)')}</div></div>
+                <div class="meta-kv"><div class="k">Tipo de Geometría</div><div class="v">${esc(l.tipo_geometria || 'Celdas regulares (250 m × 250 m)')}</div></div>
+                <div class="meta-kv"><div class="k">Escala y Unidad Mínima de Mapeo</div><div class="v">${esc(l.escala_umm || '1:500,000 · UMM 6.25 ha')}</div></div>
                 <div class="meta-kv"><div class="k">Fuentes Primarias</div><div class="v">${esc(l.fuentes)}</div></div>
                 <div class="meta-kv"><div class="k">Sensor / Reanálisis</div><div class="v">${esc(l.sensor_reanalisis)}</div></div>
                 <div class="meta-kv"><div class="k">Módulo / Visor</div><div class="v">${esc(l.dashboard)}</div></div>
                 <div class="meta-kv"><div class="k">Resolución Nativa</div><div class="v">${esc(l.resolucion_nativa)}</div></div>
                 <div class="meta-kv"><div class="k">Despliegue Cartográfico</div><div class="v">${esc(l.resolucion_despliegue)}</div></div>
                 <div class="meta-kv"><div class="k">Temporalidad y Referencia</div><div class="v">${esc(l.temporalidad)} · ${esc(l.periodo_referencia)}</div></div>
+                <div class="meta-kv" style="grid-column:1 / -1;"><div class="k">Entidad y Atributos (Estructura de Datos / Bandas)</div><div class="v">${esc(l.entidad_atributos || 'Banda 1 Float32 DEFLATE (NoData = −9999.0)')}</div></div>
               </div>
 
               <div class="layer-notes-grid">

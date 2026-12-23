@@ -364,39 +364,20 @@ def _load_calibration_context() -> dict:
 
 
 REPORT_CSS = """
-  @page { size: letter portrait; margin: 11mm 10mm 13mm 10mm; }
+  @page { size: letter portrait; margin: 34mm 0mm 21mm 0mm; }
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     background: #ffffff;
     color: #0f172a;
     font-family: 'Segoe UI', Arial, sans-serif;
-    font-size: 10.6px;
-    line-height: 1.44;
+    font-size: 10.4px;
+    line-height: 1.42;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .astronium-cover-logo {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 70px;
-    padding: 0 0 8px 0;
-    margin: 0 0 10px 0;
-    border-bottom: 1.5px solid #e2e8f0;
-  }
-  .astronium-cover-logo img.logo-astronium { height: 58px; width: auto; object-fit: contain; display: block; }
-  .astronium-cover-logo img.logo-inab {
-    position: absolute;
-    right: 2px;
-    top: 50%;
-    transform: translateY(-54%);
-    height: 68px;
-    width: auto;
-    object-fit: contain;
-    display: block;
-  }
+  body { padding: 0 11mm; }
+  .astronium-cover-logo { display: none; }
   .hero {
     background: #f8fafc;
     border: 1.5px solid #cbd5e1;
@@ -1309,8 +1290,10 @@ def build_anacafe_report_html(net: dict, cal: dict, generated_gt: str, missing_a
 
 def render_html_to_pdf(html_content: str, pdf_path: str, footer_label: str):
     from playwright.sync_api import sync_playwright
+    from package_layer_zip import build_inab_pdf_templates
 
-    # Guardar HTML temporal dentro de REPO_ROOT para resolver assets/logos/astronium.png vía HTTP local
+    header_tpl, footer_tpl, margins = build_inab_pdf_templates(REPO_ROOT)
+
     tmp_name = f"_tmp_station_report_{os.getpid()}_{abs(hash(pdf_path)) % 100000}.html"
     tmp_html = os.path.join(REPO_ROOT, tmp_name)
     with open(tmp_html, "w", encoding="utf-8") as fh:
@@ -1323,25 +1306,14 @@ def render_html_to_pdf(html_content: str, pdf_path: str, footer_label: str):
             ctx = browser.new_context(viewport={"width": 840, "height": 1120}, device_scale_factor=2)
             page = ctx.new_page()
             page.goto(f"http://127.0.0.1:{port}/{tmp_name}", wait_until="networkidle", timeout=30000)
-            page.wait_for_function(
-                "() => Array.from(document.images).every(img => img.complete && img.naturalWidth > 0)",
-                timeout=15000,
-            )
-            page.wait_for_timeout(250)
-            footer_tpl = (
-                "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
-                "display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif;'>"
-                f"<span>{html.escape(footer_label)}</span>"
-                "<span>Página <span class='pageNumber'></span> de <span class='totalPages'></span></span>"
-                "</div>"
-            )
+            page.wait_for_timeout(200)
             page.pdf(
                 path=pdf_path,
                 format="Letter",
                 print_background=True,
-                margin={"top": "11mm", "bottom": "13mm", "left": "10mm", "right": "10mm"},
+                margin=margins,
                 display_header_footer=True,
-                header_template="<div></div>",
+                header_template=header_tpl,
                 footer_template=footer_tpl,
             )
             browser.close()

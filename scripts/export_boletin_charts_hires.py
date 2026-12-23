@@ -437,7 +437,7 @@ def clean_legacy_formatted_maps(remote_dir: str) -> int:
 
 
 PDF_WHITE_CSS = """
-  @page { size: letter portrait; margin: 11mm 10mm 13mm 10mm; }
+  @page { size: letter portrait; margin: 34mm 0mm 21mm 0mm; }
   html, body {
     background: #ffffff !important;
     color: #0f172a !important;
@@ -452,10 +452,10 @@ PDF_WHITE_CSS = """
     overflow: visible !important;
     height: auto !important;
     max-width: 100% !important;
-    padding: 0 !important;
+    padding: 0 11mm !important;
     margin: 0 !important;
   }
-  .sticky-nav, #loadingBanner, .pill-bar { display: none !important; }
+  .sticky-nav, #loadingBanner, .pill-bar, .astronium-cover-logo { display: none !important; }
   .boletin-section {
     display: block !important;
     background: #ffffff !important;
@@ -677,37 +677,10 @@ PDF_WHITE_CSS = """
   .trend-down { background: #dcfce7 !important; color: #166534 !important; }
   .trend-flat { background: #f1f5f9 !important; color: #334155 !important; }
   #regInabZeroNote { color: #475569 !important; font-size: 10px !important; }
-  .astronium-cover-logo {
-    position: relative !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    background: #ffffff !important;
-    min-height: 70px !important;
-    padding: 0 0 8px 0 !important;
-    margin: 0 0 10px 0 !important;
-    border-bottom: 1.5px solid #e2e8f0 !important;
-    break-inside: avoid !important;
-  }
-  .astronium-cover-logo img.logo-astronium {
-    height: 58px !important;
-    width: auto !important;
-    object-fit: contain !important;
-    display: block !important;
-  }
-  .astronium-cover-logo img.logo-inab {
-    position: absolute !important;
-    right: 2px !important;
-    top: 50% !important;
-    transform: translateY(-54%) !important;
-    height: 68px !important;
-    width: auto !important;
-    object-fit: contain !important;
-    display: block !important;
-  }
 """
 
 METODOLOGIA_PDF_CSS = """
+  @page { size: letter portrait; margin: 34mm 0mm 21mm 0mm; }
   :root {
     --bg: #ffffff !important;
     --surface: #ffffff !important;
@@ -725,7 +698,7 @@ METODOLOGIA_PDF_CSS = """
     color: #0f172a !important;
     overflow: visible !important;
     height: auto !important;
-    font-size: 12.2px !important;
+    font-size: 12.0px !important;
     font-family: 'Segoe UI', Arial, sans-serif !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -737,39 +710,11 @@ METODOLOGIA_PDF_CSS = """
     overflow: visible !important;
     background: #ffffff !important;
     max-width: 100% !important;
-    padding: 0 !important;
+    padding: 0 11mm !important;
     margin: 0 !important;
   }
-  #stickyNav, .sticky-nav, #loadingBanner, .bulletin-footer, .catalog-toolbar, #layerCountBar, .chevron, .pill-bar {
+  #stickyNav, .sticky-nav, #loadingBanner, .bulletin-footer, .catalog-toolbar, #layerCountBar, .chevron, .pill-bar, .astronium-cover-logo {
     display: none !important;
-  }
-  .astronium-cover-logo {
-    position: relative !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    background: #ffffff !important;
-    min-height: 70px !important;
-    padding: 0 0 8px 0 !important;
-    margin: 0 0 10px 0 !important;
-    border-bottom: 1.5px solid #e2e8f0 !important;
-    break-inside: avoid !important;
-  }
-  .astronium-cover-logo img.logo-astronium {
-    height: 58px !important;
-    width: auto !important;
-    object-fit: contain !important;
-    display: block !important;
-  }
-  .astronium-cover-logo img.logo-inab {
-    position: absolute !important;
-    right: 2px !important;
-    top: 50% !important;
-    transform: translateY(-54%) !important;
-    height: 68px !important;
-    width: auto !important;
-    object-fit: contain !important;
-    display: block !important;
   }
   .boletin-section {
     display: block !important;
@@ -1029,7 +974,6 @@ def export_boletin_pdf(out_dir: str) -> tuple:
                     if (el && el.parentNode === parent) parent.insertBefore(el, footer || null);
                 }
             }""")
-            page.evaluate(_inject_astronium_logo_js("sec-resumen"))
             page.add_style_tag(content=PDF_WHITE_CSS)
             page.evaluate(JS_APPLY_LIGHT_CHARTS.replace(
                 "card.classList.add('export-chart-card');\n    const stamp = document.createElement('div');\n    stamp.className = 'export-footer-stamp';\n    stamp.innerHTML = `<span><strong>Instituto Nacional de Bosques (INAB)</strong> · Plataforma AstrOnium · WRF INSIVUMEH 250 m</span><span>${periodLabel}</span>`;\n    card.appendChild(stamp);",
@@ -1062,20 +1006,15 @@ def export_boletin_pdf(out_dir: str) -> tuple:
             )
             page.wait_for_timeout(400)
 
-            footer_tpl = (
-                "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
-                "display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif;'>"
-                f"<span>Boletín Climático Forestal · Instituto Nacional de Bosques (INAB) · {period_label}</span>"
-                "<span>Página <span class='pageNumber'></span> de <span class='totalPages'></span></span>"
-                "</div>"
-            )
+            from package_layer_zip import build_inab_pdf_templates
+            header_tpl, footer_tpl, margins = build_inab_pdf_templates(REPO_ROOT)
             page.pdf(
                 path=pdf_path,
                 format="Letter",
                 print_background=True,
-                margin={"top": "11mm", "bottom": "13mm", "left": "10mm", "right": "10mm"},
+                margin=margins,
                 display_header_footer=True,
-                header_template="<div></div>",
+                header_template=header_tpl,
                 footer_template=footer_tpl,
             )
             browser.close()
@@ -1091,10 +1030,11 @@ def export_metodologia_pdf(out_dir: str) -> str:
     """
     Genera el PDF editorial en fondo blanco de la Metodología de Susceptibilidad
     (acerca.html: alcances, validación, 6 fichas técnicas de susceptibilidad y riesgo
-    incluyendo Incendios SPPIF/WRF, y referencias + aviso de uso) con logo AstrOnium
-    centrado en la parte superior de la primera página.
+    incluyendo Incendios SPPIF/WRF, y referencias + aviso de uso) con membrete oficial
+    INAB + AstrOnium en encabezado y pie de página.
     """
     from playwright.sync_api import sync_playwright
+    from package_layer_zip import build_inab_pdf_templates
 
     os.makedirs(out_dir, exist_ok=True)
     pdf_path = os.path.join(out_dir, "Metodologia_Susceptibilidad_AstrOnium_INAB.pdf")
@@ -1166,7 +1106,6 @@ def export_metodologia_pdf(out_dir: str) -> str:
                     listEl.parentNode.insertBefore(b, listEl);
                 }
             }""")
-            page.evaluate(_inject_astronium_logo_js("sec-alcances"))
             page.evaluate("""() => {
                 window.dispatchEvent(new Event('resize'));
                 document.querySelectorAll('canvas').forEach(cv => {
@@ -1176,27 +1115,17 @@ def export_metodologia_pdf(out_dir: str) -> str:
                     } catch (e) {}
                 });
             }""")
-            page.wait_for_function(
-                "() => Array.from(document.images).every(img => img.complete && img.naturalWidth > 0)",
-                timeout=15000,
-            )
-            page.wait_for_timeout(500)
+            page.wait_for_timeout(450)
 
-            footer_tpl = (
-                "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
-                "display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif;'>"
-                "<span>Metodología, Validación y Fichas de Susceptibilidad · Instituto Nacional de Bosques (INAB) · AstrOnium</span>"
-                "<span>Página <span class='pageNumber'></span> de <span class='totalPages'></span></span>"
-                "</div>"
-            )
+            header_tpl, footer_tpl, margins = build_inab_pdf_templates(REPO_ROOT)
             page.pdf(
                 path=pdf_path,
                 format="Letter",
-                scale=0.94,
+                scale=0.89,
                 print_background=True,
-                margin={"top": "11mm", "bottom": "13mm", "left": "10mm", "right": "10mm"},
+                margin=margins,
                 display_header_footer=True,
-                header_template="<div></div>",
+                header_template=header_tpl,
                 footer_template=footer_tpl,
             )
             browser.close()

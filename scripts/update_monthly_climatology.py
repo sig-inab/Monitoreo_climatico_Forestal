@@ -687,6 +687,105 @@ def build_parametric_historical_cube(elev_5km: np.ndarray, end_year: int, end_mo
     }
 
 
+def fetch_nasa_power_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: int):
+    """
+    Descarga la serie histórica mensual real 1981-presente del reanálisis NASA POWER
+    (MERRA-2 0.5°×0.625° = malla 10×8 de 80 nodos sobre Guatemala + radiación satelital
+    CERES 1° = malla 5×5) en ~5 segundos totales y sin cuotas restrictivas.
+    Provee todas las variables físicas exactas de FAO-56 Penman-Monteith:
+    T2M_MAX, T2M_MIN, T2MDEW (→ ea kPa), PRECTOTCORR (→ mm/mes), ALLSKY_SFC_SW_DWN y WS2M.
+    """
+    if requests is None:
+        return None
+    start_y = 1981
+    dates = []
+    ym_keys = []
+    for y in range(start_y, end_y + 1):
+        ml = end_m if y == end_y else 12
+        for m in range(1, ml + 1):
+            dates.append((y, m))
+            ym_keys.append(f"{y:04d}{m:02d}")
+    nt = len(dates)
+    years_arr = np.array([d[0] for d in dates], dtype=np.int32)
+    months_arr = np.array([d[1] for d in dates], dtype=np.int32)
+    dst_lat2d, dst_lon2d = np.meshgrid(NATIVE_LATS, NATIVE_LONS, indexing="ij")
+
+    def _fetch_param_grid(param_name: str, default_fill: float) -> np.ndarray:
+        url = (
+            "https://power.larc.nasa.gov/api/temporal/monthly/regional"
+            f"?parameters={param_name}&community=AG"
+            "&latitude-min=13.5&latitude-max=18.0"
+            "&longitude-min=-92.5&longitude-max=-88.0"
+            f"&start={start_y}&end={end_y}&format=JSON"
+        )
+        r = requests.get(url, timeout=45, headers={"User-Agent": "SIG-INAB-AstrOnium/3.0"})
+        r.raise_for_status()
+        feats = r.json().get("features") or []
+        if not feats:
+            raise RuntimeError(f"NASA POWER sin celdas para {param_name}")
+
+        lats_u = sorted({round(float(f["geometry"]["coordinates"][1]), 4) for f in feats})
+        lons_u = sorted({round(float(f["geometry"]["coordinates"][0]), 4) for f in feats})
+        lat_idx = {v: i for i, v in enumerate(lats_u)}
+        lon_idx = {v: j for j, v in enumerate(lons_u)}
+
+        raw = np.full((nt, len(lats_u), len(lons_u)), np.nan, dtype=np.float32)
+        for f in feats:
+            lo = round(float(f["geometry"]["coordinates"][0]), 4)
+            la = round(float(f["geometry"]["coordinates"][1]), 4)
+            rr, cc = lat_idx[la], lon_idx[lo]
+            pmap = (f.get("properties") or {}).get("parameter", {}).get(param_name, {})
+            for k, ymk in enumerate(ym_keys):
+                v = pmap.get(ymk)
+                if v is not None and float(v) > -900.0:
+                    raw[k, rr, cc] = float(v)
+
+        # Rellenar meses extremos faltantes (ej. CERES 1981-1983 o rezago 2-3m) con su normal mensual 1991-2020
+        for m in range(1, 13):
+            m_all = months_arr == m
+            m_norm = m_all & (years_arr >= 1991) & (years_arr <= 2020)
+            slice_norm = raw[m_norm]
+            clim_m = np.nanmean(slice_norm, axis=0) if np.any(np.isfinite(slice_norm)) else np.full((len(lats_u), len(lons_u)), default_fill, dtype=np.float32)
+            clim_m = np.where(np.isfinite(clim_m), clim_m, default_fill)
+            for k in np.where(m_all)[0]:
+                nan_mask = ~np.isfinite(raw[k])
+                if np.any(nan_mask):
+                    raw[k] = np.where(nan_mask, clim_m, raw[k])
+
+        src_lats = np.array(lats_u, dtype=np.float32)
+        src_lons = np.array(lons_u, dtype=np.float32)
+        out = np.zeros((nt, NATIVE_H, NATIVE_W), dtype=np.float32)
+        for k in range(nt):
+            out[k] = resample_regular_to_grid(raw[k], src_lats, src_lons, dst_lat2d, dst_lon2d, order=1)
+        return out
+
+    print(f"Descargando serie histórica mensual real NASA POWER MERRA-2/CERES ({start_y}-01 a {end_y:04d}-{end_m:02d}, 80 nodos sobre Guatemala)...", flush=True)
+    tmax = _fetch_param_grid("T2M_MAX", 28.0)
+    tmin = _fetch_param_grid("T2M_MIN", 18.0)
+    tdew = _fetch_param_grid("T2MDEW", 17.0)
+    ppt_day = np.maximum(0.0, _fetch_param_grid("PRECTOTCORR", 4.0))
+    rs = np.clip(_fetch_param_grid("ALLSKY_SFC_SW_DWN", 19.0), 6.0, 30.0)
+    u2 = np.clip(_fetch_param_grid("WS2M", 2.0), 0.5, 10.0)
+
+    # Convertir PRECTOTCORR (mm/día) -> acumulado mensual (mm/mes) y T2MDEW (°C) -> ea (kPa, Tetens FAO-56)
+    ndays_vec = np.array([calendar.monthrange(y, m)[1] for y, m in dates], dtype=np.float32)[:, None, None]
+    ppt = np.maximum(0.0, ppt_day * ndays_vec).astype(np.float32)
+    ea = np.clip(0.6108 * np.exp((17.27 * tdew) / (tdew + 237.3)), 0.15, 4.2).astype(np.float32)
+
+    print(f"✓ Cubo histórico mensual real NASA POWER MERRA-2/CERES ensamblado ({nt} meses, 80 nodos sobre Guatemala).", flush=True)
+    return {
+        "years": years_arr,
+        "months": months_arr,
+        "ppt": ppt,
+        "tmax": tmax.astype(np.float32),
+        "tmin": tmin.astype(np.float32),
+        "ea": ea,
+        "rs": rs.astype(np.float32),
+        "u2": u2.astype(np.float32),
+        "source": "NASA POWER Reanalysis (MERRA-2 10x8 + CERES, 1981-presente)",
+    }
+
+
 def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: int):
     """
     Descarga series históricas reales ERA5-Land (1981-presente) vía Open-Meteo Archive
@@ -942,12 +1041,16 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
         }
         print(f"✓ Serie base TerraClimate ensamblada ({nt_tc} meses nativos leídos).", flush=True)
     except Exception as exc:
-        print(f"Aviso TerraClimate OPeNDAP ({type(exc).__name__}); consultando serie espacial real ERA5-Land 1981-presente.", flush=True)
+        print(f"Aviso TerraClimate OPeNDAP ({type(exc).__name__}); consultando reanálisis mensual real NASA POWER (MERRA-2 / CERES, 1981-presente)...", flush=True)
         try:
-            cube = fetch_era5_open_meteo_spatial_cube(elev_5km, end_y, end_m)
-        except Exception as exc2:
-            print(f"Aviso ERA5-Land Archive ({type(exc2).__name__}); usando respaldo regional parametrizado.", flush=True)
-            cube = build_parametric_historical_cube(elev_5km, end_y, end_m)
+            cube = fetch_nasa_power_spatial_cube(elev_5km, end_y, end_m)
+        except Exception as exc_np:
+            print(f"Aviso NASA POWER ({type(exc_np).__name__}: {exc_np}); intentando ERA5-Land Archive...", flush=True)
+            try:
+                cube = fetch_era5_open_meteo_spatial_cube(elev_5km, end_y, end_m)
+            except Exception as exc2:
+                print(f"Aviso ERA5-Land Archive ({type(exc2).__name__}: {exc2}); usando respaldo regional parametrizado.", flush=True)
+                cube = build_parametric_historical_cube(elev_5km, end_y, end_m)
 
     # Sobreescribir los últimos 24 meses de precipitación con CHIRPS v3.0 (respaldo v2.0) HTTP directo (~5 km UCSB)
     if rasterio is not None and requests is not None:

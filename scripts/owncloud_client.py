@@ -43,6 +43,7 @@ OC_FOLDERS = {
     "icc_root": "05_ICC",
     "icc_historico": "05_ICC/01_HISTORICO",
     "icc_integrado": "05_ICC/02_INTEGRADO_ANACAFE_ICC",
+    "fichas_metadatos": "06_FICHAS_METADATOS",
 }
 
 # Taxonomía raíz CLIMA (Spaces > SIG > CLIMA)

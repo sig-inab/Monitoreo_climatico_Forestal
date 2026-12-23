@@ -145,17 +145,26 @@ def package_layer_zip(
     updated_iso: str,
     horizon_tag: str = None,
 ) -> str:
-    """Crea un ZIP con el GeoTIFF de la capa y su README individual exclusivo."""
+    """Crea un ZIP con el GeoTIFF de la capa y su Ficha Técnica de Metadatos ISO 19115 en PDF."""
     os.makedirs(os.path.dirname(out_zip_path), exist_ok=True)
-    docs = load_layer_docs(repo_root)
-    readme_txt = build_layer_readme_text(layer_key, docs, updated_iso, horizon_tag=horizon_tag)
+    base_key = layer_key.split("_")[0] if "_" in layer_key else layer_key
+    fichas_dir = os.path.join(repo_root, "data", "metadata", "fichas_pdf")
+    pdf_candidates = [
+        os.path.join(fichas_dir, f"Ficha_Metadatos_{layer_key}_INAB.pdf"),
+        os.path.join(fichas_dir, f"Ficha_Metadatos_{base_key}_INAB.pdf"),
+    ]
+    pdf_src = next((p for p in pdf_candidates if os.path.exists(p) and os.path.getsize(p) > 1024), None)
 
     tif_arcname = f"{layer_key}_250m.tif"
-    readme_arcname = f"README_{layer_key}.txt"
 
     with zipfile.ZipFile(out_zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         zf.write(tif_path, arcname=tif_arcname)
-        zf.writestr(readme_arcname, readme_txt.encode("utf-8"))
+        if pdf_src:
+            zf.write(pdf_src, arcname=f"Ficha_Metadatos_{layer_key}_INAB.pdf")
+        else:
+            docs = load_layer_docs(repo_root)
+            readme_txt = build_layer_readme_text(layer_key, docs, updated_iso, horizon_tag=horizon_tag)
+            zf.writestr(f"README_{layer_key}.txt", readme_txt.encode("utf-8"))
     return out_zip_path
 
 
@@ -572,25 +581,12 @@ def build_layer_metadata_html(
 </html>"""
 
 
-def export_layer_metadata_pdf(
-    layer_key: str,
-    out_pdf_path: str,
-    repo_root: str,
-    updated_iso: str = None,
-    horizon_tag: str = None,
-) -> str:
-    """Genera la ficha técnica de metadatos PDF ISO 19115 con membrete oficial INAB + AstrOnium."""
-    import functools
-    import http.server
-    import socketserver
-    import threading
-    from playwright.sync_api import sync_playwright
-
-    docs = load_layer_docs(repo_root)
-    if not updated_iso:
-        updated_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    html_str = build_layer_metadata_html(layer_key, docs, updated_iso, horizon_tag=horizon_tag)
-
+def build_inab_pdf_templates(repo_root: str) -> tuple:
+    """
+    Construye el encabezado y pie de página institucional oficial INAB + AstrOnium
+    de borde a borde para cualquier PDF generado con Playwright Chromium.
+    Retorna (header_template, footer_template, margin_dict).
+    """
     hdr_jpg = os.path.join(repo_root, "assets", "membrete", "encabezado_inab_astronium.jpg")
     ftr_png = os.path.join(repo_root, "assets", "membrete", "pie_inab.png")
     hdr_uri = _img_to_data_uri(hdr_jpg, "image/jpeg")
@@ -610,54 +606,100 @@ def export_layer_metadata_pdf(
         f"<img src='{ftr_uri}' style='width:100%;height:auto;display:block;' />"
         "</div>"
     )
+    margins = {"top": "34mm", "bottom": "21mm", "left": "0mm", "right": "0mm"}
+    return header_tpl, footer_tpl, margins
+
+
+def export_layer_metadata_pdf(
+    layer_key: str,
+    out_pdf_path: str,
+    repo_root: str,
+    updated_iso: str = None,
+    horizon_tag: str = None,
+) -> str:
+    """Genera una ficha técnica de metadatos PDF ISO 19115 con membrete oficial INAB + AstrOnium."""
+    from playwright.sync_api import sync_playwright
+
+    docs = load_layer_docs(repo_root)
+    if not updated_iso:
+        updated_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    html_str = build_layer_metadata_html(layer_key, docs, updated_iso, horizon_tag=horizon_tag)
+    header_tpl, footer_tpl, margins = build_inab_pdf_templates(repo_root)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_pdf_path)), exist_ok=True)
-    tmp_name = f"_tmp_meta_{layer_key}_{os.getpid()}.html"
-    tmp_html = os.path.join(repo_root, tmp_name)
-    with open(tmp_html, "w", encoding="utf-8") as fh:
-        fh.write(html_str)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 840, "height": 1120}, device_scale_factor=2)
+        page = ctx.new_page()
+        page.set_content(html_str, wait_until="load")
+        page.wait_for_timeout(120)
+        page.pdf(
+            path=out_pdf_path,
+            format="Letter",
+            print_background=True,
+            margin=margins,
+            display_header_footer=True,
+            header_template=header_tpl,
+            footer_template=footer_tpl,
+        )
+        browser.close()
+    return out_pdf_path
 
-    class _Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, format, *args):
-            pass
 
-    handler = functools.partial(_Quiet, directory=repo_root)
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
-    port = httpd.server_address[1]
-    t = threading.Thread(target=httpd.serve_forever, daemon=True)
-    t.start()
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch()
-            ctx = browser.new_context(viewport={"width": 840, "height": 1120}, device_scale_factor=2)
-            page = ctx.new_page()
-            page.goto(f"http://127.0.0.1:{port}/{tmp_name}", wait_until="networkidle", timeout=30000)
-            page.wait_for_timeout(150)
+def export_all_layer_metadata_pdfs(
+    repo_root: str,
+    out_dir: str = None,
+    updated_iso: str = None,
+) -> list:
+    """
+    Genera en lote todas las fichas técnicas PDF ISO 19115 de data/metadata/layer_docs.json
+    reutilizando una sola instancia de Chromium (~10–15 s en total para las 34 capas).
+    """
+    from playwright.sync_api import sync_playwright
+
+    docs = load_layer_docs(repo_root)
+    layers_map = docs.get("layers", {})
+    if not updated_iso:
+        updated_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    out_dir = out_dir or os.path.join(repo_root, "data", "metadata", "fichas_pdf")
+    os.makedirs(out_dir, exist_ok=True)
+
+    header_tpl, footer_tpl, margins = build_inab_pdf_templates(repo_root)
+    generated = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 840, "height": 1120}, device_scale_factor=2)
+        page = ctx.new_page()
+        for idx, layer_key in enumerate(layers_map.keys(), start=1):
+            html_str = build_layer_metadata_html(layer_key, docs, updated_iso)
+            out_pdf = os.path.join(out_dir, f"Ficha_Metadatos_{layer_key}_INAB.pdf")
+            page.set_content(html_str, wait_until="load")
             page.pdf(
-                path=out_pdf_path,
+                path=out_pdf,
                 format="Letter",
                 print_background=True,
-                margin={"top": "34mm", "bottom": "21mm", "left": "0mm", "right": "0mm"},
+                margin=margins,
                 display_header_footer=True,
                 header_template=header_tpl,
                 footer_template=footer_tpl,
             )
-            browser.close()
-    finally:
-        httpd.shutdown()
-        if os.path.exists(tmp_html):
-            os.remove(tmp_html)
-    return out_pdf_path
+            generated.append(out_pdf)
+            print(f"  [{idx:02d}/{len(layers_map)}] {os.path.basename(out_pdf)} ({os.path.getsize(out_pdf)/1024:.0f} KB)", flush=True)
+        browser.close()
+    return generated
 
 
 if __name__ == "__main__":
     import argparse
     import sys
 
-    parser = argparse.ArgumentParser(description="Genera una ficha técnica de metadatos PDF de ejemplo para una capa")
-    parser.add_argument("--sample-pdf", default="temp", help="Clave de capa en data/metadata/layer_docs.json (ej. temp, precip, spei3)")
+    parser = argparse.ArgumentParser(description="Genera fichas técnicas de metadatos PDF ISO 19115 para capas AstrOnium")
+    parser.add_argument("--sample-pdf", default="", help="Genera una sola ficha de ejemplo (ej. temp, precip, spei3)")
+    parser.add_argument("--all-pdfs", action="store_true", help="Genera las 34 fichas PDF ISO 19115 en data/metadata/fichas_pdf/")
     parser.add_argument("--out-dir", default="", help="Directorio local de salida")
-    parser.add_argument("--upload", action="store_true", help="Subir el PDF de ejemplo a PRODUCTOS_BOLETIN/{period_id}/05_BOLETIN_PDF/")
+    parser.add_argument("--upload", action="store_true", help="Subir ficha de ejemplo a PRODUCTOS_BOLETIN/{period_id}/05_BOLETIN_PDF/")
+    parser.add_argument("--upload-fichas", action="store_true", help="Subir todas las fichas generadas a ownCloud GITHUB/06_FICHAS_METADATOS/")
     args = parser.parse_args()
 
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -669,17 +711,31 @@ if __name__ == "__main__":
         except Exception:
             pass
 
-    out_dir = args.out_dir or os.path.join(repo_root, "tmp_meta_pdf")
-    os.makedirs(out_dir, exist_ok=True)
-    out_pdf = os.path.join(out_dir, f"Ejemplo_Ficha_Metadatos_{args.sample_pdf}_250m_INAB.pdf")
-    export_layer_metadata_pdf(args.sample_pdf, out_pdf, repo_root)
-    print(f"✓ PDF de metadatos generado: {os.path.basename(out_pdf)} ({os.path.getsize(out_pdf)/1024:.0f} KB)", flush=True)
-
-    if args.upload:
-        sys.path.insert(0, os.path.join(repo_root, "scripts"))
-        from owncloud_client import upload_files_to_clima
-        remote_dir = f"PRODUCTOS_BOLETIN/{period_id}/05_BOLETIN_PDF"
-        ok = upload_files_to_clima([{"local_path": out_pdf, "remote_dir": remote_dir}], max_total_seconds=90)
-        print(f"✓ ownCloud [{remote_dir}] sincronizado: {ok}/1 ficha ejemplo.", flush=True)
-        if ok < 1:
-            sys.exit(1)
+    if args.all_pdfs:
+        out_dir = args.out_dir or os.path.join(repo_root, "data", "metadata", "fichas_pdf")
+        pdfs = export_all_layer_metadata_pdfs(repo_root, out_dir=out_dir)
+        print(f"✓ {len(pdfs)} fichas técnicas PDF ISO 19115 generadas en {out_dir}.", flush=True)
+        if args.upload_fichas and pdfs:
+            sys.path.insert(0, os.path.join(repo_root, "scripts"))
+            from owncloud_client import OC_FOLDERS, upload_files_to_owncloud
+            remote_dir = OC_FOLDERS["fichas_metadatos"]
+            items = [{"local_path": p, "remote_dir": remote_dir} for p in pdfs]
+            ok = upload_files_to_owncloud(items, max_total_seconds=240)
+            print(f"✓ ownCloud [GITHUB/{remote_dir}] sincronizado: {ok}/{len(items)} fichas PDF ISO 19115.", flush=True)
+            if ok < len(items):
+                sys.exit(1)
+    else:
+        layer_k = args.sample_pdf or "temp"
+        out_dir = args.out_dir or os.path.join(repo_root, "tmp_meta_pdf")
+        os.makedirs(out_dir, exist_ok=True)
+        out_pdf = os.path.join(out_dir, f"Ejemplo_Ficha_Metadatos_{layer_k}_250m_INAB.pdf")
+        export_layer_metadata_pdf(layer_k, out_pdf, repo_root)
+        print(f"✓ PDF de metadatos generado: {os.path.basename(out_pdf)} ({os.path.getsize(out_pdf)/1024:.0f} KB)", flush=True)
+        if args.upload:
+            sys.path.insert(0, os.path.join(repo_root, "scripts"))
+            from owncloud_client import upload_files_to_clima
+            remote_dir = f"PRODUCTOS_BOLETIN/{period_id}/05_BOLETIN_PDF"
+            ok = upload_files_to_clima([{"local_path": out_pdf, "remote_dir": remote_dir}], max_total_seconds=90)
+            print(f"✓ ownCloud [{remote_dir}] sincronizado: {ok}/1 ficha ejemplo.", flush=True)
+            if ok < 1:
+                sys.exit(1)
