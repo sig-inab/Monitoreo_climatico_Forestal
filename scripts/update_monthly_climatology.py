@@ -690,9 +690,9 @@ def build_parametric_historical_cube(elev_5km: np.ndarray, end_year: int, end_mo
 def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: int):
     """
     Descarga series históricas reales ERA5-Land (1981-presente) vía Open-Meteo Archive
-    sobre una malla espacial real de 5x5 (25 celdas cubriendo Petén, Franja Transversal,
+    sobre una malla espacial real de 9x9 (81 nodos a ~0.5° cubriendo Petén, Franja Transversal,
     Corredor Seco, Bocacosta, Altiplano y Costa Sur) para garantizar gradientes espaciales
-    100% reales en SPEI-3/6/12, SPI-3/12, BHC y ET0 FAO-56.
+    100% reales en Anomalía Térmica (ΔT), SPEI-3/6/12, SPI-3/12, BHC y ET0 FAO-56.
     """
     if requests is None:
         return None
@@ -701,8 +701,9 @@ def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: 
     start_str = f"{start_y:04d}-01-01"
     end_str = f"{end_y:04d}-{end_m:02d}-{last_day:02d}"
 
-    g_lats = np.linspace(17.80, 13.80, 5, dtype=np.float32)
-    g_lons = np.linspace(-92.20, -88.20, 5, dtype=np.float32)
+    grid_n = 9
+    g_lats = np.linspace(17.80, 13.80, grid_n, dtype=np.float32)
+    g_lons = np.linspace(-92.20, -88.20, grid_n, dtype=np.float32)
     pts = [(float(la), float(lo)) for la in g_lats for lo in g_lons]
 
     dates = []
@@ -714,15 +715,16 @@ def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: 
             dates.append((y, m))
 
     nt = len(dates)
-    ppt_c = np.zeros((nt, 5, 5), dtype=np.float32)
-    et0_c = np.zeros((nt, 5, 5), dtype=np.float32)
-    tmax_c = np.zeros((nt, 5, 5), dtype=np.float32)
-    tmin_c = np.zeros((nt, 5, 5), dtype=np.float32)
+    ppt_c = np.zeros((nt, grid_n, grid_n), dtype=np.float32)
+    et0_c = np.zeros((nt, grid_n, grid_n), dtype=np.float32)
+    tmax_c = np.zeros((nt, grid_n, grid_n), dtype=np.float32)
+    tmin_c = np.zeros((nt, grid_n, grid_n), dtype=np.float32)
 
-    print(f"Descargando serie histórica real ERA5-Land ({start_str} a {end_str}) sobre malla espacial 5x5 de Guatemala...", flush=True)
-    # 5 lotes de 5 puntos (cada lote ~2-3 s, cero sobrecarga)
-    for b0 in range(0, 25, 5):
-        batch = pts[b0:b0 + 5]
+    print(f"Descargando serie histórica real ERA5-Land ({start_str} a {end_str}) sobre malla espacial 9x9 (81 nodos) de Guatemala...", flush=True)
+    # 9 lotes de 9 puntos con reintento/backoff para evitar rate-limit HTTP 429
+    batch_sz = 9
+    for b0 in range(0, len(pts), batch_sz):
+        batch = pts[b0:b0 + batch_sz]
         lat_s = ",".join(f"{p[0]:.2f}" for p in batch)
         lon_s = ",".join(f"{p[1]:.2f}" for p in batch)
         url = (
@@ -732,15 +734,27 @@ def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: 
             "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration"
             "&timezone=UTC"
         )
-        r = requests.get(url, timeout=45)
-        r.raise_for_status()
-        payload = r.json()
+        payload = None
+        last_err = None
+        for attempt in range(4):
+            try:
+                r = requests.get(url, timeout=75)
+                if r.status_code in (429, 500, 502, 503, 504):
+                    last_err = RuntimeError(f"HTTP {r.status_code}")
+                    time.sleep(2.5 * (attempt + 1))
+                    continue
+                r.raise_for_status()
+                payload = r.json()
+                break
+            except Exception as exc_req:
+                last_err = exc_req
+                time.sleep(2.0 * (attempt + 1))
         if not isinstance(payload, list) or len(payload) != len(batch):
-            raise RuntimeError("Respuesta inesperada en Open-Meteo Archive ERA5")
+            raise RuntimeError(f"Respuesta inesperada en Open-Meteo Archive ERA5 (lote {b0 // batch_sz + 1}): {last_err}")
 
         for j, item in enumerate(payload):
             idx_pt = b0 + j
-            rr, cc = divmod(idx_pt, 5)
+            rr, cc = divmod(idx_pt, grid_n)
             dly = item.get("daily", {})
             times = dly.get("time") or []
             p_arr = dly.get("precipitation_sum") or []
@@ -779,6 +793,8 @@ def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: 
             tmax_c[:, rr, cc] = (tx_sum / valid_c).astype(np.float32)
             tmin_c[:, rr, cc] = (tn_sum / valid_c).astype(np.float32)
 
+        time.sleep(0.8)
+
     dst_lat2d, dst_lon2d = np.meshgrid(NATIVE_LATS, NATIVE_LONS, indexing="ij")
     ppt = np.zeros((nt, NATIVE_H, NATIVE_W), dtype=np.float32)
     et0 = np.zeros((nt, NATIVE_H, NATIVE_W), dtype=np.float32)
@@ -791,7 +807,7 @@ def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: 
         tmax[k] = resample_regular_to_grid(tmax_c[k], g_lats, g_lons, dst_lat2d, dst_lon2d, order=1)
         tmin[k] = resample_regular_to_grid(tmin_c[k], g_lats, g_lons, dst_lat2d, dst_lon2d, order=1)
 
-    print(f"✓ Cubo histórico espacial real ERA5-Land ensamblado ({nt} meses, 25 regiones de Guatemala).", flush=True)
+    print(f"✓ Cubo histórico espacial real ERA5-Land ensamblado ({nt} meses, malla 9x9 = 81 nodos sobre Guatemala).", flush=True)
     return {
         "years": np.array([d[0] for d in dates], dtype=np.int32),
         "months": np.array([d[1] for d in dates], dtype=np.int32),
@@ -802,16 +818,17 @@ def fetch_era5_open_meteo_spatial_cube(elev_5km: np.ndarray, end_y: int, end_m: 
         "ea": np.full_like(tmax, 1.8, dtype=np.float32),
         "rs": np.full_like(tmax, 19.0, dtype=np.float32),
         "u2": np.full_like(tmax, 2.0, dtype=np.float32),
-        "source": "ERA5-Land Reanalysis (1981-presente) + CHIRPS v2.0 HTTP (~5 km)",
+        "source": "ERA5-Land Reanalysis 9x9 (1981-presente) + CHIRPS v3.0 HTTP (~5 km)",
     }
 
 
 def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.ndarray, ref_date_utc: datetime.date, offline: bool = False):
     """
-    Obtiene el cubo histórico mensual 1961-presente a ~5 km (83x83) combinando:
+    Obtiene el cubo histórico mensual 1961/1981-presente a ~5 km (83x83) combinando:
       1) TerraClimate OPeNDAP (1961-último año publicado, ~4 km: ppt, tmax, tmin, vap, srad, ws)
-      2) Sobreescritura/extensión de los últimos 36 meses con CHIRPS v2.0 HTTP mensual (~5 km)
-      3) Caché comprimido (.npz) en .cache/clim_gt para ejecuciones subsecuentes en <20 s.
+      2) Respaldo primario real: ERA5-Land Reanalysis sobre malla espacial 9x9 (81 nodos, 1981-presente)
+      3) Sobreescritura/extensión de los últimos 24 meses con CHIRPS v3.0 HTTP mensual (~5 km)
+      4) Caché comprimido (.npz) en .cache/clim_gt (NUNCA almacena ni reutiliza respaldos Offline sintéticos).
     """
     os.makedirs(cache_dir, exist_ok=True)
     # Determinar el último mes cerrado (o el mes previo a ref_date_utc)
@@ -822,20 +839,31 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
     if offline:
         return build_parametric_historical_cube(elev_5km, end_y, end_m)
 
-    cache_npz = os.path.join(cache_dir, "gt_monthly_cube_5km_1961_present.npz")
+    cache_npz = os.path.join(cache_dir, "gt_monthly_cube_5km_1961_present_v4.npz")
     cube = None
 
     if os.path.exists(cache_npz):
         try:
             d = np.load(cache_npz, allow_pickle=False)
-            if int(d["years"][-1]) == end_y and int(d["months"][-1]) == end_m:
-                print(f"✓ Cubo histórico 1961-{end_y:04d}-{end_m:02d} (~5 km) cargado desde caché.", flush=True)
-                return {
+            src_cached = str(d["source"])
+            is_synthetic = ("Offline" in src_cached) or ("Parametrizado" in src_cached)
+            if is_synthetic:
+                print("⚠ Caché histórico contenía respaldo sintético Offline; descartando para consultar datos reales.", flush=True)
+                try:
+                    os.remove(cache_npz)
+                except OSError:
+                    pass
+            elif int(d["years"][-1]) == end_y and int(d["months"][-1]) == end_m:
+                print(f"✓ Cubo histórico real ({src_cached}) hasta {end_y:04d}-{end_m:02d} (~5 km) cargado desde caché.", flush=True)
+                res_cached = {
                     "years": d["years"], "months": d["months"],
                     "ppt": d["ppt"], "tmax": d["tmax"], "tmin": d["tmin"],
                     "ea": d["ea"], "rs": d["rs"], "u2": d["u2"],
-                    "source": str(d["source"]),
+                    "source": src_cached,
                 }
+                if "et0_precomputed" in d.files:
+                    res_cached["et0_precomputed"] = d["et0_precomputed"]
+                return res_cached
         except Exception:
             pass
 
@@ -980,16 +1008,22 @@ def fetch_or_load_historical_cube(cache_dir: str, raw_dir: str, elev_5km: np.nda
             cube["source"] = f"{cube['source']} + {chirps_mon_ver}"
             print(f"✓ {chirps_mon_ver} mensual HTTP actualizado sobre {hits} meses recientes (~5 km).", flush=True)
 
-    try:
-        np.savez_compressed(
-            cache_npz,
-            years=cube["years"], months=cube["months"],
-            ppt=cube["ppt"], tmax=cube["tmax"], tmin=cube["tmin"],
-            ea=cube["ea"], rs=cube["rs"], u2=cube["u2"],
-            source=np.array(cube["source"]),
-        )
-    except Exception:
-        pass
+    is_synthetic = ("Offline" in str(cube.get("source", ""))) or ("Parametrizado" in str(cube.get("source", "")))
+    if not is_synthetic:
+        try:
+            save_kwargs = dict(
+                years=cube["years"], months=cube["months"],
+                ppt=cube["ppt"], tmax=cube["tmax"], tmin=cube["tmin"],
+                ea=cube["ea"], rs=cube["rs"], u2=cube["u2"],
+                source=np.array(cube["source"]),
+            )
+            if "et0_precomputed" in cube:
+                save_kwargs["et0_precomputed"] = cube["et0_precomputed"]
+            np.savez_compressed(cache_npz, **save_kwargs)
+        except Exception:
+            pass
+    else:
+        print("⚠ Respaldo Offline NO se guarda en caché para garantizar recuperación automática de datos reales.", flush=True)
 
     return cube
 
@@ -1212,8 +1246,9 @@ def run_monthly_climatology_pipeline(repo_root: str = None, offline: bool = Fals
             elif key == "martonne":
                 arr_30m = np.clip(smooth_30m * oro_mod, 0.0, 350.0)
             elif key == "anomaliaLst":
-                elev_therm = np.clip(1.0 + 0.00015 * delta_elev_30m, 0.82, 1.22)
-                arr_30m = np.clip(smooth_30m * elev_therm, -5.0, 5.0)
+                # En una anomalía térmica (ΔT = T_mes − T_normal), el gradiente altitudinal estático
+                # se cancela físicamente al restar ambos campos; se preserva el remuestreo bilineal puro.
+                arr_30m = np.clip(smooth_30m, -5.0, 5.0)
             else:
                 arr_30m = smooth_30m
 
