@@ -160,171 +160,156 @@ def package_layer_zip(
 
 
 LAYER_METADATA_PDF_CSS = """
-  @page { size: letter portrait; margin: 10mm 10mm 12mm 10mm; }
+  @page { size: letter portrait; margin: 34mm 0mm 21mm 0mm; }
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     background: #ffffff;
     color: #0f172a;
     font-family: 'Segoe UI', Arial, sans-serif;
-    font-size: 10.2px;
-    line-height: 1.42;
+    font-size: 9.2px;
+    line-height: 1.34;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .astronium-cover-logo {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 70px;
-    padding: 0 0 8px 0;
-    margin: 0 0 9px 0;
-    border-bottom: 1.5px solid #e2e8f0;
-  }
-  .astronium-cover-logo img.logo-astronium { height: 58px; width: auto; object-fit: contain; display: block; }
-  .astronium-cover-logo img.logo-inab {
-    position: absolute;
-    right: 2px;
-    top: 50%;
-    transform: translateY(-54%);
-    height: 68px;
-    width: auto;
-    object-fit: contain;
-    display: block;
+  .page-body {
+    padding: 0mm 11mm 0mm 11mm;
   }
   .hero {
     background: #f8fafc;
-    border: 1.5px solid #cbd5e1;
-    border-left: 5px solid #4d7c0f;
-    border-radius: 9px;
-    padding: 11px 14px;
-    margin-bottom: 9px;
+    border: 1.2px solid #cbd5e1;
+    border-left: 5px solid #06aa15;
+    border-radius: 7px;
+    padding: 7px 11px;
+    margin-bottom: 6px;
     break-inside: avoid;
   }
   .eyebrow {
-    font-size: 8.4px;
+    font-size: 7.7px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.055em;
-    color: #3f6212;
-    margin-bottom: 3px;
+    letter-spacing: 0.05em;
+    color: #047857;
+    margin-bottom: 1.5px;
   }
-  .hero h1 { margin: 0 0 4px 0; font-size: 16px; line-height: 1.22; color: #0f172a; }
-  .hero p.sub { margin: 0; font-size: 9.9px; color: #334155; }
+  .hero h1 { margin: 0 0 2px 0; font-size: 14.5px; line-height: 1.18; color: #0f172a; }
+  .hero p.sub { margin: 0; font-size: 9px; color: #334155; }
   .meta-strip {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 8px;
-    padding-top: 7px;
+    gap: 4px;
+    margin-top: 5px;
+    padding-top: 4.5px;
     border-top: 1px solid #cbd5e1;
   }
   .meta-chip {
     background: #ffffff;
     border: 1px solid #cbd5e1;
     border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 8.7px;
+    padding: 1px 7px;
+    font-size: 8px;
     color: #334155;
   }
-  .meta-chip strong { color: #3f6212; }
+  .meta-chip strong { color: #047857; }
 
   .sec-head {
-    font-size: 9.8px;
+    font-size: 8.8px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #3f6212;
-    border-bottom: 1.5px solid #4d7c0f;
-    padding-bottom: 2px;
-    margin: 9px 0 6px 0;
+    color: #1e3a5f;
+    border-bottom: 1.5px solid #06aa15;
+    padding-bottom: 1.5px;
+    margin: 6px 0 4.5px 0;
     break-after: avoid;
   }
 
   .kv-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 8px;
+    gap: 4px;
+    margin-bottom: 5.5px;
     break-inside: avoid;
+  }
+  .kv-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .kv-box {
     background: #f8fafc;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 5.5px 8px;
+    border-radius: 5px;
+    padding: 3.5px 6.5px;
   }
   .kv-box.full { grid-column: 1 / -1; }
   .kv-k {
-    font-size: 8px;
+    font-size: 7.2px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.035em;
     color: #475569;
-    margin-bottom: 2px;
+    margin-bottom: 1px;
   }
-  .kv-v { font-size: 9.3px; color: #0f172a; line-height: 1.35; }
+  .kv-v { font-size: 8.4px; color: #0f172a; line-height: 1.28; }
 
   .formula-box {
     background: #f7fee7;
     border: 1px solid #a3e635;
     border-left: 4px solid #4d7c0f;
-    border-radius: 7px;
-    padding: 7px 10px;
-    margin-bottom: 8px;
+    border-radius: 6px;
+    padding: 5px 8px;
+    margin-bottom: 5.5px;
     break-inside: avoid;
   }
   .formula-lbl {
-    font-size: 8.2px;
+    font-size: 7.4px;
     font-weight: 800;
     text-transform: uppercase;
     color: #3f6212;
     letter-spacing: 0.04em;
-    margin-bottom: 4px;
+    margin-bottom: 2.5px;
   }
   .formula-code {
     background: #ffffff;
     border: 1px solid #bef264;
-    border-radius: 5px;
-    padding: 5px 8px;
+    border-radius: 4px;
+    padding: 3.5px 6.5px;
     font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 9.8px;
+    font-size: 8.9px;
     font-weight: 700;
     color: #0f172a;
-    margin-bottom: 5px;
+    margin-bottom: 3px;
     word-break: break-word;
   }
-  .formula-vars { font-size: 9.1px; color: #334155; line-height: 1.38; }
+  .formula-vars { font-size: 8.3px; color: #334155; line-height: 1.3; }
   .formula-vars strong { color: #0f172a; }
 
   .method-card {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    padding: 8px 10px;
-    margin-bottom: 8px;
-    font-size: 9.4px;
+    border-radius: 6px;
+    padding: 5.5px 8px;
+    margin-bottom: 5.5px;
+    font-size: 8.5px;
     color: #1e293b;
-    line-height: 1.42;
+    line-height: 1.34;
     break-inside: avoid;
   }
   .grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 6px;
+    margin-bottom: 5.5px;
     break-inside: avoid;
   }
   .note-box {
     background: #f8fafc;
     border: 1px solid #cbd5e1;
-    border-top: 3px solid #4d7c0f;
-    border-radius: 7px;
-    padding: 7px 9px;
-    font-size: 9.2px;
+    border-top: 2.5px solid #06aa15;
+    border-radius: 6px;
+    padding: 5px 7.5px;
+    font-size: 8.3px;
     color: #1e293b;
-    line-height: 1.38;
+    line-height: 1.32;
   }
   .note-box.limit {
     background: #fff7ed;
@@ -333,55 +318,61 @@ LAYER_METADATA_PDF_CSS = """
     color: #7c2d12;
   }
   .note-title {
-    font-size: 8.6px;
+    font-size: 7.7px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #3f6212;
-    margin-bottom: 3px;
+    color: #047857;
+    margin-bottom: 2px;
   }
   .note-box.limit .note-title { color: #9a3412; }
 
   .cite-box {
     background: #f1f5f9;
     border: 1px solid #cbd5e1;
-    border-left: 3.5px solid #0284c7;
-    border-radius: 0 6px 6px 0;
-    padding: 6.5px 9px;
-    margin-bottom: 7px;
-    font-size: 9px;
+    border-left: 3.5px solid #0182c4;
+    border-radius: 0 5px 5px 0;
+    padding: 4.5px 7.5px;
+    margin-bottom: 5px;
+    font-size: 8.2px;
     color: #1e293b;
-    line-height: 1.38;
+    line-height: 1.3;
     break-inside: avoid;
   }
   .cite-box strong { color: #0f172a; }
 
   .notice {
     background: #f7fee7;
-    border: 1.5px solid #84cc16;
-    border-radius: 7px;
-    padding: 6.5px 9px;
-    font-size: 8.8px;
+    border: 1.2px solid #84cc16;
+    border-radius: 5px;
+    padding: 4.5px 7.5px;
+    font-size: 8.1px;
     color: #1e293b;
-    line-height: 1.36;
+    line-height: 1.3;
     break-inside: avoid;
   }
   .notice strong { color: #3f6212; }
 
   .sig-bar {
-    margin-top: 7px;
-    padding: 5px 9px;
+    margin-top: 5px;
+    padding: 4px 7.5px;
     background: #f8fafc;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 5px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 8.5px;
+    font-size: 7.9px;
     color: #334155;
     break-inside: avoid;
   }
 """
+
+
+def _img_to_data_uri(path: str, mime: str) -> str:
+    import base64
+    with open(path, "rb") as fh:
+        return f"data:{mime};base64,{base64.b64encode(fh.read()).decode('ascii')}"
 
 
 def build_layer_metadata_html(
@@ -430,7 +421,33 @@ def build_layer_metadata_html(
         "licencia_uso",
         "Uso institucional, técnico y académico con atribución obligatoria al INAB y fuentes primarias.",
     )
-    proy = meta.get("proyeccion_geotiff", "WGS 84 (EPSG:4326)")
+    proy = info.get("sistema_referencia", meta.get("proyeccion_geotiff", "WGS 84 (EPSG:4326)"))
+
+    # Campos formales ISO 19115-1:2014 / ISO 19115-2:2019
+    idioma_recurso = info.get("idioma_recurso", meta.get("idioma_recurso", "Español (es / spa) · Codificación UTF-8"))
+    escala_umm = info.get(
+        "escala_umm",
+        "Escala de referencia 1:500,000 (análisis nacional/regional) · UMM: 6.25 ha (1 píxel = 250 m × 250 m)",
+    )
+    metodo_ref = info.get(
+        "metodo_referencia_espacial",
+        "Ráster / Malla regular (Grid — MD_GridSpatialRepresentation, 1840 × 1840 celdas)",
+    )
+    tipo_geom = info.get("tipo_geometria", "Celdas regulares (píxel cuadrado continuo de 250 m × 250 m)")
+    entidad_atrib = info.get(
+        "entidad_atributos",
+        f"Banda 1 (Float32, DEFLATE): valor continuo de {nombre} en {unidad}; NoData = −9999.0.",
+    )
+    estandar_meta = info.get(
+        "estandar_metadato",
+        meta.get("estandar_metadato", "ISO 19115-1:2014 / ISO 19115-2:2019 (Perfil Institucional SIG-INAB)"),
+    )
+
+    archivo_label = (
+        "Servicio WMTS (NASA GIBS)"
+        if layer_key == "ensoGlobal"
+        else ("CSV / JSON (Series REDD+)" if layer_key == "pulsoRedd" else f"{layer_key}_250m.tif")
+    )
 
     formula_html = ""
     if formula:
@@ -451,86 +468,105 @@ def build_layer_metadata_html(
   <style>{LAYER_METADATA_PDF_CSS}</style>
 </head>
 <body>
-  <div class="astronium-cover-logo">
-    <img class="logo-astronium" src="assets/logos/astronium.png" alt="AstrOnium · Monitoreo Climático Forestal" />
-    <img class="logo-inab" src="assets/logos/inab_oficial.png" alt="Instituto Nacional de Bosques (INAB)" />
-  </div>
+  <div class="page-body">
+    <div class="hero">
+      <div class="eyebrow">Instituto Nacional de Bosques (INAB) · Coordinación de Sistemas de Información Geográfica · Ficha Técnica de Metadatos (ISO 19115)</div>
+      <h1>{_html.escape(nombre)}</h1>
+      <p class="sub">{_html.escape(descripcion)}</p>
+      <div class="meta-strip">
+        <span class="meta-chip"><strong>Recurso:</strong> {_html.escape(archivo_label)}</span>
+        <span class="meta-chip"><strong>Módulo:</strong> {_html.escape(dashboard)}</span>
+        <span class="meta-chip"><strong>Unidad:</strong> {_html.escape(unidad)}</span>
+        <span class="meta-chip"><strong>Versión metodológica:</strong> {_html.escape(year_str)} (actualización automatizada)</span>
+      </div>
+    </div>
 
-  <div class="hero">
-    <div class="eyebrow">Instituto Nacional de Bosques (INAB) · Coordinación de Sistemas de Información Geográfica · Ficha Técnica de Metadatos</div>
-    <h1>{_html.escape(nombre)}</h1>
-    <p class="sub">{_html.escape(descripcion)}</p>
-    <div class="meta-strip">
-      <span class="meta-chip"><strong>Archivo GeoTIFF:</strong> {_html.escape(layer_key)}_250m.tif</span>
-      <span class="meta-chip"><strong>Módulo:</strong> {_html.escape(dashboard)}</span>
-      <span class="meta-chip"><strong>Unidad:</strong> {_html.escape(unidad)}</span>
-      <span class="meta-chip"><strong>Corte (UTC):</strong> {_html.escape(updated_iso)}</span>
+    <div class="sec-head">1. Identificación, Referencia Espacial y Perfil ISO 19115</div>
+    <div class="kv-grid cols-3">
+      <div class="kv-box">
+        <div class="kv-k">Idioma del Recurso</div>
+        <div class="kv-v">{_html.escape(idioma_recurso)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Tipo de Geometría</div>
+        <div class="kv-v">{_html.escape(tipo_geom)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Estándar del Metadato</div>
+        <div class="kv-v">{_html.escape(estandar_meta)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Sistema de Referencia Espacial</div>
+        <div class="kv-v">{_html.escape(proy)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Método de Referencia Espacial</div>
+        <div class="kv-v">{_html.escape(metodo_ref)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Escala y Unidad Mínima de Mapeo</div>
+        <div class="kv-v">{_html.escape(escala_umm)}</div>
+      </div>
     </div>
-  </div>
+    <div class="kv-grid">
+      <div class="kv-box">
+        <div class="kv-k">Resolución Nativa del Insumo</div>
+        <div class="kv-v">{_html.escape(res_nat)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Despliegue Cartográfico</div>
+        <div class="kv-v">{_html.escape(res_desp)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Temporalidad y Frecuencia</div>
+        <div class="kv-v">{_html.escape(temporalidad)}</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-k">Período de Referencia</div>
+        <div class="kv-v">{_html.escape(periodo)}</div>
+      </div>
+      <div class="kv-box full">
+        <div class="kv-k">Entidad y Atributos (Estructura de Datos / Bandas)</div>
+        <div class="kv-v">{_html.escape(entidad_atrib)}</div>
+      </div>
+      <div class="kv-box full">
+        <div class="kv-k">Fuentes Primarias</div>
+        <div class="kv-v">{_html.escape(fuentes)}</div>
+      </div>
+      <div class="kv-box full">
+        <div class="kv-k">Sensor / Modelo / Reanálisis</div>
+        <div class="kv-v">{_html.escape(sensor)}</div>
+      </div>
+    </div>
 
-  <div class="sec-head">1. Especificaciones Técnicas y Cartográficas</div>
-  <div class="kv-grid">
-    <div class="kv-box">
-      <div class="kv-k">Resolución Nativa del Insumo</div>
-      <div class="kv-v">{_html.escape(res_nat)}</div>
-    </div>
-    <div class="kv-box">
-      <div class="kv-k">Despliegue Cartográfico</div>
-      <div class="kv-v">{_html.escape(res_desp)}</div>
-    </div>
-    <div class="kv-box">
-      <div class="kv-k">Sistema de Referencia Espacial</div>
-      <div class="kv-v">{_html.escape(proy)}</div>
-    </div>
-    <div class="kv-box">
-      <div class="kv-k">Formato y Codificación</div>
-      <div class="kv-v">GeoTIFF Float32 comprimido DEFLATE (NoData = −9999.0)</div>
-    </div>
-    <div class="kv-box">
-      <div class="kv-k">Temporalidad y Frecuencia</div>
-      <div class="kv-v">{_html.escape(temporalidad)}</div>
-    </div>
-    <div class="kv-box">
-      <div class="kv-k">Período de Referencia</div>
-      <div class="kv-v">{_html.escape(periodo)}</div>
-    </div>
-    <div class="kv-box full">
-      <div class="kv-k">Fuentes Primarias</div>
-      <div class="kv-v">{_html.escape(fuentes)}</div>
-    </div>
-    <div class="kv-box full">
-      <div class="kv-k">Sensor / Modelo / Reanálisis</div>
-      <div class="kv-v">{_html.escape(sensor)}</div>
-    </div>
-  </div>
+    {formula_html}
 
-  {formula_html}
+    <div class="sec-head">2. Linaje y Metodología de Procesamiento y Calibración</div>
+    <div class="method-card">{_html.escape(metodologia)}</div>
 
-  <div class="sec-head">2. Metodología de Procesamiento y Calibración</div>
-  <div class="method-card">{_html.escape(metodologia)}</div>
-
-  <div class="grid-2">
-    <div class="note-box">
-      <div class="note-title">3. Interpretación y Umbrales de Uso Forestal</div>
-      <div>{_html.escape(umbrales)}</div>
+    <div class="grid-2">
+      <div class="note-box">
+        <div class="note-title">3. Interpretación y Umbrales de Uso Forestal</div>
+        <div>{_html.escape(umbrales)}</div>
+      </div>
+      <div class="note-box limit">
+        <div class="note-title">4. Limitaciones Técnicas Conocidas</div>
+        <div>{_html.escape(limitaciones)}</div>
+      </div>
     </div>
-    <div class="note-box limit">
-      <div class="note-title">4. Limitaciones Técnicas Conocidas</div>
-      <div>{_html.escape(limitaciones)}</div>
+
+    <div class="cite-box">
+      <strong>Cita sugerida:</strong> {_html.escape(cita)}
     </div>
-  </div>
 
-  <div class="cite-box">
-    <strong>Cita sugerida:</strong> {_html.escape(cita)}
-  </div>
+    <div class="notice">
+      <strong>Alcance Técnico y Aviso de Uso:</strong> {_html.escape(licencia)}
+    </div>
 
-  <div class="notice">
-    <strong>Alcance Técnico y Aviso de Uso:</strong> {_html.escape(licencia)}
-  </div>
-
-  <div class="sig-bar">
-    <div><strong style="color:#0f172a;">Elaborado por:</strong> Coordinación de Sistemas de Información Geográfica (SIG-INAB) · Plataforma AstrOnium</div>
-    <div><strong style="color:#3f6212;">Instituto Nacional de Bosques (INAB) · Guatemala</strong></div>
+    <div class="sig-bar">
+      <div><strong style="color:#0f172a;">Elaborado por:</strong> Coordinación de Sistemas de Información Geográfica (SIG-INAB) · Plataforma AstrOnium</div>
+      <div><strong style="color:#047857;">Instituto Nacional de Bosques (INAB) · Guatemala</strong></div>
+    </div>
   </div>
 </body>
 </html>"""
@@ -543,7 +579,7 @@ def export_layer_metadata_pdf(
     updated_iso: str = None,
     horizon_tag: str = None,
 ) -> str:
-    """Genera la ficha técnica de metadatos en PDF (fondo blanco, logos AstrOnium + INAB)."""
+    """Genera la ficha técnica de metadatos PDF ISO 19115 con membrete oficial INAB + AstrOnium."""
     import functools
     import http.server
     import socketserver
@@ -554,6 +590,26 @@ def export_layer_metadata_pdf(
     if not updated_iso:
         updated_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     html_str = build_layer_metadata_html(layer_key, docs, updated_iso, horizon_tag=horizon_tag)
+
+    hdr_jpg = os.path.join(repo_root, "assets", "membrete", "encabezado_inab_astronium.jpg")
+    ftr_png = os.path.join(repo_root, "assets", "membrete", "pie_inab.png")
+    hdr_uri = _img_to_data_uri(hdr_jpg, "image/jpeg")
+    ftr_uri = _img_to_data_uri(ftr_png, "image/png")
+
+    header_tpl = (
+        "<div style='width:100%;margin:-10mm 0 0 0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;'>"
+        f"<img src='{hdr_uri}' style='width:100%;height:auto;display:block;' />"
+        "</div>"
+    )
+    footer_tpl = (
+        "<div style='width:100%;margin:0 0 -8.5mm 0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;'>"
+        "<div style='width:100%;text-align:center;font-size:8.2px;color:#334155;"
+        "font-family:Segoe UI,Arial,sans-serif;margin:0 0 1px 0;'>"
+        "Página <span class='pageNumber'></span> de <span class='totalPages'></span>"
+        "</div>"
+        f"<img src='{ftr_uri}' style='width:100%;height:auto;display:block;' />"
+        "</div>"
+    )
 
     os.makedirs(os.path.dirname(os.path.abspath(out_pdf_path)), exist_ok=True)
     tmp_name = f"_tmp_meta_{layer_key}_{os.getpid()}.html"
@@ -576,25 +632,14 @@ def export_layer_metadata_pdf(
             ctx = browser.new_context(viewport={"width": 840, "height": 1120}, device_scale_factor=2)
             page = ctx.new_page()
             page.goto(f"http://127.0.0.1:{port}/{tmp_name}", wait_until="networkidle", timeout=30000)
-            page.wait_for_function(
-                "() => Array.from(document.images).every(img => img.complete && img.naturalWidth > 0)",
-                timeout=15000,
-            )
-            page.wait_for_timeout(200)
-            footer_tpl = (
-                "<div style='width:100%;font-size:8px;color:#64748b;padding:0 10mm;"
-                "display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif;'>"
-                f"<span>Ficha Técnica de Metadatos ({layer_key}_250m.tif) · Instituto Nacional de Bosques (INAB) · AstrOnium</span>"
-                "<span>Página <span class='pageNumber'></span> de <span class='totalPages'></span></span>"
-                "</div>"
-            )
+            page.wait_for_timeout(150)
             page.pdf(
                 path=out_pdf_path,
                 format="Letter",
                 print_background=True,
-                margin={"top": "10mm", "bottom": "12mm", "left": "10mm", "right": "10mm"},
+                margin={"top": "34mm", "bottom": "21mm", "left": "0mm", "right": "0mm"},
                 display_header_footer=True,
-                header_template="<div></div>",
+                header_template=header_tpl,
                 footer_template=footer_tpl,
             )
             browser.close()
