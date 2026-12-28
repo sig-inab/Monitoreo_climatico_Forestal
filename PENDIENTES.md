@@ -5,11 +5,10 @@ Actualizado: 2026-12-22
 ---
 
 ## 0. Mejoras de Experiencia de Usuario y Validación en Campo (Pendientes Activos)
-- [ ] **Encuesta rápida de validación en campo en el visor de Monitoreo Diario (`index.html`):**
+- [ ] **Encuesta rápida de validación en campo en el visor de Monitoreo Diario (`index.html`) — Opción B seleccionada (en espera de Item ID):**
   - **Objetivo:** recoger retroalimentación georreferenciada del usuario justo después de consultar un punto en el mapa (sin interrumpir la navegación ni solicitar datos personales / cero PII), guardando automáticamente coordenadas (`lat`, `lon`), fecha/hora GT, capa consultada, horizonte y valor del modelo para contrastar la coincidencia con la realidad observada en campo.
-  - **Opciones seleccionadas por evaluar:**
-    - **Opción A (Integrada en `index.html` → FeatureLayer "Solo agregar" en Portal SIG-INAB):** tarjeta discreta en la esquina del visor tras la primera consulta (10 s después o al cerrar el popup, máximo 1 vez por sesión) con 3 botones rápidos (`Sí coincide` / `Parcial` / `No coincide`) + observación breve opcional, enviando directamente vía `POST .../FeatureServer/0/addFeatures` a una capa alojada en `sig.inab.gob.gt/portal` con permiso *Solo agregar entidades*.
-    - **Opción B (Híbrida con ArcGIS Survey123 prellenado por URL):** botón/aviso dentro de `index.html` que abre una encuesta de Survey123 en Portal SIG-INAB con coordenadas, capa, valor del modelo y corrida ya prellenados (`?center=lat,lon&field:...`), permitiendo además adjuntar fotografía opcional desde campo y aprovechar el tablero nativo de Survey123.
+  - **Solución elegida — ArcGIS Survey123 prellenado por URL:** botón/aviso dentro de `index.html` que abre la encuesta de Survey123 publicada en Portal SIG-INAB (`sig.inab.gob.gt/portal`, permiso público *solo envío*) con `?center={lat},{lon}&field:...` prellenado (`capa_consultada`, `horizonte`, `valor_modelo`, `fecha_corrida`), más 3 campos para el usuario (`coincidencia`, `condicion_observada`, `foto_campo` opcional).
+  - **Pendiente para conectar:** recibir el **Item ID** de la encuesta publicada en Portal y confirmar los nombres exactos de campo (`name`).
 
 ---
 
