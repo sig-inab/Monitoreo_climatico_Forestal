@@ -1,74 +1,74 @@
 {
-  "validated_at_utc": "2026-12-29T03:29:40Z",
+  "validated_at_utc": "2026-12-29T16:58:44Z",
   "reference_date": "2026-12-29",
   "date_alignment": "strict_same_date_1d",
   "ground_truth_network": "ANACAFE + REDMET ICC (OMM-488)",
   "method": "Physical DEM 20m Lapse-Rate Downscaling + OMM-1090 IDW (T2m) & Adaptive Regression-Kriging sigma=0.18 deg (Precip) (LOOCV)",
   "temperature_2m": {
-    "stations_n": 147,
+    "stations_n": 150,
     "pre_hybrid_dem_only": {
-      "n": 147,
-      "r2": 0.8855,
-      "rmse": 2.57,
-      "mae": 2.235,
-      "pbias": -9.83,
-      "nse": 0.6831
+      "n": 150,
+      "r2": 0.8263,
+      "rmse": 3.96,
+      "mae": 3.51,
+      "pbias": -18.66,
+      "nse": 0.1953
     },
     "post_hybrid_loocv": {
-      "n": 147,
-      "r2": 0.9111,
-      "rmse": 1.582,
-      "mae": 1.279,
-      "pbias": -3.74,
-      "nse": 0.8799
+      "n": 150,
+      "r2": 0.8531,
+      "rmse": 2.369,
+      "mae": 2.021,
+      "pbias": -8.61,
+      "nse": 0.712
     },
-    "morans_i_residuals": 0.002,
+    "morans_i_residuals": 0.0559,
     "semivariogram": [
       {
-        "dist_km": 33.7,
-        "semivariance": 10.098
+        "dist_km": 33.4,
+        "semivariance": 11.182
       },
       {
-        "dist_km": 82.7,
-        "semivariance": 19.354
+        "dist_km": 82.6,
+        "semivariance": 19.27
       },
       {
-        "dist_km": 137.1,
-        "semivariance": 25.931
+        "dist_km": 137.3,
+        "semivariance": 23.205
       },
       {
-        "dist_km": 190.2,
-        "semivariance": 29.163
+        "dist_km": 190.5,
+        "semivariance": 24.572
       },
       {
-        "dist_km": 241.8,
-        "semivariance": 23.486
+        "dist_km": 242.3,
+        "semivariance": 21.422
       },
       {
-        "dist_km": 295.1,
-        "semivariance": 12.642
+        "dist_km": 294.6,
+        "semivariance": 10.593
       }
     ]
   },
   "precipitation_daily": {
-    "stations_n": 150,
+    "stations_n": 154,
     "reference_date": "2026-12-29",
     "pre_hybrid_raw": {
-      "n": 150,
-      "r2": 0.2134,
-      "rmse": 2.379,
-      "mae": 0.967,
-      "pbias": 20.3,
-      "nse": 0.1662
+      "n": 154,
+      "r2": 0.0088,
+      "rmse": 1.206,
+      "mae": 0.873,
+      "pbias": -223.99,
+      "nse": -0.5815
     },
     "metrics": {
-      "n": 150,
-      "r2": 0.2365,
-      "rmse": 2.323,
-      "mae": 0.734,
-      "pbias": 2.98,
-      "nse": 0.2052
+      "n": 154,
+      "r2": 0.2193,
+      "rmse": 0.87,
+      "mae": 0.277,
+      "pbias": 3.07,
+      "nse": 0.1767
     },
-    "morans_i_residuals": -0.0298
+    "morans_i_residuals": -0.0432
   }
 }
