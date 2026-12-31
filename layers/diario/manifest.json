@@ -1,6 +1,6 @@
 {
   "dashboard": "Monitoreo Diario (SIG-INAB)",
-  "updated_at_utc": "2026-12-31T01:30:34Z",
+  "updated_at_utc": "2026-12-31T17:00:01Z",
   "ifs_cycle_utc": "2026-12-31T00:00:00Z",
   "chirps_latest_date": "2026-12-25 (CHIRPS v3.0)",
   "cams_source": "Copernicus CAMS Global",
@@ -463,11 +463,11 @@
     }
   },
   "validation_summary": {
-    "n": 144,
-    "r2": 0.8599,
-    "rmse": 3.096,
-    "mae": 2.65,
-    "pbias": -14.84,
-    "nse": 0.5947
+    "n": 150,
+    "r2": 0.8042,
+    "rmse": 2.726,
+    "mae": 2.366,
+    "pbias": -9.44,
+    "nse": 0.6555
   }
 }
