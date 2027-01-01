@@ -1,26 +1,27 @@
 {
   "pipeline": "harvest_anacafe_daily",
   "institution": "Instituto Nacional de Bosques (INAB) - SIG-INAB",
-  "extracted_at_utc": "2026-12-31T14:29:10Z",
-  "guatemala_month_active": "2026-12",
+  "extracted_at_utc": "2027-01-01T14:55:27Z",
+  "guatemala_month_active": "2027-01",
   "query_window": {
-    "start_date": "2026-12-28",
-    "end_date": "2026-12-31",
+    "start_date": "2026-12-29",
+    "end_date": "2027-01-01",
     "days_back": 3
   },
   "catalog_stations_total": 234,
   "active_stations_window": 107,
   "stations_in_history": 129,
-  "records_inserted": 103,
-  "records_updated": 311,
-  "total_historical_station_days": 6844,
+  "records_inserted": 101,
+  "records_updated": 310,
+  "total_historical_station_days": 6945,
   "completed_months_backed_up": [
     "2026-10",
-    "2026-11"
+    "2026-11",
+    "2026-12"
   ],
   "history_date_range": {
     "min_date": "2026-10-27",
-    "max_date": "2026-12-31"
+    "max_date": "2027-01-01"
   },
   "owncloud_structure": {
     "historico_dir": "04_ANACAFE/01_HISTORICO",
